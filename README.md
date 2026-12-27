@@ -13,7 +13,6 @@ Doc Weave Kit brings together six focused open-source projects for document gene
 | [RowBind](https://github.com/Doc-Weave-Kit/RowBind) | Stream CSV, XLSX and XLSB rows into Java objects; supports batch processing and SQL Server bulk copy integration. | [Source & docs](https://github.com/Doc-Weave-Kit/RowBind#readme) |
 | [DocMonocle](https://github.com/Doc-Weave-Kit/DocMonocle) | Read-only, fidelity-focused document preview for the browser. XLSX preview is available; additional document formats are planned. | [Live demo](https://doc-weave-kit.github.io/DocMonocle/) |
 | [ApiBridge](https://github.com/Doc-Weave-Kit/ApiBridge) | Synchronous Java API client for authenticated services with reusable sessions, token lifecycle management and pluggable HTTP transports. | [Source & docs](https://github.com/Doc-Weave-Kit/ApiBridge#readme) |
-
 | [SchemaDiff](https://github.com/Doc-Weave-Kit/SchemaDiff) — **Coming Soon** | Semantic database schema comparison and guarded, re-runnable migration planning. SQL Server first; extensible dialect architecture. | [Roadmap](https://github.com/Doc-Weave-Kit/SchemaDiff/blob/main/TODO.md) |
 
 ## Developer tools
@@ -26,6 +25,7 @@ All available tools run in the browser without uploading input data to a service
 | RowBind Mapping Generator | Generate Java column mappings from SQL Server table DDL and Excel headers. | [Open tool](https://doc-weave-kit.github.io/tools/rowbind-mapping-generator/) |
 | TimeAtlas | Compare world clocks, time zones and daylight-saving offsets with a draggable time ruler. | [Open tool](https://doc-weave-kit.github.io/tools/time-atlas/) |
 | CronLens | Compare Linux, Spring and Quartz cron schedules, visualize durations and detect overlapping executions. | [Open tool](https://doc-weave-kit.github.io/tools/cron-lens/) |
+| ExecutionPlanLens | Visualize SQL Server ShowPlan XML, inspect operators and diagnostics, compare plans and export diagrams. | [Open tool](https://doc-weave-kit.github.io/tools/execution-plan-lens/) · [Implementation notes](tools/execution-plan-lens/README.md) |
 
 SchemaDiff is under development; no production migration tool is available from this website yet.
 
@@ -61,7 +61,7 @@ See each project's repository for its license, API documentation, development st
 
 Doc Weave Kit 拥有六个专注的开源项目：SheetWeave、PdfWeave、RowBind、DocMonocle、ApiBridge 和 SchemaDiff（即将推出），并提供独立的浏览器开发者工具。
 
-开发者工具目前包括日期格式推断、RowBind 映射生成器、TimeAtlas 和 CronLens。核心项目 SchemaDiff 正在开发中，第一版面向 SQL Server，计划提供语义级数据库结构比较与带安全校验的迁移规划。
+开发者工具目前包括日期格式推断、RowBind 映射生成器、TimeAtlas、CronLens 和 ExecutionPlanLens。核心项目 SchemaDiff 正在开发中，第一版面向 SQL Server，计划提供语义级数据库结构比较与带安全校验的迁移规划。
 
 官网支持中英文和深浅色模式。工具在浏览器本地处理输入，不需要上传文件或 SQL。项目源码、文档、适用范围和限制请参阅上方对应入口。
 
