@@ -7,7 +7,7 @@ A browser-local execution-plan viewer and diagnostic aid. V1 supports SQL Server
 ## Use
 
 1. In SSMS save an estimated or actual execution plan as a .sqlplan file, or copy the full ShowPlan XML. Estimated plans can also be obtained with SET SHOWPLAN_XML; actual runtime details may be available from SET STATISTICS XML. Use these commands only in the appropriate SQL Server session and follow normal execution precautions.
-2. Open or drop the file into Plan A, or paste XML and click Analyze A. Optionally load a second plan into B. Select a statement when the document contains multiple query plans.
+2. Open or drop a file into the single execution-plan input, or paste XML and click Analyze. Enable **Compare with another plan** to show the optional Plan B input and compare two plans. Turning comparison off hides B and its results without discarding the imported plan; Clear removes both plans and returns to single-plan mode. Load example follows the selected mode. Select a statement when the document contains multiple query plans.
 3. Pan and zoom the operator tree, search operator/table/index/expression text, select operators and locate warnings. Switch node metrics between rows, local estimated cost, CPU, max thread elapsed and logical reads.
 4. Compare statement metrics, operator frequencies and unambiguous operator signatures. Export a full diagram as SVG or bounded-size PNG, or a text report. The included examples are synthetic, not benchmark results.
 
