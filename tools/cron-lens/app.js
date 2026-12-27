@@ -9,7 +9,7 @@ let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch{}
 let seq=0;
 function newJob(expr="",mode="auto",i=0){return {id:"j"+Date.now().toString(36)+"-"+(++seq),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m"};}
 const initial=[newJob("0 0 8 * * MON-FRI","spring",0),newJob("*/30 * * * *","linux",1),newJob("0 15 8 ? * MON-FRI","quartz",2)];
-initial[0].name="Morning report";initial[0].duration=45;initial[2].name="Data sync";initial[2].duration=20;
+initial[0].name="Morning report";initial[2].name="Data sync";
 let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:newJob().id,expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m"})):initial;
 let zone=typeof stored.zone==="string"&&validZone(stored.zone)?stored.zone:zoneDefault;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
@@ -33,7 +33,7 @@ function rowStatus(j){
  a.msg.textContent=p.error?(zh()?p.error.zh||p.error.message:p.error.message):dialectName(p.cron.mode)+(p.cron.ambiguous?t(" · Auto guess; choose the dialect explicitly if needed."," · 自动推断；如有歧义请手动选择方言。"):"");
  a.schedule.disabled=a.explain.disabled=!!p.error;
 }
-function changed(j,immediate=false){++fitVersion;++rangeVersion;rowStatus(j);save();if(changeTimer)clearTimeout(changeTimer);changeTimer=setTimeout(()=>{changeTimer=0;refreshTracks();loadRange()},immediate?0:220);}
+function changed(j,immediate=false){++fitVersion;++rangeVersion;rowStatus(j);save();if(changeTimer)clearTimeout(changeTimer);changeTimer=setTimeout(()=>{changeTimer=0;refreshTracks();if(autoMode)fit();else loadRange()},immediate?0:220);}
 function renderJobs(){
  const frag=document.createDocumentFragment();refs.clear();
  jobs.forEach(j=>{
@@ -53,7 +53,8 @@ function renderJobs(){
  if(!jobs.length)frag.append(el("p","cl-hint",t("Add a cron expression to begin.","添加 Cron 表达式以开始。")));
  $("jobs").replaceChildren(frag);
 }
-function addJobs(list){const room=MAX_JOBS-jobs.length;if(room<=0){$("jobs-status").textContent=t("Maximum 50 jobs.","最多 50 个任务。");return;}for(const j of list.slice(0,room))jobs.push(newJob(j.expr,j.mode,jobs.length));save();renderJobs();refreshTracks();if(list.length>room)$("jobs-status").textContent=t("Only the first 50 jobs are supported.","最多支持 50 个任务。");fit();}
+function autoColor(){const used=new Set(jobs.map(j=>j.color.toLowerCase()));for(const c of palette)if(!used.has(c))return c;for(let i=0;i<360;i++){const h=((i*137.508)%360)/60,c=.52,x=c*(1-Math.abs(h%2-1)),a=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];const hex="#"+a.map(v=>Math.round((v+.24)*255).toString(16).padStart(2,"0")).join("");if(!used.has(hex))return hex;}return palette[jobs.length%palette.length];}
+function addJobs(list){const room=MAX_JOBS-jobs.length;if(room<=0){$("jobs-status").textContent=t("Maximum 50 jobs.","最多 50 个任务。");return;}for(const j of list.slice(0,room)){const item=newJob(j.expr.slice(0,512),j.mode,jobs.length);item.color=autoColor();jobs.push(item);}save();renderJobs();refreshTracks();if(list.length>room)$("jobs-status").textContent=t("Only the first 50 jobs are supported.","最多支持 50 个任务。");fit();}
 $("add-one").onclick=()=>addJobs([{expr:"",mode:"auto"}]);
 $("add-many").onclick=()=>{$("bulk-input").value="";$("bulk-dialog").showModal();$("bulk-input").focus()};$("bulk-cancel").onclick=()=>$("bulk-dialog").close();
 $("bulk-apply").onclick=()=>{const lines=$("bulk-input").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=/^(linux|spring|quartz|auto)\s*:\s*(.*)$/i.exec(s);return m?{mode:m[1].toLowerCase(),expr:m[2]}:{mode:"auto",expr:s}});$("bulk-dialog").close();if(lines.length)addJobs(lines)};
@@ -64,7 +65,7 @@ try{worker=new Worker("./worker.js");worker.onmessage=({data:m})=>{const p=pendi
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#d64c5255";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
-const ROW=48,HEAD=38;let tracks=[],view={start:Date.now(),span:DAY},data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},from:0,to:0},rangeVersion=0,fitVersion=0;
+const ROW=48,HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},from:0,to:0},rangeVersion=0,fitVersion=0;
 let motion=0,panFrame=0,wheelTimer=0,pointers=new Map(),gesture=null;
 const spans=[10000,30000,60000,300000,900000,1800000,3600000,7200000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,MAX_SPAN];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -112,9 +113,9 @@ async function loadRange(){
  try{const result=await work("range",{jobs:activeJobs(),from,to,zone});if(version!==rangeVersion)return;data=result;updateSummary();draw();$("timeline-status").textContent=result.truncated.length?t("Dense schedule: up to 2,500 triggers per job per window, plus carry-in. Counts and conflicts are lower bounds; zoom in for complete results.","任务过密：每项任务每个窗口最多计算 2,500 次触发，另计跨入窗口的执行。次数及冲突为下限，请放大以查看完整结果。"):"";}
  catch(e){if(version===rangeVersion){$("timeline-status").textContent=zh()?e.zh||e.message:e.message;}}
 }
-async function fit(){cancelMotion();const ver=++fitVersion;++rangeVersion;const now=Date.now();$("timeline-status").textContent=t("Finding a useful range…","正在寻找合适的时间范围…");try{const r=await work("fit",{jobs:activeJobs(),now,zone});if(ver!==fitVersion)return;setView(r.start,r.span);await loadRange()}catch(e){if(ver===fitVersion)$("timeline-status").textContent=zh()?e.zh||e.message:e.message}}
+async function fit(){autoMode=true;cancelMotion();const ver=++fitVersion;++rangeVersion;const now=Date.now();$("timeline-status").textContent=t("Finding a useful range…","正在寻找合适的时间范围…");try{const r=await work("fit",{jobs:activeJobs(),now,zone});if(ver!==fitVersion)return;setView(r.start,r.span);await loadRange()}catch(e){if(ver===fitVersion)$("timeline-status").textContent=zh()?e.zh||e.message:e.message}}
 function zoomBy(factor,at=.5){const anchor=view.start+view.span*at,span=clamp(view.span*factor,MIN_SPAN,MAX_SPAN);setView(anchor-span*at,span);}
-function userView(){++fitVersion;++rangeVersion;cancelMotion();}
+function userView(){autoMode=false;++fitVersion;++rangeVersion;cancelMotion();}
 $("auto-fit").onclick=fit;$("now").onclick=()=>{userView();setView(Date.now(),view.span);loadRange()};$("zoom-in").onclick=()=>{userView();zoomBy(.5);loadRange()};$("zoom-out").onclick=()=>{userView();zoomBy(2);loadRange()};
 $("zoom").onchange=()=>{userView();zoomBy(Number($("zoom").value)/view.span);loadRange()};
 $("jump").onclick=()=>{const v=$("range-start").value,m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(v);if(!m)return;const [y,mo,d,h,mi]=m.slice(1).map(Number),wall=Date.UTC(y,mo-1,d,h,mi),offsets=new Set([-2,-1,0,1,2].map(n=>E.offset(wall+n*DAY,zone)));const choices=[...offsets].map(o=>wall-o).filter(ms=>localInput(ms)===v).sort((a,b)=>a-b);if(!choices.length){$("timeline-status").textContent=t("This local time does not exist.","该当地时间不存在。");return;}userView();setView(choices[0],view.span);loadRange()};
@@ -132,7 +133,7 @@ function finishPan(ev,cancel=false){if(!pointers.has(ev.pointerId)||!gesture)ret
  function frame(now){if(began===null)began=now;const p=Math.min(1,(now-began)/duration);setView(start+distance*(1-(1-p)**3),span);preview();if(p<1)motion=requestAnimationFrame(frame);else{motion=0;loadRange();}}motion=requestAnimationFrame(frame);
 }
 wrap.addEventListener("pointerup",ev=>finishPan(ev));wrap.addEventListener("pointercancel",ev=>finishPan(ev,true));wrap.addEventListener("lostpointercapture",ev=>finishPan(ev,true));
-wrap.addEventListener("wheel",ev=>{if(pointers.size||!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&Math.abs(ev.deltaX)<=Math.abs(ev.deltaY))return;ev.preventDefault();++fitVersion;++rangeVersion;if(motion)cancelAnimationFrame(motion);motion=0;const rect=wrap.getBoundingClientRect();if(ev.ctrlKey||ev.metaKey)zoomBy(Math.exp(clamp(ev.deltaY,-100,100)*.005),clamp((ev.clientX-rect.left)/rect.width,0,1));else setView(view.start+(ev.deltaX||ev.deltaY)/rect.width*view.span,view.span);preview();if(wheelTimer)clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{wheelTimer=0;loadRange()},150);},{passive:false});
+wrap.addEventListener("wheel",ev=>{if(pointers.size||!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&Math.abs(ev.deltaX)<=Math.abs(ev.deltaY))return;ev.preventDefault();autoMode=false;++fitVersion;++rangeVersion;if(motion)cancelAnimationFrame(motion);motion=0;const rect=wrap.getBoundingClientRect();if(ev.ctrlKey||ev.metaKey)zoomBy(Math.exp(clamp(ev.deltaY,-100,100)*.005),clamp((ev.clientX-rect.left)/rect.width,0,1));else setView(view.start+(ev.deltaX||ev.deltaY)/rect.width*view.span,view.span);preview();if(wheelTimer)clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{wheelTimer=0;loadRange()},150);},{passive:false});
 wrap.addEventListener("keydown",ev=>{if(!["ArrowLeft","ArrowRight","+","=","-","Home"].includes(ev.key))return;ev.preventDefault();if(ev.key==="Home"){$("now").click();return;}userView();if(ev.key==="+"||ev.key==="=")zoomBy(.5);else if(ev.key==="-")zoomBy(2);else setView(view.start+(ev.key==="ArrowLeft"?-.25:.25)*view.span,view.span);loadRange()});
 wrap.addEventListener("pointermove",ev=>{if(pointers.size||motion||ev.pointerType==="touch")return;const rect=wrap.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top,j=tracks[Math.floor((y-HEAD)/ROW)],tip=$("chart-tip");if(!j){tip.hidden=true;return;}const ms=view.start+x/rect.width*view.span,tolerance=8/rect.width*view.span;let e=data.events.find(q=>q.id===j.id&&ms>=q.start-tolerance&&ms<=q.end+tolerance);if(!e){tip.hidden=true;return;}tip.textContent=label(j)+"\n"+dateFmt(e.start)+(e.end>e.start?"\n"+t("Ends: ","结束：")+dateFmt(e.end):"");tip.style.left=Math.min(Math.max(0,x+9),Math.max(0,rect.width-220))+"px";tip.style.top=Math.max(0,y-60)+"px";tip.hidden=false});wrap.addEventListener("pointerleave",()=>{$("chart-tip").hidden=true});
 let schedule=null,scheduleVersion=0;
