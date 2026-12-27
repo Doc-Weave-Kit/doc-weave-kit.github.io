@@ -25,20 +25,77 @@ const dateFormatters=new Map();function dateText(p){let f=dateFormatters.get(loc
 function period(p){return p.hour<6||p.hour>=19?"night":p.hour<8||p.hour>=17?"dusk":"day";}
 const svgNS="http://www.w3.org/2000/svg";
 function svg(tag,attrs={}){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
+// Stable, city-seeded scenery. All scenery is behind the landmark silhouette.
+const atlasSkies=[
+ {cloud:"M12 30q5-9 15-5q5-9 16-4q10-2 15 9H12M273 22q5-8 12-4q6-10 17-4q12-2 18 8h-47M66 13q14-4 28 0",sun:[70,17],moon:[305,14]},
+ {cloud:"M17 17q8-6 18 0t21 0M37 24q13-5 26 0M248 35q11-10 24-3q6-12 20-7q12-1 19 10h-63M291 13q15-5 31 0",sun:[289,13],moon:[37,13]},
+ {cloud:"M9 44q8-5 17 0t18 0M63 21q10-9 23-3q6-10 17-5q10-1 15 8H63M281 43q16-5 32 0M306 29q9-6 18 0t18 0",sun:[37,17],moon:[322,12]},
+ {cloud:"M19 30q8-11 20-5q7-12 20-6q14-1 22 11H19M262 16q9-6 18 0t18 0M297 32q7-8 15-4q5-9 15-4q9 0 14 8h-44",sun:[314,13],moon:[51,13]},
+ {cloud:"M7 15q16-6 32 0M12 37q15-11 31 0M84 11q9-4 18 0M240 25q8-9 20-3q6-10 18-5q12-2 19 8h-57M309 42q17-5 33 0",sun:[54,16],moon:[281,12]},
+ {cloud:"M26 28q8-10 19-3q5-12 17-8q12-1 18 11H26M18 39q14-4 28 0M288 30q8-6 17 0t19 0M313 12q13-4 26 0",sun:[265,14],moon:[23,12]}
+];
+const atlasTerrain={
+ coast:[
+ "M0 83Q26 63 57 77T110 79M254 79Q307 53 360 73M0 92q20-4 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0M12 99q13-3 26 0m40 0q13-3 26 0m155 0q13-3 26 0m40 0q13-3 26 0",
+ "M0 78Q30 52 65 71T119 76M238 77Q298 44 360 75M0 91q25-5 50 0t50 0t50 0t50 0t50 0t50 0t60 0M20 98l15-4h22l7 4m242 0 6-4h20l8 4M44 94V82l10 12",
+ "M0 85Q32 70 72 82M286 83Q325 69 360 78M0 93q15-3 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0M18 100h24m31-2h31m164 0h31m26 2h24"
+ ],
+ mountain:[
+ "M0 84L33 47 55 65 81 39 124 84M245 84l39-37 18 15 25-28 33 50M24 60l9-13 12 18m23-12 13-14 14 18m218-7 14-16 13 18M0 93q45-8 90 0t90 0t90 0t90 0",
+ "M0 88Q28 50 55 65L91 29l55 59M218 88l39-49 27 29 31-24 45 44M81 39l10-10 12 14m142 10 12-14 13 14M0 97q30-7 60 0t60 0t60 0t60 0t60 0t60 0"
+ ],
+ hills:[
+ "M0 83Q42 49 89 80T180 81T270 78T360 77M0 92q35-7 70 0t70 0t70 0t70 0t80 0M24 90V63q-12-2-12-10q0-10 12-10q12 0 12 10q0 8-12 10M331 90V69q-10-3-10-10q0-9 10-9q10 0 10 9q0 7-10 10",
+ "M0 87Q35 65 68 74T136 82M224 82Q258 63 296 72T360 80M0 96Q90 83 180 96T360 96M18 88v-17m-8 10 8-15 8 15m306 7v-17m-8 10 8-15 8 15"
+ ],
+ urban:[
+ "M0 90V66h23V49h20v41m5 0V64h27v26m5 0V55h23v35M257 90V63h22V48h27v42m5 0V70h20v20m4 0V56h25v34M27 58h12m-12 8h12m-12 8h12m18 0h14m-14 8h14m210-24h20m-20 9h20m-20 9h20M0 96H360",
+ "M0 90V74h20V55h22V42h15v48m7 0V66h31v24M268 90V72h21V55h25v35m5 0V61h22V49h19v41M25 61h11m-11 9h11m12-19h6m-6 12h6m241 0h13m-13 10h13m35-14h12m-12 10h12M0 95q45-3 90 0t90 0t90 0t90 0"
+ ],
+ garden:[
+ "M0 91H360M21 91V61q-14-1-14-12q0-10 11-13q5-12 16-4q10 5 7 14q8 14-8 15h-12M21 73l10-13M319 91V65q-13 0-13-11q0-10 12-12q7-12 16-3q10 6 5 14q7 12-7 12h-13M319 75l10-13M46 91V80h32v11m208 0V80h24v11M4 98q22-5 44 0m266 0q22-5 44 0",
+ "M0 91H360M12 90q-2-9 8-11q-2-9 9-9q12 0 10 11q12-2 12 9M306 90q-2-9 8-11q-2-9 9-9q12 0 10 11q12-2 12 9M62 90V66m-10 5 10-18 10 18M293 90V66m-10 5 10-18 10 18M0 98q40-6 80 0t80 0t80 0t80 0t40 0"
+ ],
+ desert:[
+ "M0 86Q35 62 80 84T170 86T260 84T360 80M0 96q40-9 80 0t80 0t80 0t80 0t40 0M24 78V50q-12-7-22 0m22 0q10-11 23 0m-23 0q-2-14 7-20M330 79V57q-12-7-23 0m23 0q11-11 23 0m-23 0q-2-14 7-20",
+ "M0 89Q52 57 108 84T218 85T360 77M0 98Q70 80 140 98T280 98T360 98M14 82q11-4 22 0m279 3q13-4 26 0"
+ ]
+};
+function citySeed(id){let h=2166136261;for(const ch of id){h=Math.imul(h^ch.charCodeAt(0),16777619);}return h>>>0;}
+let skySequence=0;
 function sky(c){
  const s=svg("svg",{class:"atlas-sky",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});
+ const seed=citySeed(c.id), layout=atlasSkies[seed%atlasSkies.length];
+ const variants=atlasTerrain[c.terrain]||atlasTerrain.urban;
+ const maskId="atlas-landmark-mask-"+(++skySequence);
+ const defs=svg("defs"),mask=svg("mask",{id:maskId,maskUnits:"userSpaceOnUse",maskContentUnits:"userSpaceOnUse",x:0,y:0,width:360,height:105,"mask-type":"luminance"});
+ mask.append(svg("rect",{x:0,y:0,width:360,height:105,fill:"white"}));
+ if(c.maskPath)mask.append(svg("path",{d:c.maskPath,fill:"black",stroke:"black","stroke-width":2,"stroke-linejoin":"round"}));
+ // Clear a small halo around open strokes too (antennae, cables, tree branches).
+ for(const d of [c.path,c.detailPath])if(d)mask.append(svg("path",{d,fill:"none",stroke:"black","stroke-width":3.1,"stroke-linejoin":"round","stroke-linecap":"round"}));
+ defs.append(mask);s.append(defs);
+ const bg=svg("g",{mask:"url(#"+maskId+")",fill:"none",stroke:"currentColor","stroke-linejoin":"round","stroke-linecap":"round"});
+ const terrain=svg("g",{"stroke-width":1.05,opacity:.49});
+ terrain.append(svg("path",{d:variants[(seed>>>5)%variants.length]}));
+ if(c.scenePath)terrain.append(svg("path",{d:c.scenePath,opacity:.6}));
+ bg.append(terrain);
+ const cloud=svg("g",{class:"atlas-clouds","stroke-width":1.0});
+ cloud.append(svg("path",{d:layout.cloud}));bg.append(cloud);
+ const [sx,sy]=layout.sun, day=svg("g",{class:"atlas-day-art",transform:"translate("+sx+" "+sy+")"});
+ day.append(svg("circle",{r:7,fill:"currentColor","fill-opacity":.16,"stroke-width":1.2}));
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;day.append(svg("line",{x1:Math.cos(a)*10,y1:Math.sin(a)*10,x2:Math.cos(a)*13,y2:Math.sin(a)*13,"stroke-width":.9}));}
+ bg.append(day);
+ const [mx,my]=layout.moon, night=svg("g",{class:"atlas-night-art"});
+ night.append(svg("path",{d:"M0 -9 A9 9 0 1 0 8 5 A7 7 0 0 1 0 -9Z",transform:"translate("+mx+" "+my+")",fill:"currentColor","fill-opacity":.5,"stroke-width":.7}));
+ for(let i=0;i<15;i++){const v=citySeed(c.id+"-star-"+i), x=8+v%344,y=5+(v>>>10)%44;night.append(svg("circle",{cx:x,cy:y,r:i%5===0?1.25:.7,fill:"currentColor",stroke:"none",opacity:i%3===0?.9:.48}));}
+ bg.append(night);
+ const dusk=svg("g",{class:"atlas-dusk-art","stroke-width":.9});
+ dusk.append(svg("path",{d:"M"+(sx-14)+" 49h28M"+(sx-20)+" 53h40M"+(sx-9)+" 57h18"}));bg.append(dusk);
+ s.append(bg);
  const g=svg("g",{fill:"none",stroke:"currentColor","stroke-width":1.6,"stroke-linejoin":"round","stroke-linecap":"round"});
- g.append(svg("path",{d:c.scenePath||"M0 91H360M8 91V63h24v28M35 91V72h20v19M305 91V63h24v28M333 91V48h21v43M14 72h8m-8 9h8m295-9h8m-8 9h8m10-24h8m-8 10h8M62 91V79m0 0q-10-5 0-10 10 5 0 10M296 91V79m0 0q-10-5 0-10 10 5 0 10",opacity:c.scenePath?.56:.65,"stroke-width":c.scenePath?1.05:1.6}));
  g.append(svg("path",{d:c.path}));
  if(c.detailPath)g.append(svg("path",{d:c.detailPath,opacity:.82,"stroke-width":.92}));
- s.append(g);
- const orb=svg("g",{class:"atlas-orb"});orb.append(svg("circle",{cx:46,cy:19,r:10,fill:"currentColor",opacity:.32}),svg("path",{d:"M19 35q4-7 11-3 7-11 15-4 9-2 11 7zM282 20q4-7 11-3 7-11 15-4 9-2 11 7z",stroke:"currentColor",fill:"none",opacity:.5}));s.append(orb);
- if(c.detailPath){
-  const atmosphere=svg("g",{fill:"none",stroke:"currentColor","stroke-width":.9,"stroke-linecap":"round",opacity:.44});
-  atmosphere.append(svg("path",{d:"M8 43q8-4 16 0m23-2q8-5 17 0M72 15q7-5 14 0m8 4q4-3 9 0M276 29q9-4 18 0m14 5q13-5 26 0M51 10q7 2 12 0m244-5q7-4 14 0m5 4q5-2 10 0"}));
-  s.append(atmosphere);
- }
- return s;
+ s.append(g);return s;
 }
 let cardRefs=[];
 function renderCards(){
@@ -185,11 +242,14 @@ function goNow(){cancelMotion();state.live=true;state.instant=Date.now();persist
 $("now").onclick=goNow;$("prev-step").onclick=()=>stepBy(-1);$("next-step").onclick=()=>stepBy(1);$("prev-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,-1));$("next-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,1));$("dock-date").onclick=()=>openDate(home());
 function localizeOptions(){for(const option of document.querySelectorAll("#settings-dialog option[data-en]"))option.textContent=zh()?option.dataset.zh:option.dataset.en;}
 function openSettings(){
- finishMotion();localizeOptions(); $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;$("persist-status").textContent="";$("settings-dialog").showModal();
+ finishMotion();localizeOptions(); $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;$("settings-dialog").showModal();
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
 for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value]])$(id).onchange=()=>{state[prop]=read($(id));persist();update();};
-$("persist").onclick=async()=>{try{const ok=await navigator.storage?.persist?.();$("persist-status").textContent=ok?t("Persistent storage granted.","已获得持久存储权限。"):t("Settings remain in local storage; permanent retention is not guaranteed.","设置仍保存在本地存储，但无法保证永久保留。");}catch{$("persist-status").textContent=t("Persistent storage is unavailable.","持久存储不可用。");}};
+$("reset-cities").onclick=()=>{
+ if(!window.confirm(t("Reset all cities to the browser's home city and the default New York, London and Hong Kong list? Your other settings will be kept.","将全部城市恢复为浏览器识别的当前城市及默认纽约、伦敦、香港？其他设置将保留。")))return;
+ finishMotion();state.home=defaults.home;state.others=[...defaults.others];clean();persist();renderCards();update();
+};
 let cityMode="add";
 function openCity(mode){finishMotion();cityMode=mode;$("city-title").textContent=mode==="home"?t("Choose home city","选择当前城市"):t("Add a city","添加城市");$("city-search").value="";renderCities();$("city-dialog").showModal();$("city-search").focus();}
 function renderCities(){
