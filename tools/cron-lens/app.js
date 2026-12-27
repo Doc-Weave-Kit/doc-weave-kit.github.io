@@ -33,15 +33,15 @@ function rowStatus(j){
  a.msg.textContent=p.error?(zh()?p.error.zh||p.error.message:p.error.message):dialectName(p.cron.mode)+(p.cron.ambiguous?t(" · Auto guess; choose the dialect explicitly if needed."," · 自动推断；如有歧义请手动选择方言。"):"");
  a.schedule.disabled=a.explain.disabled=!!p.error;
 }
-function changed(j,immediate=false){rowStatus(j);save();if(changeTimer)clearTimeout(changeTimer);changeTimer=setTimeout(()=>{changeTimer=0;refreshTracks();loadRange()},immediate?0:220);}
+function changed(j,immediate=false){++fitVersion;++rangeVersion;rowStatus(j);save();if(changeTimer)clearTimeout(changeTimer);changeTimer=setTimeout(()=>{changeTimer=0;refreshTracks();loadRange()},immediate?0:220);}
 function renderJobs(){
  const frag=document.createDocumentFragment();refs.clear();
  jobs.forEach(j=>{
   const row=el("article","cl-row"),top=el("div","cl-row-top"),enabled=input("checkbox",""),color=input("color",j.color),name=input("text",j.name,"cl-name");
   enabled.checked=j.enabled;setLabel(enabled,"Enable job","启用任务");setLabel(color,"Job color","任务颜色");setLabel(name,"Job name","任务名称");name.placeholder=label(j);name.maxLength=100;
-  enabled.onchange=()=>{j.enabled=enabled.checked;changed(j,true)};color.oninput=()=>{j.color=color.value;save();refreshTracks();draw()};name.oninput=()=>{j.name=name.value;save();refreshTracks();draw()};
+  enabled.onchange=()=>{j.enabled=enabled.checked;changed(j,true)};color.oninput=()=>{j.color=color.value;save();refreshTracks();draw()};name.oninput=()=>{j.name=name.value;save();refreshTracks();updateSummary();draw()};
   top.append(enabled,color,name);
-  const actions=el("div","cl-actions"),schedule=button(t("Next runs","下次触发"),()=>openSchedule(j)),explain=button(t("Explain","解释"),()=>openExplain(j)),remove=button("×",()=>{jobs=jobs.filter(x=>x!==j);parsed.delete(j.id);save();renderJobs();refreshTracks();loadRange()},"cl-btn small cl-remove");
+  const actions=el("div","cl-actions"),schedule=button(t("Next runs","下次触发"),()=>openSchedule(j)),explain=button(t("Explain","解释"),()=>openExplain(j)),remove=button("×",()=>{++fitVersion;++rangeVersion;jobs=jobs.filter(x=>x!==j);parsed.delete(j.id);save();renderJobs();refreshTracks();loadRange()},"cl-btn small cl-remove");
   setLabel(remove,"Remove job","移除任务");actions.append(schedule,explain,remove);
   const wrap=el("div","cl-expr-wrap"),expr=input("text",j.expr,"cl-expression"),mode=select(["auto","linux","spring","quartz"].map(v=>[v,dialectName(v)]),j.mode);
   expr.spellcheck=false;expr.autocomplete="off";expr.maxLength=512;expr.placeholder="*/15 * * * *";setLabel(expr,"Cron expression","Cron 表达式");setLabel(mode,"Cron dialect","Cron 方言");
@@ -63,13 +63,14 @@ let worker,req=0;const pending=new Map();
 try{worker=new Worker("./worker.js");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
+const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#d64c5255";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
 const ROW=48,HEAD=38;let tracks=[],view={start:Date.now(),span:DAY},data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},from:0,to:0},rangeVersion=0,fitVersion=0;
 let motion=0,panFrame=0,wheelTimer=0,pointers=new Map(),gesture=null;
 const spans=[10000,30000,60000,300000,900000,1800000,3600000,7200000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,MAX_SPAN];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function setView(start,span){span=clamp(span,MIN_SPAN,MAX_SPAN);view={start:clamp(start,MIN_DATE,MAX_DATE-span),span};}
 function durationText(ms){const pairs=[[DAY,"d","天"],[3600000,"h","小时"],[60000,"min","分钟"],[1000,"s","秒"]];for(const [u,a,b] of pairs)if(ms>=u)return (+((ms/u).toFixed(1)))+" "+t(a,b);return "0 "+t("s","秒")}
-function dateFmt(ms,seconds=true){return new Intl.DateTimeFormat(loc(),{timeZone:zone,year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{}),hourCycle:"h23"}).format(ms)}
+const dateFormatters=new Map();function dateFmt(ms,seconds=true,z=zone){const key=[loc(),z,seconds].join("|");let f=dateFormatters.get(key);if(!f){f=new Intl.DateTimeFormat(loc(),{timeZone:z,year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{}),hourCycle:"h23"});dateFormatters.set(key,f);}return f.format(ms)}
 function localInput(ms){const p=E.parts(ms,zone),pad=n=>String(n).padStart(2,"0");return p.year+"-"+pad(p.month)+"-"+pad(p.day)+"T"+pad(p.hour)+":"+pad(p.minute)}
 function renderZoom(){const z=$("zoom");const options=[...new Set([...spans,Math.round(view.span)])].sort((a,b)=>a-b);z.replaceChildren(...options.map(s=>{const o=el("option","",durationText(s));o.value=String(s);return o}));z.value=String(Math.round(view.span));$("window-label").textContent=dateFmt(view.start,false)+" — "+dateFmt(view.start+view.span,false);$("range-start").value=localInput(view.start);}
 function refreshTracks(){tracks=jobs.filter(j=>j.enabled&&validate(j).cron);const labels=tracks.map(j=>{const l=el("div","cl-track-label"),dot=el("span","cl-dot"),name=el("span","",label(j));dot.style.backgroundColor=j.color;l.title=j.expr;l.append(dot,name);return l});$("track-labels").replaceChildren(...labels);resize();}
@@ -86,7 +87,7 @@ function draw(){
  for(let i=0;i<=tracks.length;i++){ctx.beginPath();ctx.moveTo(0,HEAD+i*ROW);ctx.lineTo(w,HEAD+i*ROW);ctx.stroke();}
  if(!tracks.length){ctx.fillStyle=muted;ctx.fillText(t("No enabled valid jobs","没有启用的有效任务"),10,HEAD+22);return;}
  ctx.save();ctx.beginPath();ctx.rect(0,HEAD,w,h-HEAD);ctx.clip();
- for(const q of data.overlap.regions){if(q.end<=st||q.start>=en)continue;const a=Math.max(0,x(q.start)),b=Math.min(w,x(q.end));ctx.fillStyle="#d64c5220";ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);ctx.save();ctx.beginPath();ctx.rect(a,HEAD,Math.max(1,b-a),h-HEAD);ctx.clip();ctx.strokeStyle="#d64c5245";for(let k=a-h;k<b;k+=10){ctx.beginPath();ctx.moveTo(k,h);ctx.lineTo(k+h-HEAD,HEAD);ctx.stroke()}ctx.restore();}
+ for(const q of data.overlap.regions){if(q.end<=st||q.start>=en)continue;const a=Math.max(0,x(q.start)),b=Math.min(w,x(q.end));ctx.fillStyle="#d64c5220";ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);ctx.fillStyle=ctx.createPattern(hatch,"repeat");ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);}
  for(const q of data.overlap.points){if(q.time<st||q.time>=en)continue;ctx.fillStyle="#d64c5290";ctx.fillRect(x(q.time)-1,HEAD,2,h-HEAD);}
  const index=new Map(tracks.map((j,i)=>[j.id,{i,color:j.color}]));
  for(const e of data.events){const row=index.get(e.id);if(!row||e.end<st||e.start>=en)continue;const y=HEAD+row.i*ROW+ROW/2,a=x(e.start);ctx.fillStyle=row.color;
@@ -142,7 +143,7 @@ async function loadSchedule(i){
  $("schedule-next").disabled=$("schedule-prev").disabled=true;$("schedule-note").textContent=t("Calculating…","正在计算…");
  try{const after=i===0?s.after:s.pages[i-1].at(-1);const r=await work("next",{job:s.job,after,zone:s.zone});if(v!==scheduleVersion||schedule!==s)return;s.pages[i]=r.times;s.index=i;renderSchedule()}catch(e){if(v===scheduleVersion)$("schedule-note").textContent=zh()?e.zh||e.message:e.message}
 }
-function renderSchedule(){const s=schedule,a=s.pages[s.index]||[];$("schedule-list").replaceChildren(...a.map(ms=>{const li=el("li","",dateFmt(ms));const off=E.offset(ms,s.zone)/60000,sign=off<0?"−":"+",n=Math.abs(off);li.append(el("small","",s.zone+" · UTC"+sign+String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0")));return li}));$("schedule-list").start=s.index*10+1;$("schedule-page").textContent=t("Page ","第 ")+(s.index+1)+t(""," 页");$("schedule-prev").disabled=s.index===0;$("schedule-next").disabled=a.length<10;$("schedule-note").textContent=a.length===0?t("No more matching dates in the supported calendar range.","在支持的日历范围内没有更多匹配日期。"):a.length<10?t("End of matching dates in the supported calendar range.","已到支持日历范围内的最后一次触发。"):"";}
+function renderSchedule(){const s=schedule,a=s.pages[s.index]||[];$("schedule-list").replaceChildren(...a.map(ms=>{const li=el("li","",dateFmt(ms,true,s.zone));const off=E.offset(ms,s.zone)/60000,sign=off<0?"−":"+",n=Math.abs(off);li.append(el("small","",s.zone+" · UTC"+sign+String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0")));return li}));$("schedule-list").start=s.index*10+1;$("schedule-page").textContent=t("Page ","第 ")+(s.index+1)+t(""," 页");$("schedule-prev").disabled=s.index===0;$("schedule-next").disabled=a.length<10;$("schedule-note").textContent=a.length===0?t("No more matching dates in the supported calendar range.","在支持的日历范围内没有更多匹配日期。"):a.length<10?t("End of matching dates in the supported calendar range.","已到支持日历范围内的最后一次触发。"):"";}
 $("schedule-prev").onclick=()=>loadSchedule(schedule.index-1);$("schedule-next").onclick=()=>loadSchedule(schedule.index+1);$("schedule-close").onclick=()=>{scheduleVersion++;$("schedule-dialog").close()};
 function describe(f,c){
  const a=f.raw;
@@ -156,7 +157,7 @@ function describe(f,c){
   else if(s.type==="lastDow")parts.push(t("Last "+dow+" of month","当月最后一个"+dow));
   else if(s.type==="nthDow")parts.push(t("Occurrence "+s.nth+" of "+dow,"当月第 "+s.nth+" 个"+dow));
  }
- if(a.includes("/"))parts.unshift(t("Step "+a.split("/").at(-1),"步长 "+a.split("/").at(-1)));return parts.join(" · ");
+ for(const token of a.split(",").filter(x=>x.includes("/")))parts.unshift(t("Step: "+token,"步长："+token));return parts.join(" · ");
 }
 let explainJob=null;
 function renderExplain(){const j=explainJob,c=j&&validate(j).cron;if(!c)return;$("explain-dialect").textContent=dialectName(c.mode)+(c.macro?" · "+c.macro+" → "+c.expression:"");const grid=el("div","cl-field-grid");grid.style.setProperty("--fields",String(c.fields.length));for(const f of c.fields){const card=el("div","cl-field-card");card.append(el("div","cl-field-token",f.raw),el("div","cl-connector"),el("div","cl-field-name",E.names[f.key][zh()?1:0]),el("div","cl-field-desc",describe(f,c)));grid.append(card)}$("explain-fields").replaceChildren(grid);$("explain-note").textContent=c.mode==="linux"?t("Linux uses OR when both day fields are restricted; otherwise both applicable conditions must match. Seconds = 0.","Linux 的两个日期字段均受限时按 OR 匹配；否则满足适用的两个条件。秒固定为 0。"):c.mode==="quartz"?t("Quartz weekdays: 1 = Sunday, 7 = Saturday. Exactly one day field is '?'. Year range: 1970–2099.","Quartz 星期编号：1 为周日，7 为周六。恰好一个日期字段使用 ?。年份范围 1970–2099。"):t("Spring weekdays: 0 or 7 = Sunday; 1 = Monday. Day fields both match.","Spring 星期编号：0 或 7 为周日，1 为周一。两个日期字段同时匹配。");}
