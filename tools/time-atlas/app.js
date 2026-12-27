@@ -21,7 +21,7 @@ const locale=()=>zh()?"zh-CN":"en-US";
 const pad=n=>String(n).padStart(2,"0");
 function clockText(p){return pad(state.format===12?(p.hour%12||12):p.hour)+":"+pad(p.minute);}
 function meridiem(p){return p.hour<12?t("AM","上午"):t("PM","下午");}
-function dateText(p){return new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",month:"short",day:"numeric",year:"numeric"}).format(E.utc(p));}
+const dateFormatters=new Map();function dateText(p){let f=dateFormatters.get(locale());if(!f){f=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",month:"short",day:"numeric",year:"numeric"});dateFormatters.set(locale(),f)}return f.format(E.utc(p));}
 function period(p){return p.hour<6||p.hour>=19?"night":p.hour<8||p.hour>=17?"dusk":"day";}
 const svgNS="http://www.w3.org/2000/svg";
 function svg(tag,attrs={}){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
@@ -40,7 +40,7 @@ function renderCards(){
   const c=byId.get(id), isHome=id===state.home, a=document.createElement("article");
   a.className="atlas-card";a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-time"><span></span><small></small></div><div class="atlas-home"></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"></div><div class="atlas-offset"></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
   a.append(sky(c));const q=s=>a.querySelector(s);
-  q("h2").textContent=name(c);q(".atlas-home").textContent=isHome?t("⌂ HOME CITY","⌂ 当前城市"):"";q(".atlas-landmark").textContent=c.landmark;
+  q("h2").textContent=name(c);q(".atlas-home").textContent=isHome?t("⌂ HOME CITY","⌂ 当前城市"):"";q(".atlas-landmark").textContent=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
   q(".edit").textContent=t("Date & time","日期时间");q(".edit").onclick=()=>openDate(c);
   q(".modify").textContent=isHome?t("Change","修改"):t("Remove","移除");q(".modify").onclick=()=>{if(isHome)openCity("home");else{state.others=state.others.filter(v=>v!==id);persist();renderCards();update();}};
   cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date"),offset:q(".atlas-offset")});frag.append(a);
@@ -57,17 +57,17 @@ function update(){
  $("dock-date").textContent=dateText(E.local(ms,home(),state.dst));$("live-label").textContent=state.live?t("● Live","● 实时时间"):t("Selected time","选定时间");
  drawRuler(ms);
 }
-const ruler=$("ruler"), ticks=$("ticks"), pxPerMinute=1.6;
+const ruler=$("ruler"), ticks=$("ticks"), scale=()=>state.step<=5?8:state.step<=15?3.2:1.6;
 function drawRuler(ms){
- const width=Math.max(1,ruler.clientWidth||600), mid=width/2;
+ const width=Math.max(1,ruler.clientWidth||600), mid=width/2, pxPerMinute=scale(), minor=state.step<=5?state.step:state.step<=15?5:15, majorEvery=state.step<=5?15:state.step<=15?30:60;
  ticks.setAttribute("viewBox","0 0 "+width+" 66");
  const nodes=[], baseOffset=E.effective(ms,home(),state.dst)*M, wall=ms+baseOffset;
- const first=Math.floor((wall-(mid/pxPerMinute)*M)/(15*M))*15*M;
+ const first=Math.floor((wall-(mid/pxPerMinute)*M)/(minor*M))*minor*M;
  const last=wall+(mid/pxPerMinute)*M;
- for(let w=first;w<=last;w+=15*M){
+ for(let w=first;w<=last;w+=minor*M){
   const point=w-baseOffset,x=mid+(point-ms)/M*pxPerMinute;
   if(x<0||x>width)continue;
-  const p=E.local(point,home(),state.dst), major=p.minute===0;
+  const p=E.local(point,home(),state.dst), major=p.minute%majorEvery===0;
   nodes.push(svg("line",{x1:x,x2:x,y1:major?30:44,y2:61,stroke:"currentColor","stroke-opacity":major?.75:.4,"stroke-width":major?1.4:1}));
   if(major){const label=svg("text",{x,y:21,"text-anchor":"middle",fill:"currentColor","font-size":12});label.textContent=clockText(p)+(state.format===12?" "+meridiem(p):"");nodes.push(label);}
  }
@@ -78,8 +78,8 @@ function selectTime(ms,save=true){if(!validInstant(ms))return;state.instant=ms;s
 function stepBy(n){selectTime(E.snap(instant()+n*state.step*M,home(),state.dst,state.step));}
 let drag=null;
 ruler.addEventListener("pointerdown",ev=>{if(ev.button!==0)return;ev.preventDefault();ruler.setPointerCapture(ev.pointerId);drag={id:ev.pointerId,x:ev.clientX,ms:instant(),moved:false};});
-ruler.addEventListener("pointermove",ev=>{if(!drag||ev.pointerId!==drag.id)return;const dx=ev.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved)selectTime(E.snap(drag.ms-dx/pxPerMinute*M,home(),state.dst,state.step),false);});
-function endDrag(ev,cancel){if(!drag||ev.pointerId!==drag.id)return;const d=drag;drag=null;if(!cancel&&!d.moved){const rect=ruler.getBoundingClientRect();selectTime(E.snap(d.ms+(ev.clientX-rect.left-rect.width/2)/pxPerMinute*M,home(),state.dst,state.step));}else if(d.moved)persist();}
+ruler.addEventListener("pointermove",ev=>{if(!drag||ev.pointerId!==drag.id)return;const dx=ev.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved)selectTime(E.snap(drag.ms-dx/scale()*M,home(),state.dst,state.step),false);});
+function endDrag(ev,cancel){if(!drag||ev.pointerId!==drag.id)return;const d=drag;drag=null;if(!cancel&&!d.moved){const rect=ruler.getBoundingClientRect();selectTime(E.snap(d.ms+(ev.clientX-rect.left-rect.width/2)/scale()*M,home(),state.dst,state.step));}else if(d.moved)persist();}
 ruler.addEventListener("pointerup",ev=>endDrag(ev,false));ruler.addEventListener("pointercancel",ev=>endDrag(ev,true));ruler.addEventListener("lostpointercapture",ev=>endDrag(ev,true));
 ruler.addEventListener("keydown",ev=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","PageUp","PageDown","Home"].includes(ev.key)){ev.preventDefault();if(ev.key==="Home")goNow();else if(ev.key==="PageUp"||ev.key==="PageDown")selectTime(E.shiftDay(instant(),home(),state.dst,ev.key==="PageUp"?-1:1));else stepBy(ev.key==="ArrowLeft"||ev.key==="ArrowDown"?-1:1);}});
 ruler.addEventListener("wheel",ev=>{if(!ev.shiftKey&&Math.abs(ev.deltaX)<=Math.abs(ev.deltaY))return;ev.preventDefault();stepBy((ev.deltaX||ev.deltaY)>0?1:-1)},{passive:false});
@@ -96,7 +96,7 @@ function openCity(mode){cityMode=mode;$("city-title").textContent=mode==="home"?
 function renderCities(){
  const query=$("city-search").value.trim().toLowerCase(), list=$("city-results"), ms=instant();list.replaceChildren();
  const available=cityMode==="home"&&!detected?[fallback,...cities]:cities;
- for(const c of available){if(query&&![c.en,c.zh,c.zone,c.landmark].some(v=>v.toLowerCase().includes(query)))continue;
+ for(const c of available){if(query&&![c.en,c.zh,c.zone,c.landmark,c.landmarkZh||""].some(v=>v.toLowerCase().includes(query)))continue;
   const b=document.createElement("button");b.type="button";b.className="atlas-btn city-option";const label=document.createElement("span"), info=document.createElement("small");
   label.textContent=name(c);info.textContent="UTC"+E.offsetLabel(E.effective(ms,c,state.dst));b.append(label,info);
   b.disabled=cityMode==="add"&&(c.id===state.home||state.others.includes(c.id));if(b.disabled)info.textContent+=t(" · Added"," · 已添加");
@@ -117,5 +117,5 @@ function refreshDate(){
 $("date-value").oninput=refreshDate;$("date-close").onclick=()=>$("date-dialog").close();$("date-apply").onclick=()=>{if(!dateChoices.length)return;const ms=dateChoices.length===1?dateChoices[0]:Number($("overlap-choice").value);if(!dateChoices.includes(ms))return;selectTime(ms);$("date-dialog").close();};
 window.addEventListener("dwk-language",()=>{renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose home city","选择当前城市"):t("Add a city","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
 window.addEventListener("pageshow",()=>{update();});window.addEventListener("resize",()=>update());document.addEventListener("visibilitychange",()=>{if(!document.hidden)update();});
-renderCards();persist();update();setInterval(()=>{if(state.live&&!drag&&!document.hidden)update()},1000);
+renderCards();persist();update();let lastMinute=Math.floor(Date.now()/M);setInterval(()=>{const minute=Math.floor(Date.now()/M);if(state.live&&!drag&&!document.hidden&&minute!==lastMinute){lastMinute=minute;update()}},1000);
 })();
