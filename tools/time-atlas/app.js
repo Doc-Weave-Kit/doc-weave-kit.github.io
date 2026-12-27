@@ -75,7 +75,7 @@ function drawRuler(ms){
  const p=E.local(ms,home(),state.dst);ruler.setAttribute("aria-valuemin","0");ruler.setAttribute("aria-valuemax","1439");ruler.setAttribute("aria-valuenow",String(p.hour*60+p.minute));ruler.setAttribute("aria-valuetext",dateText(p)+" "+clockText(p)+(state.format===12?" "+meridiem(p):""));
 }
 function selectTime(ms,save=true){if(!validInstant(ms))return;state.instant=ms;state.live=false;if(save)persist();update();}
-function stepBy(n){selectTime(E.snap(instant()+n*state.step*M,home(),state.dst,state.step));}
+function stepBy(n){const ms=instant(),step=state.step*M,off=E.effective(ms,home(),state.dst)*M,wall=(ms+off)/step;const target=n>0?Math.floor(wall)+1:Math.ceil(wall)-1;selectTime(E.snap(target*step-off,home(),state.dst,state.step));}
 let drag=null;
 ruler.addEventListener("pointerdown",ev=>{if(ev.button!==0)return;ev.preventDefault();ruler.setPointerCapture(ev.pointerId);drag={id:ev.pointerId,x:ev.clientX,ms:instant(),moved:false};});
 ruler.addEventListener("pointermove",ev=>{if(!drag||ev.pointerId!==drag.id)return;const dx=ev.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved)selectTime(E.snap(drag.ms-dx/scale()*M,home(),state.dst,state.step),false);});
