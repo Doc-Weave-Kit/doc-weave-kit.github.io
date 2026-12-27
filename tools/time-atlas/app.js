@@ -28,9 +28,16 @@ function svg(tag,attrs={}){const n=document.createElementNS(svgNS,tag);for(const
 function sky(c){
  const s=svg("svg",{class:"atlas-sky",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});
  const g=svg("g",{fill:"none",stroke:"currentColor","stroke-width":1.6,"stroke-linejoin":"round","stroke-linecap":"round"});
- g.append(svg("path",{d:"M0 91H360M8 91V63h24v28M35 91V72h20v19M305 91V63h24v28M333 91V48h21v43M14 72h8m-8 9h8m295-9h8m-8 9h8m10-24h8m-8 10h8M62 91V79m0 0q-10-5 0-10 10 5 0 10M296 91V79m0 0q-10-5 0-10 10 5 0 10",opacity:.65}));
- g.append(svg("path",{d:c.path}));s.append(g);
+ g.append(svg("path",{d:c.scenePath||"M0 91H360M8 91V63h24v28M35 91V72h20v19M305 91V63h24v28M333 91V48h21v43M14 72h8m-8 9h8m295-9h8m-8 9h8m10-24h8m-8 10h8M62 91V79m0 0q-10-5 0-10 10 5 0 10M296 91V79m0 0q-10-5 0-10 10 5 0 10",opacity:c.scenePath?.56:.65,"stroke-width":c.scenePath?1.05:1.6}));
+ g.append(svg("path",{d:c.path}));
+ if(c.detailPath)g.append(svg("path",{d:c.detailPath,opacity:.82,"stroke-width":.92}));
+ s.append(g);
  const orb=svg("g",{class:"atlas-orb"});orb.append(svg("circle",{cx:46,cy:19,r:10,fill:"currentColor",opacity:.32}),svg("path",{d:"M19 35q4-7 11-3 7-11 15-4 9-2 11 7zM282 20q4-7 11-3 7-11 15-4 9-2 11 7z",stroke:"currentColor",fill:"none",opacity:.5}));s.append(orb);
+ if(c.detailPath){
+  const atmosphere=svg("g",{fill:"none",stroke:"currentColor","stroke-width":.9,"stroke-linecap":"round",opacity:.44});
+  atmosphere.append(svg("path",{d:"M8 43q8-4 16 0m23-2q8-5 17 0M72 15q7-5 14 0m8 4q4-3 9 0M276 29q9-4 18 0m14 5q13-5 26 0M51 10q7 2 12 0m244-5q7-4 14 0m5 4q5-2 10 0"}));
+  s.append(atmosphere);
+ }
  return s;
 }
 let cardRefs=[];
