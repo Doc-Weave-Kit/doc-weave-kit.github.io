@@ -1,0 +1,106 @@
+<!doctype html><html lang="en" data-title-en="RowBind Mapping Generator · Doc Weave Kit" data-title-zh="RowBind 映射生成器 · Doc Weave Kit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'"><title>RowBind Mapping Generator · Doc Weave Kit</title><link rel="stylesheet" href="/assets/site.css"></head><body><header><nav class="wrap" aria-label="Main navigation"><a class="brand" href="/"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#174bd1"/><path d="M11 15l13-6 13 6-13 7zM11 24l13 7 13-7M11 33l13 7 13-7" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>Doc Weave Kit</a><div class="navlinks"><a href="/#projects"><span class="en">Projects</span><span class="zh">项目</span></a><a href="/#tools"><span class="en">Tools</span><span class="zh">工具</span></a><a href="https://github.com/Doc-Weave-Kit">GitHub ↗</a><button class="control" id="lang" type="button" lang="zh-CN">中文</button><button class="control" id="theme" type="button" aria-label="Switch color theme">◐</button></div></nav></header><main class="wrap tool-main"><a href="/#tools"><span class="en">← Developer tools</span><span class="zh">← 开发者工具</span></a><div class="tool-heading"><p class="eyebrow"><span class="en">Developer tools</span><span class="zh">开发者工具</span></p><h1><span class="en">RowBind Mapping Generator</span><span class="zh">RowBind 映射生成器</span></h1><p><span class="en">Generate Java BulkColumn mappings from SQL Server DDL and optional Excel headers.</span><span class="zh">从 SQL Server 建表语句及可选 Excel 表头生成 Java BulkColumn 映射。</span></p></div><div class="controls"><label for="charset"><span class="en">Global VARCHAR charset</span><span class="zh">全局 VARCHAR 字符集</span></label><input id="charset" type="text" value="UTF-8" size="12"><label><input type="checkbox" id="skip" checked> <span class="en">Skip IDENTITY</span><span class="zh">跳过 IDENTITY</span></label><label><input type="checkbox" id="full"> <span class="en">Include into(table)</span><span class="zh">包含 into(table)</span></label></div>
+<div class="grid"><section class="panel"><label for="sql">CREATE TABLE</label><textarea id="sql" spellcheck="false"></textarea></section><section class="panel"><label for="headers"><span class="en">Excel column names (one per line)</span><span class="zh">Excel 列名（每行一个）</span></label><textarea id="headers" spellcheck="false" placeholder="Record ID&#10;Owner Name&#10;Due Date"></textarea></section></div><div class="bar"><button class="primary" id="convert"><span class="en">Generate</span><span class="zh">生成</span></button><button id="sample"><span class="en">Load example</span><span class="zh">载入示例</span></button><button id="clear"><span class="en">Clear</span><span class="zh">清空</span></button></div>
+<section class="panel output"><label for="out">RowBind Java</label><textarea id="out" readonly spellcheck="false"></textarea><div class="bar"><button id="copy" disabled><span class="en">Copy output</span><span class="zh">复制代码</span></button><span id="status" role="status"></span></div><div id="notes" class="small" role="alert"></div><details open><summary><span class="en">Header matching report</span><span class="zh">表头匹配报告</span></summary><div id="matches"></div></details></section>
+<p class="small" style="margin-top:16px"><span class="en">Matching uses case-insensitive normalized Levenshtein similarity (ignoring spaces, underscores and hyphens), with a 60% inclusive threshold. Equal-score alternatives and competing matches are not guessed; each Excel header is assigned at most once. Unmatched columns remain in the output without .from(); verify or remove them if absent from Excel. Requires static import io.github.chrislee0.rowbind.mssql.BulkColumn.*. Computed, rowversion and generated-always columns are omitted. Unsupported types block copying until resolved. The generated .varcharCharset(...) applies to all VARCHAR columns in this writer. It controls byte and encoding checks in BulkValidation.STRICT. Match the charset to the target column collation. CSV decoding is independent. Review the generated mapping against your table before importing.</span><span class="zh">匹配使用忽略大小写、空格、下划线和连字符的 Levenshtein 相似度，阈值为 60%（含）。同分或冲突匹配不会猜测，每个 Excel 表头最多分配一次。未匹配的列不生成 .from()，请检查或移除。需要静态导入 io.github.chrislee0.rowbind.mssql.BulkColumn.*。计算列、rowversion 和 GENERATED ALWAYS 列会被跳过。不支持的类型会阻止复制。全局 VARCHAR 字符集用于 BulkValidation.STRICT 的字节和编码检查，须与目标列排序规则相符；CSV 解码独立。导入前请核对映射。</span></p>
+<p class="privacy"><span class="en">Runs entirely in your browser. Inputs are not uploaded.</span><span class="zh">完全在浏览器本地运行，输入内容不会上传。</span></p></main><footer><div class="wrap foot"><span>Doc Weave Kit · <span class="en">Open-source developer tools</span><span class="zh">开源开发者工具</span></span><a href="https://github.com/Doc-Weave-Kit">GitHub Organization ↗</a></div></footer><script src="/assets/site.js"></script><script>const zh=()=>document.documentElement.lang==="zh-CN";const tr=s=>{if(!zh())return s;const d={"Copied":"已复制","Selected — press Ctrl/Cmd+C":"已选中，请按 Ctrl/Cmd+C","Click Generate to refresh.":"点击生成以刷新。","Unclosed block comment.":"块注释未闭合。","Unclosed quoted token.":"引号未闭合。","Provide exactly one CREATE TABLE statement.":"请提供且仅提供一条 CREATE TABLE 语句。","Missing table name.":"缺少表名。","Invalid qualified table name.":"限定表名无效。","Expected '(' after table name.":"表名后应为左括号。","Empty column definition.":"列定义为空。","Unclosed CREATE TABLE column list.":"CREATE TABLE 列列表未闭合。","Enter the target VARCHAR charset.":"请输入目标 VARCHAR 字符集。"};return d[s]||s.replace("UNSUPPORTED: ","不支持：").replace("computed column omitted.","已跳过计算列。").replace("server-generated column omitted.","已跳过服务器生成列。").replace("IDENTITY column omitted.","已跳过 IDENTITY 列。").replace("IDENTITY included; check keep-identity driver settings before importing.","已包含 IDENTITY；请检查驱动保留标识列设置。").replace("user-defined or schema-qualified type.","用户定义或架构限定类型。").replace("invalid type arguments.","类型参数无效。").replace("is unsupported or has invalid arguments.","不受支持或参数无效。").replace("no .from()","无 .from()").replace("best: ","最佳：").replace("below threshold","低于阈值").replace("ambiguous best match","最佳匹配不唯一").replace("header conflict (equal scores)","表头冲突（同分）").replace("header already matched to ","表头已匹配至 ").replace("no headers","无表头").replace("check the global VARCHAR charset against ","请核对全局 VARCHAR 字符集与 ").replace("Invalid column definition: ","列定义无效：").replace(" matched"," 已匹配").replace(" generated"," 已生成").replace(" skipped"," 已跳过").replace(" unsupported"," 不支持")};let lastAction="";
+
+function lex(s){
+ const re=/\s+|--[^\r\n]*|\/\*|(?:\[(?:[^\]]|\]\])*\])|"(?:[^"]|"")*"|'(?:[^']|'')*'|[a-zA-Z_#@\u0080-\uFFFF][\w$#@\u0080-\uFFFF]*|\d+|./gy;
+ let a=[],m;while((m=re.exec(s))){let t=m[0];if(t==="/*"){let depth=1,i=re.lastIndex;while(i<s.length&&depth){if(s.slice(i,i+2)==="/*"){depth++;i+=2}else if(s.slice(i,i+2)==="*/"){depth--;i+=2}else i++}if(depth)throw Error("Unclosed block comment.");re.lastIndex=i;continue}if(/^\s|^--/.test(t))continue;if(t==="["||t==='"'||t==="'")throw Error("Unclosed quoted token.");a.push(t)}return a;
+}
+function matchHeaders(names, raw, threshold=60){
+ const headers=raw.split(/\r\n|\n|\r/).map(s=>s.trim()).filter(Boolean);
+ const norm=s=>s.normalize("NFKC").toLowerCase().replace(/[\s_\-]+/g,"");
+ function similarity(a,b){
+  a=Array.from(norm(a));b=Array.from(norm(b));
+  if(!a.length||!b.length)return 0;
+  let prev=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){let curr=[i];for(let j=1;j<=b.length;j++)curr[j]=Math.min(prev[j]+1,curr[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=curr}
+  return 100*(1-prev[b.length]/Math.max(a.length,b.length));
+ }
+ const choices=names.map(name=>{
+  const ranked=headers.map((header,index)=>({header,index,score:similarity(name,header)})).sort((a,b)=>b.score-a.score||a.index-b.index);
+  const best=ranked[0],tie=best&&ranked.length>1&&Math.abs(best.score-ranked[1].score)<1e-9;
+  return {name,best,tie,match:null,reason:!best?"no headers":best.score+1e-9<threshold?"below threshold":tie?"ambiguous best match":""};
+ });
+ const groups=new Map();
+ for(const c of choices)if(!c.reason){const list=groups.get(c.best.index)||[];list.push(c);groups.set(c.best.index,list)}
+ for(const list of groups.values()){
+  list.sort((a,b)=>b.best.score-a.best.score);
+  if(list.length>1&&Math.abs(list[0].best.score-list[1].best.score)<1e-9){for(const c of list)c.reason="header conflict (equal scores)";continue}
+  list[0].match=list[0].best;
+  for(const c of list.slice(1))c.reason="header already matched to "+list[0].name;
+ }
+ return choices;
+}
+function generate(sql,charset,skipIdentity,full,rawHeaders=''){
+ const a=lex(sql), low=t=>String(t).toLowerCase(), un=t=>t[0]==="["?t.slice(1,-1).replace(/]]/g,"]"):t[0]==='"'?t.slice(1,-1).replace(/""/g,'"'):t, q=s=>JSON.stringify(s), ident=t=>!!t&&(/^[\["]/.test(t)||/^[a-zA-Z_#@\u0080-\uFFFF]/.test(t));
+ const starts=[];for(let i=0;i<a.length-1;i++)if(low(a[i])==="create"&&low(a[i+1])==="table")starts.push(i);
+ if(starts.length!==1)throw Error("Provide exactly one CREATE TABLE statement.");
+ let i=starts[0]+2,table=[];if(!ident(a[i]))throw Error("Missing table name.");table.push(a[i++]);while(a[i]==="."){i++;if(!ident(a[i]))throw Error("Invalid qualified table name.");table.push(a[i++])}if(a[i++]!=="(")throw Error("Expected '(' after table name.");
+ const groups=[];let g=[],depth=0,closed=false;for(;i<a.length;i++){let t=a[i];if(t==="("){depth++;g.push(t)}else if(t===")"){if(depth===0){if(g.length)groups.push(g);closed=true;break}depth--;g.push(t)}else if(t===","&&depth===0){if(!g.length)throw Error("Empty column definition.");groups.push(g);g=[]}else g.push(t)}if(!closed)throw Error("Unclosed CREATE TABLE column list.");
+ const rows=[],names=[],notes=[],unsupported=[];let skipped=0, hasVarchar=false;
+ for(const p of groups){
+  const first=low(p[0]);if(["constraint","primary","unique","foreign","check","index","period"].includes(first))continue;
+  if(!ident(p[0])||!p[1])throw Error("Invalid column definition: "+p.join(" "));
+  let name=un(p[0]),type=low(un(p[1])), j=2,args=[];
+  if(type==="as"){notes.push(name+": computed column omitted.");skipped++;continue}
+  if(p[j]==="."){unsupported.push(name+": user-defined or schema-qualified type.");continue}
+  if(p[j]==="("){j++;while(j<p.length&&p[j]!==")"){if(p[j]!==",")args.push(low(p[j]));j++}if(p[j]!==")"){unsupported.push(name+": invalid type arguments.");continue}j++}
+  const tail=p.slice(j).map(low);
+  if(type==="rowversion"||type==="timestamp"||tail.some((x,k)=>x==="generated"&&tail[k+1]==="always")){notes.push(name+": server-generated column omitted.");skipped++;continue}
+  if(skipIdentity&&tail.includes("identity")){notes.push(name+": IDENTITY column omitted.");skipped++;continue}
+  if(tail.includes("identity"))notes.push(name+": IDENTITY included; check keep-identity driver settings before importing.");
+  const n=q(name),num=(x,min,max)=>/^\d+$/.test(x??"")&&Number(x)>=min&&Number(x)<=max,call=(fn,...v)=>fn+"("+[n,...v].join(", ")+")";let out;
+  if(["tinyint","smallint","int","integer","bigint","bit","date","datetime"].includes(type)&&!args.length)out=call(type==="int"?"integer":type);
+  else if(["decimal","numeric"].includes(type)){let prec=args[0]??"18",scale=args[1]??"0";if(args.length<=2&&num(prec,1,38)&&num(scale,0,Number(prec)))out=call("decimal",Number(prec),Number(scale))}
+  else if(type==="datetime2"&&args.length<=1&&num(args[0]??"7",0,7))out=call("datetime2",Number(args[0]??"7"));
+  else if(["nvarchar","varchar","varbinary"].includes(type)&&args.length<=1){
+   const len=args[0]??"1";
+   if(len==="max")out=call(type+"Max");
+   else if(num(len,1,type==="nvarchar"?4000:8000))out=call(type,Number(len));
+   if(out&&type==="varchar"){
+    hasVarchar=true;
+    const collation=tail.indexOf("collate");
+    if(collation>=0)notes.push(name+": check the global VARCHAR charset against "+p[j+collation+1]+".");
+   }
+  }
+  if(out){rows.push(out);names.push(name)}else unsupported.push(name+": "+type+(args.length?"("+args.join(", ")+")":"")+" is unsupported or has invalid arguments.");
+ }
+ if(hasVarchar&&!charset)throw Error("Enter the target VARCHAR charset.");
+ const matches=matchHeaders(names,rawHeaders);for(let k=0;k<rows.length;k++)if(matches[k].match)rows[k]+=".from("+q(matches[k].match.header)+")";
+ const indent=full?"    ":"";
+ const lines=[];
+ if(rows.length){
+  if(full)lines.push("RowBindBulkCopy.into("+q(table.join("."))+")");
+  lines.push(indent+".columns(",rows.map(x=>indent+"    "+x).join(",\n"),indent+")");
+  if(hasVarchar)lines.push(indent+".varcharCharset(java.nio.charset.Charset.forName("+q(charset)+"))");
+ }
+ const code=lines.join("\n");
+ return {code,notes,unsupported,count:rows.length,skipped,matches};
+}
+const example="CREATE TABLE [dbo].[ImportTemp] (\n    [id] bigint IDENTITY(1,1) NOT NULL,\n    [recordId] bigint NOT NULL,\n    [owner] varchar(100),\n    [details] varchar(max),\n    [severity] tinyint,\n    [score] smallint,\n    [hash] varbinary(32),\n    [payload] varbinary(max),\n    [fixBucket] nvarchar(100),\n    [overdue] bit,\n    [dueDate] datetime,\n    [updatedAt] datetime2(3),\n    [amount] decimal(18,2) DEFAULT (0),\n    CONSTRAINT [PK_ImportTemp] PRIMARY KEY ([id])\n);";
+const $=id=>document.getElementById(id);
+function run(){lastAction="run";try{const charset=$("charset").value.trim();const r=generate($("sql").value,charset,$("skip").checked,$("full").checked,$("headers").value);$("out").value=r.code;$("notes").textContent=[...r.unsupported.map(x=>"UNSUPPORTED: "+x),...r.notes].map(tr).join("\n");$("matches").textContent=r.matches.map(m=>m.match?m.name+" → "+m.match.header+" ("+m.match.score.toFixed(1)+"%)":m.name+" → no .from()"+(m.best?" [best: "+m.best.header+" "+m.best.score.toFixed(1)+"%; "+m.reason+"]":"")).map(tr).join("\n");$("status").textContent=tr(r.matches.filter(m=>m.match).length+" matched · "+r.count+" generated · "+r.skipped+" skipped · "+r.unsupported.length+" unsupported");$("copy").disabled=!r.code||r.unsupported.length>0;}catch(e){$("out").value="";$("matches").textContent="";$("notes").textContent=tr(e.message);$("status").textContent="";$("copy").disabled=true;}}
+$("convert").onclick=run;$("sample").onclick=()=>{$("sql").value=example;$("headers").value="Record ID\nOWNER\nDetails\nSeverity\nScore\nHash\nPayload\nFix Bucket\nOverdue\nDue_Date\nUpdated At\nAmount";run()};$("clear").onclick=()=>{lastAction="clear";$("sql").value="";$("headers").value="";$("matches").textContent="";$("out").value="";$("notes").textContent="";$("status").textContent="";$("copy").disabled=true};$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("out").value)}catch(e){$("out").focus();$("out").select();if(!document.execCommand("copy")){$("status").textContent=tr("Selected — press Ctrl/Cmd+C");return}}$("status").textContent=tr("Copied")};
+for(const id of ["charset","skip","full"])$(id).addEventListener("change",()=>{if($("sql").value.trim())run()});
+// Trim only the incoming selection. Never rewrite text already typed around it.
+for(const id of ["sql","headers","charset"])$(id).addEventListener("paste",event=>{
+ const field=event.currentTarget;
+ if(!event.clipboardData)return;
+ const raw=event.clipboardData.getData("text/plain");
+ let text=raw.trim();
+ if(id==="headers")text=text.split(/\r\n?|\n/).map(line=>line.trim()).join("\n");
+ if(text===raw)return;
+ event.preventDefault();
+ if(!text)return;
+ // Native insertion keeps undo history in browsers that support insertText.
+ if(document.activeElement===field&&document.queryCommandSupported?.("insertText")&&
+    document.execCommand("insertText",false,text))return;
+ field.setRangeText(text,field.selectionStart,field.selectionEnd,"end");
+ field.dispatchEvent(new Event("input",{bubbles:true}));
+});
+for(const id of ["sql","headers"])$(id).addEventListener("input",()=>{lastAction="edit";$("matches").textContent="";$("out").value="";$("copy").disabled=true;$("notes").textContent="";$("status").textContent=tr("Click Generate to refresh.")});
+$("sql").value=example;$("headers").value="Record ID\nOWNER\nDetails\nSeverity\nScore\nHash\nPayload\nFix Bucket\nOverdue\nDue_Date\nUpdated At\nAmount";run();
+
+window.addEventListener("dwk-language",()=>{if(lastAction==="run")run();else if(lastAction==="edit")$("status").textContent=tr("Click Generate to refresh.")});</script></body></html>
