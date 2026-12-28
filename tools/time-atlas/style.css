@@ -428,3 +428,32 @@ body{-webkit-user-select:none;user-select:none}
 .atlas-schedule-rest{fill:#9ca3af;background:#9ca3af}
 .atlas-schedule-off{fill:#747d8b;background:#747d8b}
 .atlas-meeting-legend .atlas-schedule-meeting{border-color:#3b82f6;background:rgba(59,130,246,.22)}
+
+/* Fixed modal heading, independent scrolling body; never focus a native picker. */
+.atlas-dialog,#city-dialog,#date-dialog{padding:0;overflow:hidden;max-height:min(85dvh,calc(100dvh - 28px))}
+.atlas-dialog[open],#city-dialog[open]{display:flex;flex-direction:column}
+.atlas-dialog-header{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+.atlas-dialog .atlas-dialog-header h2,#city-dialog .atlas-dialog-header h2{margin:0;min-width:0;font-size:22px;overflow-wrap:anywhere}
+.atlas-dialog-x{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;padding:0;border-radius:9px}
+.atlas-dialog-body{box-sizing:border-box;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 22px 22px}
+#city-dialog .atlas-dialog-body{display:flex;flex-direction:column;overflow:hidden}
+#city-dialog .city-results{max-height:none;min-height:0;flex:0 1 auto}
+.atlas-duration-field{min-width:0;padding:0;margin:14px 0;border:0}
+.atlas-duration-field legend{font-size:14px;font-weight:650;margin-bottom:6px;padding:0}
+.atlas-duration-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.atlas-duration-options label{position:relative;display:block;text-align:center;cursor:pointer;min-width:0}
+.atlas-duration-options label+label{border-left:1px solid var(--line)}
+.atlas-duration-options input[type=radio]{position:absolute;width:1px;height:1px;opacity:0;clip-path:inset(50%);padding:0;margin:0}
+.atlas-duration-options label>span{display:flex;align-items:center;justify-content:center;height:40px;color:var(--ink);font-variant-numeric:tabular-nums}
+.atlas-duration-options input:checked+span{background:#174bd1;color:#fff}
+.atlas-duration-options input:focus-visible+span{outline:2px solid var(--brand);outline-offset:-3px}
+.atlas-meeting-slider{margin:16px 0 8px;min-width:0}
+.atlas-meeting-slider-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.atlas-meeting-slider-heading output{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.atlas-dialog #meeting-slider{display:block;width:100%;height:34px;padding:0;margin:5px 0 0;background:transparent;border:0;accent-color:#174bd1;touch-action:pan-y}
+#meeting-preview-status:empty,#meeting-status:empty{display:none}
+#meeting-preview{margin-bottom:14px}
+#meeting-preview .atlas-meeting-slot{margin-top:6px}
+#meeting-run{width:100%}
+@media(max-width:360px){.atlas-dialog-header{padding:12px 14px 10px}.atlas-dialog-body{padding:0 16px 16px}}
+@media(max-height:480px){.atlas-dialog-header{padding:9px 14px}.atlas-dialog .atlas-dialog-header h2{font-size:19px}.atlas-dialog-body{padding-bottom:14px}}

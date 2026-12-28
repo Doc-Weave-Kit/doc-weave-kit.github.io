@@ -6,8 +6,14 @@ const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang===
 function openDialog(id){
  const dialog=$(id);if(dialog.open)return;
  const heading=dialog.querySelector("h2");
- dialog.showModal();dialog.scrollTop=0;
+ dialog.showModal();dialog.querySelector(".atlas-dialog-body").scrollTop=0;
  heading.focus({preventScroll:true});
+}
+
+for(const b of document.querySelectorAll("[data-dialog-close]")){
+ b.addEventListener("click",()=>b.closest("dialog").close());
+ const localize=()=>{b.setAttribute("aria-label",t("Close","关闭"));b.title=t("Close","关闭");};
+ localize();window.addEventListener("dwk-language",localize);
 }
 
 // Preserve the site identity for tabs when returning from the standalone view.
@@ -670,7 +676,7 @@ $("backup-confirm").onclick=()=>{
  Object.assign(state,next);storageFailed=false;showStorage();syncSettings();renderCards();update();$("backup-dialog").close();
  backupStatus.textContent=t("Settings restored.","设置已恢复。");
 };
-let meetingGeneration=0,meetingChoices=[];
+let meetingGeneration=0,meetingChoices=[],meetingPreviewFrame=0,meetingPreviewCache=new Map(),meetingTrackCache=new Map(),meetingSliderBounds=null;
 function addResultText(parent,tag,content){const el=document.createElement(tag);el.textContent=content;parent.append(el);return el;}
 function meetingButton(parent,label,action){const b=document.createElement("button");b.type="button";b.className="atlas-btn";b.textContent=label;b.onclick=action;parent.append(b);return b;}
 function refreshMeetingChoices(preferred=null){
@@ -682,26 +688,87 @@ function refreshMeetingChoices(preferred=null){
  if(meetingChoices.includes(prior))select.value=String(prior);
  $("meeting-overlap-field").hidden=meetingChoices.length<2;
 }
+const meetingDuration=()=>Number($("meeting-duration").querySelector('input:checked')?.value);
+const meetingIds=()=>Array.from($("meeting-cities").querySelectorAll("input:checked"),b=>b.value);
+function meetingTarget(){return meetingChoices.length===1?meetingChoices[0]:Number($("meeting-overlap").value);}
+function cancelMeetingPreview(){if(meetingPreviewFrame)cancelAnimationFrame(meetingPreviewFrame);meetingPreviewFrame=0;}
+function queueMeetingPreview(){
+ cancelMeetingPreview();
+ meetingPreviewFrame=requestAnimationFrame(()=>{meetingPreviewFrame=0;if($("meeting-dialog").open)renderPreferredPreview();});
+}
 function invalidateMeeting(){
  meetingGeneration++;$("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;
+ queueMeetingPreview();
 }
-$("meeting-date").oninput=()=>{refreshMeetingChoices();invalidateMeeting();};
-$("meeting-overlap").onchange=invalidateMeeting;
-$("meeting-duration").oninput=invalidateMeeting;
+function syncMeetingSlider(target){
+ const slider=$("meeting-slider");
+ if(!meetingChoices.includes(target)){
+  meetingSliderBounds=null;slider.disabled=true;$("meeting-slider-value").textContent="—";return;
+ }
+ const local=E.local(target,home(),state.dst),day=G.dateKey(local);
+ if(!meetingSliderBounds||meetingSliderBounds.date!==day){
+  const bounds=Q.dayBounds(day,home(),state.dst);
+  meetingSliderBounds=bounds?{...bounds,date:day}:null;
+ }
+ if(!meetingSliderBounds){slider.disabled=true;return;}
+ const b=meetingSliderBounds;
+ slider.min="0";slider.max=String(Math.round((b.end-b.start)/M)-1);slider.value=String(Math.round((target-b.start)/M));slider.disabled=false;
+ $("meeting-slider-value").textContent=clockText(local)+(state.format===12?" "+meridiem(local):"");
+ slider.setAttribute("aria-valuetext",localLabel(target,state.home));
+}
+$("meeting-date").oninput=()=>{refreshMeetingChoices();syncMeetingSlider(meetingTarget());invalidateMeeting();};
+$("meeting-overlap").onchange=()=>{syncMeetingSlider(meetingTarget());invalidateMeeting();};
+$("meeting-duration").onchange=invalidateMeeting;
 $("meeting-cities").onchange=invalidateMeeting;
+$("meeting-slider").oninput=()=>{
+ if(!meetingSliderBounds)return;
+ const target=meetingSliderBounds.start+Number($("meeting-slider").value)*M;
+ $("meeting-date").value=E.inputValue(E.local(target,home(),state.dst));
+ refreshMeetingChoices(target);syncMeetingSlider(target);invalidateMeeting();
+};
+function updatePreferredAvailability(){
+ const card=$("meeting-preview").querySelector("[data-meeting-start]");
+ if(!card)return;
+ const valid=Q.isFuture(Number(card.dataset.meetingStart),Date.now());
+ for(const b of card.querySelectorAll("button"))b.disabled=!valid;
+ $("meeting-preview-status").textContent=valid?"":t("This time has passed or starts in less than 30 minutes. Adjust it or request alternatives.","此时间已过去或不足30分钟，请调整时间或查看建议方案。");
+}
+function renderPreferredPreview(){
+ const target=meetingTarget(),duration=meetingDuration(),ids=meetingIds(),result=$("meeting-preview");
+ result.replaceChildren();$("meeting-preview-status").textContent="";
+ if(!meetingChoices.includes(target)||![15,30,60,120].includes(duration)||!meetingSliderBounds){
+  $("meeting-preview-status").textContent=t("Choose a valid local date and time.","请选择有效的当地日期和时间。");return;
+ }
+ try{
+  const b={start:meetingSliderBounds.start,end:meetingSliderBounds.end+120*M};
+  if(meetingTrackCache.size>Math.max(64,ids.length*3))meetingTrackCache.clear();
+  if(meetingPreviewCache.size>Math.max(64,ids.length*6))meetingPreviewCache.clear();
+  const tracks=ids.map(id=>{
+   const k=id+"|"+b.start+"|"+b.end;
+   let track=meetingTrackCache.get(k);
+   if(!track){track=Q.timeline(b,byId.get(id),G.profile(state,id),state.dst);meetingTrackCache.set(k,track);}
+   return track;
+  });
+  const s=Q.scoreSlot(b,tracks,target,duration);
+  if(s)renderMeetingSlot(result,s,ids,duration,t("Preferred Time","期望时间"),true,meetingPreviewCache);
+  updatePreferredAvailability();
+ }catch{$("meeting-preview-status").textContent=t("Unable to preview this time.","无法预览此时间。");}
+}
 $("meeting-open").onclick=()=>{
  if(lockedShare)return;
- finishMotion();meetingGeneration++;
+ finishMotion();meetingGeneration++;cancelMeetingPreview();
+ meetingPreviewCache=new Map();meetingTrackCache=new Map();meetingSliderBounds=null;
  const now=Date.now(),target=Math.max(Math.ceil(instant()/M)*M,Math.ceil(Q.earliest(now)/(15*M))*15*M);
  $("meeting-date").value=E.inputValue(E.local(target,home(),state.dst));refreshMeetingChoices(target);
- $("meeting-duration").value=String(receivedDuration??60);
- $("meeting-basis").textContent=t("Choose a preferred time in "+name(home())+". Review it and up to two alternatives on either side, within six hours. Recommendations must start at least 30 minutes from now.","选择"+name(home())+"的期望时间，查看该时间及前后各最多两个备选方案（六小时范围内）。推荐时段须距离实际当前时间至少30分钟。");
+ $("meeting-duration").querySelector('input[value="30"]').checked=true;
+ $("meeting-basis").textContent=t("Choose a time in "+name(home())+". Drag the slider to preview schedules. Select Suggest Alternatives to find nearby options starting at least 30 minutes from now.","选择"+name(home())+"的期望时间，拖动滑块预览各城市安排。点击建议方案，查找距离实际当前时间至少30分钟的备选时段。");
  const box=$("meeting-cities");box.replaceChildren();
  for(const id of [state.home,...state.others]){const l=document.createElement("label"),b=document.createElement("input");b.type="checkbox";b.value=id;b.checked=true;b.disabled=id===state.home;l.append(b,document.createTextNode(name(byId.get(id))));box.append(l);}
- $("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;openDialog("meeting-dialog");
+ $("meeting-results").replaceChildren();$("meeting-preview").replaceChildren();$("meeting-status").textContent="";$("meeting-preview-status").textContent="";$("meeting-run").disabled=false;
+ syncMeetingSlider(target);openDialog("meeting-dialog");renderPreferredPreview();
 };
 $("meeting-close").onclick=()=>$("meeting-dialog").close();
-$("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;$("meeting-run").disabled=false;});
+$("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;cancelMeetingPreview();$("meeting-run").disabled=false;meetingPreviewCache.clear();meetingTrackCache.clear();});
 // One UTC coordinate system per chart; HTML headings avoid SVG text overflow.
 function meetingGraphic(parent,s,ids,cache){
  const figure=document.createElement("figure");figure.className="atlas-meeting-graphic";
@@ -767,22 +834,23 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCa
   addResultText(card,"p",name(byId.get(id))+detail);
  }
  const actions=document.createElement("div");actions.className="atlas-settings-buttons";card.append(actions);
- const fresh=action=>()=>{if(!Q.isFuture(s.start,Date.now())){pruneMeetingResults();return;}action();};
+ const fresh=action=>()=>{if(!Q.isFuture(s.start,Date.now())){pruneMeetingResults();updatePreferredAvailability();return;}action();};
  meetingButton(actions,t("Select","选中"),fresh(()=>{receivedDuration=duration;selectTime(s.start);$("meeting-dialog").close();}));
  meetingButton(actions,t("Share","分享"),fresh(()=>{$("meeting-dialog").close();openShare(s.start,ids,"time",duration);}));
  meetingButton(actions,t("Calendar","日历"),fresh(()=>downloadCalendar(s.start,s.end,ids)));parent.append(card);
 }
 function pruneMeetingResults(){
  if(!$("meeting-dialog").open)return;
+ updatePreferredAvailability();
  let removed=false;for(const card of $("meeting-results").querySelectorAll("[data-meeting-start]"))if(!Q.isFuture(Number(card.dataset.meetingStart),Date.now())){card.remove();removed=true;}
  if(removed)$("meeting-status").textContent=t("Expired options removed. Review times again for updated recommendations.","已移除不足30分钟的方案，请重新查看方案。");
 }
 setInterval(pruneMeetingResults,1000);
 $("meeting-run").onclick=async()=>{
- const job=++meetingGeneration,duration=Number($("meeting-duration").value),ids=Array.from($("meeting-cities").querySelectorAll("input:checked"),b=>b.value),result=$("meeting-results"),status=$("meeting-status");
+ const job=++meetingGeneration,duration=meetingDuration(),ids=meetingIds(),result=$("meeting-results"),status=$("meeting-status");
  result.replaceChildren();refreshMeetingChoices();
- const target=meetingChoices.length===1?meetingChoices[0]:Number($("meeting-overlap").value);
- if(!Number.isInteger(duration)||duration<1||duration>720||!meetingChoices.includes(target)||$("meeting-date").value>"2100-12-30T23:59"){status.textContent=t("Choose a valid local time and 1–720 minutes. Skipped DST times are not valid.","请选择有效当地时间及1–720分钟时长。夏令时跳过的时间无效。");return;}
+ const target=meetingTarget();
+ if(![15,30,60,120].includes(duration)||!meetingChoices.includes(target)||$("meeting-date").value>"2100-12-30T23:59"){status.textContent=t("Choose a valid local time and duration. Skipped DST times are not valid.","请选择有效当地时间和时长。夏令时跳过的时间无效。");return;}
  $("meeting-run").disabled=true;status.textContent=t("Calculating…","计算中…");
  try{
   await new Promise(resolve=>setTimeout(resolve,0));if(job!==meetingGeneration)return;
@@ -796,15 +864,14 @@ $("meeting-run").onclick=async()=>{
    await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(job!==meetingGeneration)return;
-  const ranked=Q.recommend(bounds,tracks,target,duration,Date.now()),graphicCache=new Map();
-  status.textContent=ranked.preferred?t("Review your preferred time and nearby alternatives.","查看期望时间及附近备选方案。"):t("The preferred time is less than 30 minutes away or has passed. Only eligible alternatives are shown.","期望时间已过去或不足30分钟，仅显示符合条件的备选方案。");
-  if(ranked.preferred)renderMeetingSlot(result,ranked.preferred,ids,duration,t("Preferred Time","期望时间"),true,graphicCache);
+  const ranked=Q.recommend(bounds,tracks,target,duration,Date.now()),graphicCache=meetingPreviewCache;
+  status.textContent=t("Nearby alternatives starting at least 30 minutes from now.","距离实际当前时间至少30分钟的备选方案。");
   for(const [slots,earlier] of [[ranked.earlier,true],[ranked.later,false]]){
    if(!slots.length)continue;
    addResultText(result,"h3",earlier?t("Earlier Alternatives","较早备选"):t("Later Alternatives","较晚备选")).className="atlas-meeting-section-title";
    for(const s of slots)renderMeetingSlot(result,s,ids,duration,(earlier?t("Earlier By ","提前 "):t("Later By ","延后 "))+Math.abs(s.delta)+t(" Mins"," 分钟"),false,graphicCache);
   }
-  if(!ranked.preferred&&!ranked.earlier.length&&!ranked.later.length)status.textContent=t("No eligible options. Choose a later preferred time.","没有符合条件的方案，请选择更晚的时间。");
+  if(!ranked.earlier.length&&!ranked.later.length)status.textContent=t("No eligible options. Choose a later preferred time.","没有符合条件的方案，请选择更晚的时间。");
  }catch{if(job===meetingGeneration)status.textContent=t("Unable to calculate this time.","无法计算该时间。");}
  finally{if(job===meetingGeneration)$("meeting-run").disabled=false;}
 };

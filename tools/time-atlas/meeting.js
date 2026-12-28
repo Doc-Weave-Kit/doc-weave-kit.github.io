@@ -52,20 +52,25 @@ function nearbyBounds(target,duration,now){
  const first=Math.max(target-WINDOW,earliest(now)),last=target+WINDOW;
  return first>last?null:{start:first,end:last+duration*M};
 }
+function scoreSlot(bounds,tracks,start,duration){
+ if(!Number.isInteger(duration)||duration<1||duration>720||!tracks.length)throw Error("duration");
+ const n=Math.round((bounds.end-bounds.start)/M),i=(start-bounds.start)/M,j=i+duration;
+ if(!Number.isInteger(i)||i<0||j>n)return null;
+ let total=0,worst=0,off=0;
+ const per=tracks.map(t=>{
+  const c=t.cost[j]-t.cost[i],outside=t.outside[j]-t.outside[i];
+  total+=c;worst=Math.max(worst,c);off+=outside;
+  return {outside,hard:t.hard[j]-t.hard[i],before:t.before[j]-t.before[i],after:t.after[j]-t.after[i]};
+ });
+ return {start,end:start+duration*M,total,worst,off,per};
+}
 function recommend(bounds,tracks,target,duration,now){
  if(!Number.isInteger(duration)||duration<1||duration>720||!tracks.length)throw Error("duration");
  if(!bounds)return {preferred:null,earlier:[],later:[]};
- const n=Math.round((bounds.end-bounds.start)/M);
  function slot(start){
-  const i=(start-bounds.start)/M,j=i+duration;
-  if(!Number.isInteger(i)||i<0||j>n||!isFuture(start,now))return null;
-  let total=0,worst=0,off=0;
-  const per=tracks.map(t=>{
-   const c=t.cost[j]-t.cost[i],outside=t.outside[j]-t.outside[i];
-   total+=c;worst=Math.max(worst,c);off+=outside;
-   return {outside,hard:t.hard[j]-t.hard[i],before:t.before[j]-t.before[i],after:t.after[j]-t.after[i]};
-  });
-  return {start,end:start+duration*M,total,worst,off,per,delta:(start-target)/M};
+  if(!isFuture(start,now))return null;
+  const scored=scoreSlot(bounds,tracks,start,duration);
+  return scored?{...scored,delta:(start-target)/M}:null;
  }
  const preferred=slot(target),before=[],after=[];
  for(let d=15;d<=360;d+=15){
@@ -132,5 +137,5 @@ function calendar({start,end,title,description,uid,now}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
 }
-root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,recommend,scheduleRuns,graphicBounds,sharePayload,validateShare,calendar};
+root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,scheduleRuns,graphicBounds,sharePayload,validateShare,calendar};
 })(globalThis);
