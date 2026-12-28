@@ -54,7 +54,10 @@
 #city-dialog .dialog-actions{margin:0;padding:20px 0 0}
 @media(max-height:480px){#city-dialog{padding:14px}#city-dialog h2{margin-bottom:6px}#city-dialog .field{margin:6px 0}#city-dialog .dialog-actions{padding-top:12px}}
 
-/* Keep the ruler interval next to the live/selected-time indicator. */
-.atlas-dock-status{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;flex-wrap:wrap}
-.atlas-dock-step{box-sizing:border-box;font:inherit;font-size:13px;font-weight:650;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 7px;max-width:100%}
-@media(max-width:700px){.atlas-dock-status{gap:5px}.atlas-dock-step{font-size:12px;padding:4px 5px}}
+/* Align all dock controls and reserve separation from the clock status. */
+.atlas-dock-head{--atlas-dock-control-height:34px;gap:10px}
+.atlas-dock-status{display:flex;align-items:center;justify-content:center;gap:12px;min-width:0;flex-wrap:wrap}
+.atlas-dock-head .atlas-btn,.atlas-dock-step{box-sizing:border-box;height:var(--atlas-dock-control-height);font-family:inherit;font-size:13px;font-weight:650;line-height:1.2;border-radius:10px}
+.atlas-dock-step{color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:0 8px;max-width:100%}
+.atlas-dock-head .atlas-btn{padding:0 10px}
+@media(max-width:700px){.atlas-dock-head{--atlas-dock-control-height:32px;gap:8px}.atlas-dock-status{gap:10px}.atlas-dock-step,.atlas-dock-head .atlas-btn{font-size:12px;padding:0 7px}}
