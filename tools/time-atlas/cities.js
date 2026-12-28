@@ -149,6 +149,10 @@ globalThis.TimeAtlasCities=[
           338,
           15
         ]
+      ],
+      "dawn": [
+        91,
+        33
       ]
     },
     "outline": true,
@@ -275,8 +279,8 @@ globalThis.TimeAtlasCities=[
         16
       ],
       "dusk": [
-        223,
-        55
+        337,
+        57
       ],
       "moon": [
         224,
@@ -303,6 +307,10 @@ globalThis.TimeAtlasCities=[
           343,
           24
         ]
+      ],
+      "dawn": [
+        17,
+        29
       ]
     },
     "outline": true,
@@ -602,6 +610,10 @@ globalThis.TimeAtlasCities=[
           291,
           8
         ]
+      ],
+      "dawn": [
+        32,
+        28
       ]
     },
     "outline": true,
@@ -651,8 +663,8 @@ globalThis.TimeAtlasCities=[
         16
       ],
       "dusk": [
-        56,
-        26
+        320,
+        28
       ],
       "moon": [
         222,
@@ -679,6 +691,10 @@ globalThis.TimeAtlasCities=[
           327,
           16
         ]
+      ],
+      "dawn": [
+        56,
+        26
       ]
     },
     "outline": true,
