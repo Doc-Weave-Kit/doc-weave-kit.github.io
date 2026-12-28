@@ -2,3 +2,14 @@
 :root[data-theme=dark] .atlas-card[data-period=day]{background:#253b50;color:#e4f1ff;border-color:#3b536d}:root[data-theme=dark] .atlas-card[data-period=dusk]{background:#503b36;color:#ffe8d7;border-color:#73544b}:root[data-theme=dark] .atlas-card[data-period=day] .atlas-sky{color:#a4c9e5}:root[data-theme=dark] .atlas-card[data-period=dusk] .atlas-sky{color:#e8b897}@media(prefers-color-scheme:dark){:root:not([data-theme]) .atlas-card[data-period=day]{background:#253b50;color:#e4f1ff;border-color:#3b536d}:root:not([data-theme]) .atlas-card[data-period=dusk]{background:#503b36;color:#ffe8d7;border-color:#73544b}:root:not([data-theme]) .atlas-card[data-period=day] .atlas-sky{color:#a4c9e5}:root:not([data-theme]) .atlas-card[data-period=dusk] .atlas-sky{color:#e8b897}}
 /* Sky layers follow the selected city's local clock period. */
 .atlas-clouds{opacity:.48}.atlas-day-art{opacity:.85;color:#a16e27}.atlas-night-art,.atlas-dusk-art{display:none}.atlas-card[data-period=night] .atlas-day-art{display:none}.atlas-card[data-period=night] .atlas-night-art{display:inline;color:#deedff;opacity:.92}.atlas-card[data-period=night] .atlas-clouds{opacity:.18}.atlas-card[data-period=dusk] .atlas-dusk-art{display:inline;opacity:.64}.atlas-card[data-period=dusk] .atlas-day-art{color:#b56d37}.atlas-card[data-period=dusk] .atlas-clouds{opacity:.67}.atlas-dialog .atlas-danger{color:#b03a36}:root[data-theme=dark] .atlas-dialog .atlas-danger{color:#ffaca6}@media(prefers-color-scheme:dark){:root:not([data-theme]) .atlas-dialog .atlas-danger{color:#ffaca6}}
+
+/* Keep foreground controls legible over skyline strokes in every palette. */
+.atlas-card{--atlas-card-bg:#e4f0ff;background:var(--atlas-card-bg)}
+.atlas-card[data-period=night]{--atlas-card-bg:#163c60}
+.atlas-card[data-period=dusk]{--atlas-card-bg:#f3e4d8}
+:root[data-theme=dark] .atlas-card[data-period=day]{--atlas-card-bg:#253b50}
+:root[data-theme=dark] .atlas-card[data-period=dusk]{--atlas-card-bg:#503b36}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .atlas-card[data-period=day]{--atlas-card-bg:#253b50}:root:not([data-theme]) .atlas-card[data-period=dusk]{--atlas-card-bg:#503b36}}
+.atlas-card-actions button{background:var(--atlas-card-bg);background:color-mix(in srgb,var(--atlas-card-bg) 50%,transparent);opacity:1}
+.atlas-landmark{opacity:1;paint-order:stroke fill;-webkit-text-stroke:2px var(--atlas-card-bg);text-shadow:0 0 3px var(--atlas-card-bg),0 0 5px var(--atlas-card-bg)}
+#reset-dialog .check{margin:14px 0}
