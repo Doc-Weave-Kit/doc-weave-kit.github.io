@@ -306,10 +306,10 @@ body{-webkit-user-select:none;user-select:none}
 @keyframes atlas-cloud-drift{from{transform:translateX(-5px)}to{transform:translateX(8px)}}
 @keyframes atlas-star-twinkle{0%,100%{opacity:.4}50%{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
- .atlas-animate-sky .atlas-clouds{animation:atlas-cloud-drift 16s ease-in-out infinite alternate}
- .atlas-animate-sky .atlas-star{animation:atlas-star-twinkle 3.6s ease-in-out infinite}
- .atlas-animate-sky .atlas-star:nth-child(3n){animation-delay:-2s;animation-duration:4.8s}
- .atlas-animate-sky .atlas-star:nth-child(3n+1){animation-delay:-4s;animation-duration:6s}
+ .atlas-animate-sky .atlas-clouds{animation:atlas-cloud-drift 11s ease-in-out infinite alternate}
+ .atlas-animate-sky .atlas-star{animation:atlas-star-twinkle 2.6s ease-in-out infinite}
+ .atlas-animate-sky .atlas-star:nth-child(3n){animation-delay:-1.4s;animation-duration:3.4s}
+ .atlas-animate-sky .atlas-star:nth-child(3n+1){animation-delay:-2.8s;animation-duration:4.2s}
  .atlas-sky-paused .atlas-clouds,.atlas-sky-paused .atlas-star{animation-play-state:paused!important}
 }
 
@@ -490,3 +490,6 @@ body{-webkit-user-select:none;user-select:none}
 .atlas-footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:18px;padding:14px 0 0;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.5;text-align:center}
 .atlas-footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .atlas-footer-version{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Keep the first group card clear of the fixed dialog heading. */
+#group-dialog .atlas-dialog-body{padding-top:14px}
