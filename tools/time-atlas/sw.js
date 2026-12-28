@@ -1,19 +1,19 @@
 /* TimeAtlas: atomic, versioned offline app shell. Bump VERSION and asset URLs with every release. */
 "use strict";
-const VERSION="20261229-12", PREFIX="dwk-time-atlas-", CACHE=PREFIX+VERSION;
+const VERSION="20261229-13", PREFIX="dwk-time-atlas-", CACHE=PREFIX+VERSION;
 const ROOT=new URL("./",self.location.href), INDEX=new URL("./index.html",ROOT).href;
 const ASSETS=[
  "./manifest.webmanifest?v=2",
  "./icons/time-atlas-180.png?v=2",
  "./icons/doc-weave-kit.svg",
- "/assets/site.css?v=20261229-12",
- "./style.css?v=20261229-12",
- "/assets/site.js?v=20261229-12",
- "./engine.js?v=20261229-12",
+ "/assets/site.css?v=20261229-13",
+ "./style.css?v=20261229-13",
+ "/assets/site.js?v=20261229-13",
+ "./engine.js?v=20261229-13",
  "./cities.js?v=20261228-art107b",
- "./preferences.js?v=20261229-12",
- "./app.js?v=20261229-12",
- "./pwa.js?v=20261229-12",
+ "./preferences.js?v=20261229-13",
+ "./app.js?v=20261229-13",
+ "./pwa.js?v=20261229-13",
  "./icons/time-atlas-192.png?v=2",
  "./icons/time-atlas-512.png?v=2"
 ].map(path=>new URL(path,ROOT).href);
