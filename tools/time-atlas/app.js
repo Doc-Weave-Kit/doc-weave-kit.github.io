@@ -57,14 +57,17 @@ const detected=cities.find(c=>E.canonical(c.zone)===canon&&c.en.toLowerCase()===
 const fallback={id:"browser-local",en:zoneTail,zh:zoneTail,zone:canon,landmark:"Local skyline",path:"M90 90V52h40v38M145 90V31h70v59M230 90V62h40v28M155 42h15m15 0h15m-45 15h15m15 0h15"};
 byId.set(fallback.id,fallback);
 const homeDefault=(detected||fallback).id;
-const defaults={home:homeDefault,others:["new-york","london","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:false,dockCollapsed:false,live:true,instant:Date.now()};
+const G=globalThis.TimeAtlasPlanner;
+const defaults={showWork:false,showDst:false,animateSky:false,profiles:{},home:homeDefault,others:["new-york","london","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:false,dockCollapsed:false,live:true,instant:Date.now()};
 let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
 const validInstant=x=>typeof x==="number"&&Number.isFinite(x)&&x>=Date.UTC(1899,11,30)&&x<=Date.UTC(2101,0,2);
 const state={home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact===true,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
 function clean(){state.others=[...new Set(state.others)].filter(id=>typeof id==="string"&&byId.has(id)&&id!==state.home);}
 clean();
+Object.assign(state,{showWork:false,showDst:false,animateSky:false,profiles:{}});
+try{Object.assign(state,G.validateGroups(saved,id=>byId.has(id)));G.applyGroup(state,state.activeGroup);}catch{Object.assign(state,G.migrate(state));}
 let storageFailed=false;
-function persist(){try{localStorage.setItem(key,JSON.stringify(state));storageFailed=false}catch{storageFailed=true}showStorage();}
+function persist(){G.syncGroup(state);try{localStorage.setItem(key,JSON.stringify(state));storageFailed=false}catch{storageFailed=true}showStorage();}
 function showStorage(){$("storage-status").textContent=storageFailed?t("Browser storage is unavailable. Settings may be lost when you close this page.","浏览器存储不可用，关闭页面后设置可能丢失。"):"";}
 const home=()=>byId.get(state.home), instant=()=>state.live?Date.now():state.instant, name=c=>zh()?c.zh:c.en;
 const locale=()=>zh()?"zh-CN":"en-US";
@@ -255,7 +258,7 @@ function setSortMode(on){
  cardGrid.classList.toggle("atlas-sort-mode",on);
  $("sort-label").textContent=on?t("Done","完成"):t("Sort","排序");
  $("sort").classList.toggle("primary",on);$("sort").setAttribute("aria-pressed",String(on));
- for(const id of ["settings","compact","share","add"])$(id).disabled=on;
+ for(const id of ["settings","compact","share","add","group-select","group-manage","profiles-open"])$(id).disabled=on;
  for(const card of cardGrid.children){
   const movable=card.dataset.cityId!==state.home;
   card.classList.toggle("atlas-movable",on&&movable);
@@ -336,9 +339,9 @@ function renderCards(){
  const frag=document.createDocumentFragment();cardRefs=[];
  for(const id of [state.home,...state.others]){
   const c=byId.get(id), isHome=id===state.home, a=document.createElement("article");
-  a.className="atlas-card";a.dataset.cityId=id;a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-time"><span></span><small></small></div><div class="atlas-home"></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"><span class="atlas-date-text"></span><span class="atlas-day-relation" hidden></span></div><div class="atlas-offset"></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
+  a.className="atlas-card";a.dataset.cityId=id;a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-time"><span></span><small></small></div><div class="atlas-home"></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"><span class="atlas-date-text"></span><span class="atlas-day-relation" hidden></span></div><div class="atlas-offset"></div><div class="atlas-city-note"></div><div class="atlas-city-contacts"></div><div class="atlas-work-status" hidden></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
   a.append(sky(c));const q=s=>a.querySelector(s);
-  q("h2").textContent=name(c);if(isHome)q(".atlas-home").textContent=t("⌂ HOME CITY","⌂ 当前城市");const landmark=q(".atlas-landmark"),landmarkText=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
+  q("h2").textContent=name(c);const pr=G.profile(state,id);q(".atlas-city-note").textContent=pr.note;q(".atlas-city-contacts").textContent=pr.contacts.join(" · ");if(isHome)q(".atlas-home").textContent=t("⌂ HOME CITY","⌂ 当前城市");const landmark=q(".atlas-landmark"),landmarkText=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
   const parts=landmarkText.split(/\s*[·•]\s*|\s+\.\s+/).map(v=>v.trim()).filter(Boolean);
   landmark.title=landmarkText;
   if(parts.length>1){landmark.classList.add("has-parts");for(const part of parts.slice(0,2)){const line=document.createElement("span");line.className="atlas-landmark-part";line.textContent=part;landmark.append(line);}}
@@ -348,7 +351,7 @@ function renderCards(){
   setCardIcon(modify,isHome?"pencil":"remove",isHome?t("Change home city","修改当前城市"):t("Remove "+city,"移除"+city));
   edit.onclick=()=>openDate(c);
   modify.onclick=()=>{if(isHome)openCity("home");else removeCityCard(id,a);};
-  cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset")});frag.append(a);
+  cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status")});frag.append(a);
  }
  $("cards").replaceChildren(frag);setSortMode(sortMode);
 }
@@ -360,11 +363,12 @@ function update(force=true){
  if(force||minute!==lastDisplayMinute){
   lastDisplayMinute=minute;
   const base=E.effective(ms,home(),state.dst), homeParts=E.local(ms,home(),state.dst);
-  for(const {c,a,time,ampm,date,relation,offset} of cardRefs){
+  for(const {c,a,time,ampm,date,relation,offset,work} of cardRefs){
    const p=E.local(ms,c,state.dst), o=E.effective(ms,c,state.dst);
    time.textContent=clockText(p);ampm.textContent=state.format===12?meridiem(p):"";date.textContent=dateText(p);
    const delta=dayDelta(p,homeParts);relation.textContent=dayRelation(delta);relation.hidden=delta===0;relation.title=relation.hidden?"":t("Calendar date relative to home city","相对于当前城市的日期");
    offset.textContent=(state.offsetMode==="utc"?"UTC":t("Home ","当前城市 "))+E.offsetLabel(state.offsetMode==="utc"?o:o-base);a.dataset.period=period(p);
+   work.hidden=!state.showWork;if(state.showWork){const status=G.status(p,G.profile(state,c.id));work.dataset.status=status;work.textContent=({work:t("Working","工作中"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day off","休息日")})[status];}
   }
   $("dock-date").textContent=dateText(homeParts,!state.dockCollapsed);
   $("dock-date").title=dateText(homeParts);
@@ -513,18 +517,18 @@ function goNow(){lastTap=null;cancelMotion();state.live=true;state.instant=Date.
 $("now").onclick=goNow;$("prev-step").onclick=()=>stepBy(-1);$("next-step").onclick=()=>stepBy(1);$("prev-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,-1));$("next-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,1));$("dock-date").onclick=()=>openDate(home());
 function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","刻度步长"));for(const option of document.querySelectorAll("#settings-dialog option[data-en], #step option[data-en]"))option.textContent=zh()?option.dataset.zh:option.dataset.en;}
 function syncSettings(){
- syncCompactView();syncDock();localizeOptions(); $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
+ syncCompactView();syncDock();localizeOptions();syncGroups();$("show-work").checked=state.showWork; $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
 function openSettings(){finishMotion();syncSettings();$("settings-dialog").showModal();$("settings-title").focus({preventScroll:true});
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
-for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value]])$(id).onchange=()=>{state[prop]=read($(id));persist();update();};
+for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value],["show-work","showWork",el=>el.checked]])$(id).onchange=()=>{state[prop]=read($(id));persist();update();};
 
 let pendingBackup=null;
 const backupStatus=$("backup-status");
 $("backup-export").onclick=()=>{
  try{
-  const data=P.exportSettings(state);
+  G.syncGroup(state);const data={app:"TimeAtlas",schemaVersion:2,groups:state.groups,activeGroup:state.activeGroup};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download="TimeAtlas-settings-"+new Date().toISOString().slice(0,10)+".json";document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -536,10 +540,11 @@ $("backup-file").onchange=async()=>{
  const file=$("backup-file").files?.[0];if(!file)return;
  pendingBackup=null;backupStatus.textContent="";
  try{
-  if(file.size>65536)throw new Error("size");
-  const validated=P.validateBackup(JSON.parse(await file.text()),id=>byId.has(id));
+  if(file.size>8*1024*1024)throw new Error("size");
+  const raw=JSON.parse(await file.text()),has=id=>byId.has(id);
+  const validated=raw?.app==="TimeAtlas"&&raw.schemaVersion===2?G.validateGroups(raw,has):G.migrate({...P.validateBackup(raw,has),showWork:false,showDst:false,animateSky:false,profiles:{}});
   pendingBackup=validated;
-  $("backup-summary").textContent=t("Home: ","当前城市：")+name(byId.get(validated.home))+t(" · Other cities: "," · 其他城市：")+validated.others.length;
+  $("backup-summary").textContent=t("Groups: ","分组：")+validated.groups.length+t(" · Active: "," · 当前：")+validated.groups.find(g=>g.id===validated.activeGroup).name;
   $("backup-dialog").showModal();
  }catch{backupStatus.textContent=t("Invalid or unsupported TimeAtlas backup. Existing settings were not changed.","无效或不受支持的 TimeAtlas 备份，现有设置未改变。");}
 };
@@ -548,11 +553,69 @@ $("backup-dialog").addEventListener("close",()=>{pendingBackup=null;});
 $("backup-confirm").onclick=()=>{
  if(!pendingBackup)return;
  finishMotion();
- const next={...state,...pendingBackup,others:[...pendingBackup.others]};
+ const next={...state,...pendingBackup};G.applyGroup(next,next.activeGroup);
  try{localStorage.setItem(key,JSON.stringify(next));}
  catch{backupStatus.textContent=t("Browser storage is unavailable. Settings were not restored.","浏览器存储不可用，设置未恢复。");$("backup-dialog").close();return;}
  Object.assign(state,next);storageFailed=false;showStorage();syncSettings();renderCards();update();$("backup-dialog").close();
  backupStatus.textContent=t("Settings restored.","设置已恢复。");
+};
+function syncGroups(){
+ const select=$("group-select");select.replaceChildren();
+ for(const g of state.groups){const o=document.createElement("option");o.value=g.id;o.textContent=g.name;select.append(o);}
+ select.value=state.activeGroup;select.setAttribute("aria-label",t("City group","城市分组"));
+}
+function switchGroup(id){
+ if(id===state.activeGroup)return;
+ finishMotion();finishCardRemovals();G.syncGroup(state);G.applyGroup(state,id);persist();syncSettings();renderCards();update();
+}
+$("group-select").onchange=()=>switchGroup($("group-select").value);
+function groupName(){return $("group-name").value.trim();}
+function groupError(message){$("group-status").textContent=message;}
+function groupForm(){
+ $("group-name").value=state.groups.find(g=>g.id===state.activeGroup).name;
+ $("group-delete").disabled=state.groups.length<2;$("group-new").disabled=$("group-duplicate").disabled=state.groups.length>=30;
+ groupError("");
+}
+$("group-manage").onclick=()=>{finishMotion();groupForm();$("group-dialog").showModal();};
+$("group-close").onclick=()=>$("group-dialog").close();
+function addGroup(duplicate){
+ if(state.groups.length>=30)return;
+ const label=groupName();if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}
+ const config=G.snapshot(state);
+ if(!duplicate){config.others=[];config.profiles={};}
+ const id="g-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);
+ state.groups.push({id,name:label,config});switchGroup(id);groupForm();
+}
+$("group-new").onclick=()=>addGroup(false);
+$("group-duplicate").onclick=()=>addGroup(true);
+$("group-rename").onclick=()=>{const label=groupName();if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}state.groups.find(g=>g.id===state.activeGroup).name=label;persist();syncGroups();groupForm();};
+$("group-delete").onclick=()=>{
+ if(state.groups.length<2||!window.confirm(t("Delete this group and its city settings?","删除此分组及其城市设置？")))return;
+ finishMotion();state.groups=state.groups.filter(g=>g.id!==state.activeGroup);G.applyGroup(state,state.groups[0].id);persist();syncSettings();renderCards();update();groupForm();
+};
+const timeField=n=>pad(Math.floor(n/60))+":"+pad(n%60);
+function parseMinute(s){return /^\d{2}:\d{2}$/.test(s)?Number(s.slice(0,2))*60+Number(s.slice(3)):NaN;}
+const lines=s=>s.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+function fillProfile(){
+ const pr=G.profile(state,$("profile-city").value);
+ $("profile-note").value=pr.note;$("profile-contacts").value=pr.contacts.join("\n");
+ for(const [id,n] of [["work-start",pr.start],["work-end",pr.end],["contact-start",pr.contactStart],["contact-end",pr.contactEnd]])$(id).value=timeField(n);
+ $("profile-days").replaceChildren();
+ for(const day of [1,2,3,4,5,6,0]){const l=document.createElement("label"),b=document.createElement("input");b.type="checkbox";b.value=String(day);b.checked=pr.days.includes(day);l.append(b,document.createTextNode((zh()?["日","一","二","三","四","五","六"]:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"])[day]));$("profile-days").append(l);}
+ $("profile-rest").value=pr.restDates.join("\n");$("profile-status").textContent="";
+}
+$("profiles-open").onclick=()=>{
+ finishMotion();const select=$("profile-city");select.replaceChildren();
+ for(const id of [state.home,...state.others]){const o=document.createElement("option");o.value=id;o.textContent=name(byId.get(id));select.append(o);}
+ fillProfile();$("profile-dialog").showModal();
+};
+$("profile-city").onchange=fillProfile;
+$("profile-cancel").onclick=()=>$("profile-dialog").close();
+$("profile-save").onclick=()=>{
+ try{
+  const pr=G.validateProfile({note:$("profile-note").value.trim(),contacts:lines($("profile-contacts").value),start:parseMinute($("work-start").value),end:parseMinute($("work-end").value),contactStart:parseMinute($("contact-start").value),contactEnd:parseMinute($("contact-end").value),days:Array.from($("profile-days").querySelectorAll("input:checked"),b=>+b.value),restDates:[...new Set(lines($("profile-rest").value))]});
+  state.profiles[$("profile-city").value]=pr;persist();renderCards();update();$("profile-dialog").close();
+ }catch{$("profile-status").textContent=t("Check the time ranges, contact lengths and dates.","请检查时间范围、联系人长度和日期格式。");}
 };
 function syncReset(){ $("reset-confirm").disabled=!$("reset-settings-choice").checked&&!$("reset-cities-choice").checked; }
 $("reset-cities").onclick=()=>{
@@ -565,8 +628,8 @@ $("reset-confirm").onclick=()=>{
  const settings=$("reset-settings-choice").checked,cities=$("reset-cities-choice").checked;
  if(!settings&&!cities)return;
  finishMotion();
- if(settings)for(const prop of ["step","format","dst","offsetMode","compact","dockCollapsed"])state[prop]=defaults[prop];
- if(cities){state.home=defaults.home;state.others=[...defaults.others];clean();}
+ if(settings)for(const prop of ["step","format","dst","offsetMode","compact","dockCollapsed","showWork","showDst","animateSky"])state[prop]=defaults[prop];
+ if(cities){state.home=defaults.home;state.others=[...defaults.others];state.profiles={};clean();}
  persist();syncSettings();if(cities)renderCards();update();$("reset-dialog").close();
 };
 let cityMode="add",draftCities=[];
@@ -610,7 +673,7 @@ function refreshDate(){
  if(dateChoices.includes(+prior))select.value=prior;else if(dateChoices.includes(Math.floor(instant()/M)*M))select.value=String(Math.floor(instant()/M)*M);
 }
 $("date-value").oninput=refreshDate;$("date-close").onclick=()=>$("date-dialog").close();$("date-apply").onclick=()=>{if(!dateChoices.length)return;const ms=dateChoices.length===1?dateChoices[0]:Number($("overlap-choice").value);if(!dateChoices.includes(ms))return;selectTime(ms);$("date-dialog").close();};
-window.addEventListener("dwk-language",()=>{syncCompactView();syncDock();localizeOptions();renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
+window.addEventListener("dwk-language",()=>{syncCompactView();syncDock();localizeOptions();syncGroups();renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
 window.addEventListener("pageshow",()=>{syncWindowLayout();measureDock();update();});window.addEventListener("resize",()=>update());document.addEventListener("visibilitychange",()=>{if(document.hidden){finishCardRemovals();stopCardDrag();finishMotion();}else update();});window.addEventListener("pagehide",finishMotion);
 syncSettings();renderCards();persist();update();let lastMinute=Math.floor(Date.now()/M);setInterval(()=>{const minute=Math.floor(Date.now()/M);if(state.live&&!drag&&!document.hidden&&minute!==lastMinute){lastMinute=minute;update()}},1000);
 })();
