@@ -472,14 +472,18 @@ function renderCards(){
 }
 let lastDisplayMinute=null;
 function syncTimeOffset(ms=instant()){
- const el=$("atlas-time-offset");el.hidden=state.live||!!lockedShare;
- if(el.hidden)return;
+ const el=$("atlas-time-offset"),collapsed=$("atlas-collapsed-offset"),hide=state.live||!!lockedShare;
+ el.hidden=hide||state.dockCollapsed;collapsed.hidden=hide||!state.dockCollapsed;
+ if(hide)return;
  const delta=Q.elapsedOffset(ms,Date.now()),parts=[];
  if(delta.days)parts.push(delta.days+t("d","天"));
  if(delta.hours)parts.push(delta.hours+t("h","小时"));
- if(delta.remainder||!parts.length)parts.push(delta.remainder+t("m","分钟"));
- el.textContent=delta.minutes===0?t("Selected time · Within the current minute","选定时间 · 当前分钟"):t("Selected time · ","选定时间 · ")+(delta.minutes<0?"−":"+")+parts.join(" ")+t(" from now","（相对现在）");
- el.dataset.direction=delta.minutes<0?"past":delta.minutes>0?"future":"same";
+ if(delta.remainder||!parts.length)parts.push(delta.remainder+t(delta.remainder===1?" min":" mins","分钟"));
+ const value=delta.minutes===0?t("Current minute","当前分钟"):(delta.minutes<0?"−":"+")+parts.join(" ")+t(" from now","（相对现在）");
+ for(const label of [el,collapsed]){
+  label.textContent=value;label.title=value;
+  label.dataset.direction=delta.minutes<0?"past":delta.minutes>0?"future":"same";
+ }
 }
 function update(force=true){
  const stepLabel=state.step+t(state.step===1?" Min":" Mins"," 分钟");
