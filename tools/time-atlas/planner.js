@@ -41,6 +41,10 @@ function applyVisualDefaults(s,version){
  }
  s.visualDefaultsVersion=1;
 }
+function applyCompactDefault(s,version){
+ if(version!==1){for(const g of s.groups)g.config.compact=true;s.compact=true;}
+ s.compactDefaultVersion=1;
+}
 function resetItems(s,d,selected,now=Date.now()){
  const copy=keys=>{for(const k of keys)s[k]=clone(d[k]);};
  if(selected.has("clock"))copy(["format","dst","offsetMode"]);
@@ -75,5 +79,5 @@ function status(p,pr){
  if(!workingDay)return "off";
  return inside(m,pr.contactStart,pr.contactEnd)?"contact":"rest";
 }
-root.TimeAtlasPlanner={groupKeys,defaultProfile,validateProfile,snapshot,validateConfig,validateGroups,migrate,syncGroup,applyGroup,applyVisualDefaults,resetItems,profile,dateKey,status,inside};
+root.TimeAtlasPlanner={groupKeys,defaultProfile,validateProfile,snapshot,validateConfig,validateGroups,migrate,syncGroup,applyGroup,applyVisualDefaults,applyCompactDefault,resetItems,profile,dateKey,status,inside};
 })(globalThis);

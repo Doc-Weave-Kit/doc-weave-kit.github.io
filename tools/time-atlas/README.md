@@ -25,3 +25,6 @@ Groups are hidden on load and can be shown from the toolbar; City details and Fi
 
 ## Dialog and mobile controls
 All modal dialogs have a static autofocus heading and share the same open helper, avoiding automatic input focus and native picker popups. Date, time and datetime-local inputs use constrained intrinsic widths and WebKit editor styles. Toolbar buttons are square; work status appears below the clock on the left. Change Home City is available from the home card's pencil action, not Settings.
+
+## Fixed-time shares
+Links carrying an instant open a read-only viewer; the time ruler, city modification actions and configuration tools are unavailable. Meeting links retain their original duration, show local end times, and export exactly that interval. Forwarding preserves the original payload. Group-only links remain interactive in a temporary session. This is a UI integrity feature, not cryptographic authentication of the URL. Compact cards now default to on, including a one-time migration for existing groups; later explicit preferences are preserved.
