@@ -3,6 +3,7 @@
 "use strict";
 const E=root.TimeAtlasEngine,M=E.MIN,H=60*M;
 function nextChange(ms,city,horizonDays=14,offsetAt=t=>E.offset(t,city.zone)){
+ if(Number.isInteger(city.fixedOffset))return null;
  const from=Math.floor(ms/M)*M,end=from+horizonDays*E.DAY,initial=offsetAt(from);
  let left=from;
  for(let right=Math.min(from+6*H,end);right>left;right=Math.min(right+6*H,end)){

@@ -16,11 +16,12 @@ function standard(ms,city){
  const y=parts(ms,city.zone).year;
  return Math.min(...Array.from({length:12},(_,i)=>offset(utc({year:y,month:i+1,day:15,hour:12}),city.zone)));
 }
-function effective(ms,city,dst){return dst?offset(ms,city.zone):standard(ms,city);}
+function effective(ms,city,dst){return Number.isInteger(city.fixedOffset)?city.fixedOffset:dst?offset(ms,city.zone):standard(ms,city);}
 function local(ms,city,dst){return parts(ms+effective(ms,city,dst)*MIN,"UTC");}
 function same(a,b){return ["year","month","day","hour","minute"].every(k=>a[k]===b[k]);}
 function fromWall(p,city,dst){
  const t=utc(p);if(!same(parts(t,"UTC"),p))return [];
+ if(Number.isInteger(city.fixedOffset))return [t-city.fixedOffset*MIN];
  if(!dst)return [t-standard(t,city)*MIN];
  const offsets=new Set();
  for(let d=-2;d<=2;d++)offsets.add(offset(t+d*DAY,city.zone));
