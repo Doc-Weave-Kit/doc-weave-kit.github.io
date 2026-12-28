@@ -22,32 +22,50 @@ standaloneMode.addEventListener("change",syncWindowLayout);
 window.addEventListener("popstate",syncWindowLayout);
 window.addEventListener("dwk-language",syncWindowLayout);
 
-// Share only the public tool URL, without forwarding the current query or hash.
-let shareTimer;
-$("share").onclick=async()=>{
- const url=new URL("?view=standalone",location.href).href;
- const status=$("share-status");
- clearTimeout(shareTimer);
- status.textContent="";
- if(navigator.share){
-  try{
-   await navigator.share({title:"TimeAtlas",url});
-   return;
-  }catch(error){
-   if(error.name==="AbortError")return;
-  }
- }
- try{
-  await navigator.clipboard.writeText(url);
-  status.textContent=t("Link copied","链接已复制");
-  shareTimer=setTimeout(()=>{status.textContent="";},2400);
- }catch{
-  const field=$("share-url");
-  field.value=url;
-  $("share-dialog").showModal();
-  field.focus();
-  field.select();
- }
+const Q=globalThis.TimeAtlasMeeting;
+let shareInstant=0,shareIds=[],sharedDuration=null;
+function publicURL(kind){
+ const url=new URL("?view=standalone",location.href);url.hash="";
+ if(kind!=="tool")url.searchParams.set("atlas",JSON.stringify(Q.sharePayload(state,shareInstant,byId.get("browser-local"),kind,shareIds,kind==="time"?sharedDuration:null)));
+ return url.href;
+}
+function refreshShare(){
+ const field=$("share-url"),status=$("share-dialog-status");
+ try{field.value=publicURL($("share-kind").value);status.textContent="";}catch{field.value="";status.textContent=t("Unable to create link.","无法生成链接。");}
+}
+function localLabel(ms,id){
+ const c=byId.get(id),p=E.local(ms,c,state.dst);
+ return dateText(p)+" "+clockText(p)+(state.format===12?" "+meridiem(p):"")+" (UTC"+E.offsetLabel(E.effective(ms,c,state.dst))+")";
+}
+function selectedCityText(ms,ids,end=null){
+ return ids.map(id=>name(byId.get(id))+": "+localLabel(ms,id)+(end===null?"":" – "+localLabel(end,id))).join("\n");
+}
+function downloadCalendar(start,end,ids){
+ const data=Q.calendar({start,end,title:"TimeAtlas meeting",description:selectedCityText(start,ids,end),uid:(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random())+"@timeatlas",now:Date.now()});
+ const url=URL.createObjectURL(new Blob([data],{type:"text/calendar;charset=utf-8"})),a=document.createElement("a");
+ a.href=url;a.download="TimeAtlas-meeting.ics";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function copyOrShow(value,status){
+ try{await navigator.clipboard.writeText(value);status.textContent=t("Copied","已复制");}
+ catch{const field=$("share-url");field.value=value;field.focus();field.select();status.textContent=t("Select and copy the text above.","请选择并复制上方文字。");}
+}
+function openShare(ms,ids,kind="tool",duration=null){
+ finishMotion();shareInstant=Math.floor(ms/M)*M;shareIds=[...ids];sharedDuration=duration;
+ $("share-kind").value=kind;$("share-duration").value=String(duration??60);refreshShare();$("share-dialog").showModal();
+}
+$("share").onclick=()=>openShare(instant(),[state.home,...state.others],"tool",receivedDuration);
+$("share-kind").onchange=refreshShare;
+$("share-duration").oninput=()=>{const d=Number($("share-duration").value);if(Number.isInteger(d)&&d>=1&&d<=720){sharedDuration=d;refreshShare();}};
+$("share-send").onclick=async()=>{
+ refreshShare();const url=$("share-url").value;if(!url)return;
+ if(navigator.share){try{await navigator.share({title:"TimeAtlas",url});return;}catch(error){if(error.name==="AbortError")return;}}
+ await copyOrShow(url,$("share-dialog-status"));
+};
+$("share-copy-times").onclick=()=>copyOrShow(selectedCityText(shareInstant,shareIds),$("share-dialog-status"));
+$("share-calendar").onclick=()=>{
+ const duration=Number($("share-duration").value);
+ if(!Number.isInteger(duration)||duration<1||duration>720){$("share-dialog-status").textContent=t("Enter 1–720 minutes.","请输入 1–720 分钟。");return;}
+ downloadCalendar(shareInstant,shareInstant+duration*M,shareIds);
 };
 $("share-close").onclick=()=>$("share-dialog").close();
 
@@ -66,8 +84,25 @@ function clean(){state.others=[...new Set(state.others)].filter(id=>typeof id===
 clean();
 Object.assign(state,{showWork:false,showDst:false,animateSky:false,profiles:{}});
 try{Object.assign(state,G.validateGroups(saved,id=>byId.has(id)));G.applyGroup(state,state.activeGroup);}catch{Object.assign(state,G.migrate(state));}
+let sharedView=false,receivedDuration=null;
+const shareParam=new URLSearchParams(location.search).get("atlas");
+if(shareParam!==null){
+ try{
+  if(shareParam.length>16000)throw Error("size");
+  const x=Q.validateShare(JSON.parse(shareParam),id=>byId.has(id));
+  if([x.home,...x.others].includes("browser-local")){
+   const zone=E.canonical(x.localZone),tail=zone.split("/").pop().replace(/_/g," ");
+   byId.set("browser-local",{...fallback,zone,en:tail,zh:tail});
+  }
+  const cfg={...G.snapshot(defaults),home:x.home,others:x.others,dst:x.dst,format:x.format,profiles:{}};
+  Object.assign(state,cfg,{groups:[{id:"shared",name:"Shared",config:G.snapshot(cfg)}],activeGroup:"shared",live:x.instant===undefined,instant:x.instant??Date.now()});sharedView=true;receivedDuration=x.duration??null;
+ }catch{sharedView=false;}
+}
+$("shared-notice").hidden=shareParam===null;
+if(shareParam!==null&&!sharedView){$("shared-notice").querySelector(".en").textContent="Invalid shared link."; $("shared-notice").querySelector(".zh").textContent="无效的分享链接。";}
+$("shared-exit").onclick=()=>{const url=new URL(location.href);url.searchParams.delete("atlas");location.replace(url.href);};
 let storageFailed=false;
-function persist(){G.syncGroup(state);try{localStorage.setItem(key,JSON.stringify(state));storageFailed=false}catch{storageFailed=true}showStorage();}
+function persist(){G.syncGroup(state);if(sharedView)return;try{localStorage.setItem(key,JSON.stringify(state));storageFailed=false}catch{storageFailed=true}showStorage();}
 function showStorage(){$("storage-status").textContent=storageFailed?t("Browser storage is unavailable. Settings may be lost when you close this page.","浏览器存储不可用，关闭页面后设置可能丢失。"):"";}
 const home=()=>byId.get(state.home), instant=()=>state.live?Date.now():state.instant, name=c=>zh()?c.zh:c.en;
 const locale=()=>zh()?"zh-CN":"en-US";
@@ -258,7 +293,7 @@ function setSortMode(on){
  cardGrid.classList.toggle("atlas-sort-mode",on);
  $("sort-label").textContent=on?t("Done","完成"):t("Sort","排序");
  $("sort").classList.toggle("primary",on);$("sort").setAttribute("aria-pressed",String(on));
- for(const id of ["settings","compact","share","add","group-select","group-manage","profiles-open"])$(id).disabled=on;
+ for(const id of ["settings","compact","share","add","group-select","group-manage","profiles-open","meeting-open"])$(id).disabled=on;
  for(const card of cardGrid.children){
   const movable=card.dataset.cityId!==state.home;
   card.classList.toggle("atlas-movable",on&&movable);
@@ -515,7 +550,7 @@ function finishMotion(){
 }
 function goNow(){lastTap=null;cancelMotion();state.live=true;state.instant=Date.now();persist();update();}
 $("now").onclick=goNow;$("prev-step").onclick=()=>stepBy(-1);$("next-step").onclick=()=>stepBy(1);$("prev-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,-1));$("next-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,1));$("dock-date").onclick=()=>openDate(home());
-function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","刻度步长"));for(const option of document.querySelectorAll("#settings-dialog option[data-en], #step option[data-en]"))option.textContent=zh()?option.dataset.zh:option.dataset.en;}
+function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","刻度步长"));for(const option of document.querySelectorAll("#settings-dialog option[data-en], #step option[data-en], #share-kind option[data-en]"))option.textContent=zh()?option.dataset.zh:option.dataset.en;}
 function syncSettings(){
  syncCompactView();syncDock();localizeOptions();syncGroups();$("show-work").checked=state.showWork; $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
@@ -535,14 +570,16 @@ $("backup-export").onclick=()=>{
   backupStatus.textContent=t("Settings export requested.","已发起设置文件导出。");
  }catch{backupStatus.textContent=t("Could not export settings.","无法导出设置。");}
 };
-$("backup-import").onclick=()=>{$("backup-file").value="";$("backup-file").click();};
+$("backup-import").disabled=sharedView;
+$("backup-import").onclick=()=>{if(sharedView)return;$("backup-file").value="";$("backup-file").click();};
 $("backup-file").onchange=async()=>{
  const file=$("backup-file").files?.[0];if(!file)return;
  pendingBackup=null;backupStatus.textContent="";
  try{
   if(file.size>8*1024*1024)throw new Error("size");
   const raw=JSON.parse(await file.text()),has=id=>byId.has(id);
-  const validated=raw?.app==="TimeAtlas"&&raw.schemaVersion===2?G.validateGroups(raw,has):G.migrate({...P.validateBackup(raw,has),showWork:false,showDst:false,animateSky:false,profiles:{}});
+  if(raw?.app!=="TimeAtlas"||raw.schemaVersion!==2)throw Error("schema");
+  const validated=G.validateGroups(raw,has);
   pendingBackup=validated;
   $("backup-summary").textContent=t("Groups: ","分组：")+validated.groups.length+t(" · Active: "," · 当前：")+validated.groups.find(g=>g.id===validated.activeGroup).name;
   $("backup-dialog").showModal();
@@ -551,13 +588,70 @@ $("backup-file").onchange=async()=>{
 $("backup-cancel").onclick=()=>$("backup-dialog").close();
 $("backup-dialog").addEventListener("close",()=>{pendingBackup=null;});
 $("backup-confirm").onclick=()=>{
- if(!pendingBackup)return;
+ if(!pendingBackup||sharedView)return;
  finishMotion();
  const next={...state,...pendingBackup};G.applyGroup(next,next.activeGroup);
  try{localStorage.setItem(key,JSON.stringify(next));}
  catch{backupStatus.textContent=t("Browser storage is unavailable. Settings were not restored.","浏览器存储不可用，设置未恢复。");$("backup-dialog").close();return;}
  Object.assign(state,next);storageFailed=false;showStorage();syncSettings();renderCards();update();$("backup-dialog").close();
  backupStatus.textContent=t("Settings restored.","设置已恢复。");
+};
+let meetingGeneration=0;
+function addResultText(parent,tag,content){const el=document.createElement(tag);el.textContent=content;parent.append(el);return el;}
+function meetingButton(parent,label,action){const b=document.createElement("button");b.type="button";b.className="atlas-btn";b.textContent=label;b.onclick=action;parent.append(b);}
+$("meeting-open").onclick=()=>{
+ finishMotion();meetingGeneration++;
+ $("meeting-date").value=G.dateKey(E.local(instant(),home(),state.dst));$("meeting-duration").value=String(receivedDuration??60);
+ $("meeting-basis").textContent=t("Uses each city's local work schedule. Default: Mon–Fri, 09:00–17:00. The home city date defines the search range.","使用各城市当地工作安排。默认周一至周五 09:00–17:00。搜索范围以当前城市日期为准。");
+ const box=$("meeting-cities");box.replaceChildren();
+ for(const id of [state.home,...state.others]){const l=document.createElement("label"),b=document.createElement("input");b.type="checkbox";b.value=id;b.checked=true;b.disabled=id===state.home;l.append(b,document.createTextNode(name(byId.get(id))));box.append(l);}
+ $("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;$("meeting-dialog").showModal();
+};
+$("meeting-close").onclick=()=>$("meeting-dialog").close();
+$("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;$("meeting-run").disabled=false;});
+$("meeting-run").onclick=async()=>{
+ const job=++meetingGeneration,date=$("meeting-date").value,duration=Number($("meeting-duration").value),ids=Array.from($("meeting-cities").querySelectorAll("input:checked"),b=>b.value),result=$("meeting-results"),status=$("meeting-status");
+ result.replaceChildren();
+ if(!Number.isInteger(duration)||duration<1||duration>720||!E.parseInput(date+"T00:00")||date>"2100-12-30"){status.textContent=t("Choose a valid date and 1–720 minutes.","请选择有效日期及 1–720 分钟时长。");return;}
+ $("meeting-run").disabled=true;status.textContent=t("Calculating…","计算中…");
+ try{
+  await new Promise(resolve=>setTimeout(resolve,0));if(job!==meetingGeneration)return;
+  const bounds=Q.dayBounds(date,home(),state.dst);
+  if(!bounds){status.textContent=t("That local date does not exist.","该当地日期不存在。");return;}
+  const tracks=[];
+  for(let i=0;i<ids.length;i++){
+   if(job!==meetingGeneration)return;
+   status.textContent=t("Calculating ","计算中 ")+(i+1)+"/"+ids.length;
+   tracks.push(Q.timeline(bounds,byId.get(ids[i]),G.profile(state,ids[i]),state.dst));
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(job!==meetingGeneration)return;
+  const ranked=Q.rank(bounds,tracks,duration);
+  status.textContent=ranked.slots.some(s=>s.total===0)?t("Common working time is available.","存在共同工作时间。"):t("No full-duration overlap. Showing least disruptive alternatives.","没有足够长的共同工作时间，显示影响最小的备选方案。");
+  if(ranked.longest){
+   addResultText(result,"p",t("Longest common window: ","最长共同工作时段：")+localLabel(ranked.longest.start,state.home)+" – "+localLabel(ranked.longest.end,state.home)+" · "+ranked.longest.minutes+t(" min"," 分钟"));
+   for(const w of ranked.overlap)if(w!==ranked.longest)addResultText(result,"p",t("Other overlap: ","其他交集：")+localLabel(w.start,state.home)+" – "+localLabel(w.end,state.home)+" · "+w.minutes+t(" min"," 分钟"));
+  }
+  for(const s of ranked.slots){
+   const card=document.createElement("article");card.className="atlas-meeting-slot";
+   addResultText(card,"h3",s.total===0?t("Within work hours","工作时间内"):t("Alternative","备选时段"));
+   addResultText(card,"p",localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home));
+   for(let i=0;i<ids.length;i++){
+    const p=s.per[i],id=ids[i];
+    let detail=p.outside?t(" · outside work: "," · 非工作时间：")+p.outside+t(" min"," 分钟"):t(" · working"," · 工作中");
+    if(p.before)detail+=t(" · early: "," · 提前：")+p.before+t(" min"," 分钟");
+    if(p.after)detail+=t(" · late: "," · 延后：")+p.after+t(" min"," 分钟");
+    if(p.hard)detail+=t(" · rest/day off: "," · 休息：")+p.hard+t(" min"," 分钟");
+    addResultText(card,"p",name(byId.get(id))+": "+localLabel(s.start,id)+" – "+localLabel(s.end,id)+detail);
+   }
+   const actions=document.createElement("div");actions.className="atlas-settings-buttons";card.append(actions);
+   meetingButton(actions,t("Select","选中"),()=>{selectTime(s.start);$("meeting-dialog").close();});
+   meetingButton(actions,t("Share","分享"),()=>{$("meeting-dialog").close();openShare(s.start,ids,"time",duration);});
+   meetingButton(actions,t("Calendar","日历"),()=>downloadCalendar(s.start,s.end,ids));result.append(card);
+  }
+  if(!ranked.slots.length)addResultText(result,"p",t("No slot fits this date.","当天没有足够长的时段。"));
+ }catch{if(job===meetingGeneration)status.textContent=t("Unable to calculate this date.","无法计算该日期。");}
+ finally{if(job===meetingGeneration)$("meeting-run").disabled=false;}
 };
 function syncGroups(){
  const select=$("group-select");select.replaceChildren();

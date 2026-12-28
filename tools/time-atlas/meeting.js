@@ -1,0 +1,74 @@
+/* UTC minute-resolution meeting search, private shared views and RFC 5545 export. */
+(function(root){
+"use strict";
+const E=root.TimeAtlasEngine,G=root.TimeAtlasPlanner,M=E.MIN;
+function boundary(date,c,dst){
+ const p=E.parseInput(date+"T00:00");if(!p)throw Error("date");
+ const wall=E.utc(p);
+ for(let i=0;i<1440;i++){const a=E.fromWall(E.parts(wall+i*M,"UTC"),c,dst);if(a.length)return a[0];}
+ return null;
+}
+function dayBounds(date,c,dst){
+ const p=E.parseInput(date+"T00:00");if(!p)throw Error("date");
+ const start=boundary(date,c,dst);if(start===null)return null;
+ let end=null;for(let i=1;i<=3&&end===null;i++)end=boundary(G.dateKey(E.parts(E.utc(p)+i*E.DAY,"UTC")),c,dst);
+ if(end===null||end<=start)throw Error("boundary");return {start,end};
+}
+function timeline(bounds,c,pr,dst){
+ const n=Math.round((bounds.end-bounds.start)/M),cost=new Int32Array(n+1),outside=new Int32Array(n+1),hard=new Int32Array(n+1),codes=new Uint8Array(n),before=new Int32Array(n+1),after=new Int32Array(n+1);
+ for(let i=0;i<n;i++){
+  const p=E.local(bounds.start+i*M,c,dst),s=G.status(p,pr),code=s==="work"?0:s==="contact"?1:s==="rest"?2:3;
+  codes[i]=code;cost[i+1]=cost[i]+(code===0?0:code===1?1:4);outside[i+1]=outside[i]+(code>0?1:0);hard[i+1]=hard[i]+(code>=2?1:0);
+  const m=p.hour*60+p.minute;
+  const untilStart=(pr.start-m+1440)%1440, sinceEnd=(m-pr.end+1440)%1440;
+  before[i+1]=before[i]+(code>0&&code!==3&&untilStart<=sinceEnd?1:0);
+  after[i+1]=after[i]+(code>0&&code!==3&&untilStart>sinceEnd?1:0);
+ }
+ return {cost,outside,hard,codes,before,after};
+}
+function rank(bounds,tracks,duration,limit=5){
+ if(!Number.isInteger(duration)||duration<1||duration>720||!tracks.length)throw Error("duration");
+ const n=Math.round((bounds.end-bounds.start)/M),overlap=[];let begin=-1;
+ for(let i=0;i<=n;i++){
+  const all=i<n&&tracks.every(t=>t.codes[i]===0);
+  if(all&&begin<0)begin=i;
+  if(!all&&begin>=0){overlap.push({start:bounds.start+begin*M,end:bounds.start+i*M,minutes:i-begin});begin=-1;}
+ }
+ const slots=[];
+ for(let i=0;i+duration<=n;i++){
+  const j=i+duration;let total=0,worst=0,off=0;
+  for(const t of tracks){const c=t.cost[j]-t.cost[i];total+=c;worst=Math.max(worst,c);off+=t.outside[j]-t.outside[i];}
+  slots.push({i,j,total,worst,off,start:bounds.start+i*M,end:bounds.start+j*M});
+ }
+ slots.sort((a,b)=>a.total-b.total||a.worst-b.worst||a.off-b.off||a.i-b.i);
+ const picks=[];for(const s of slots){if(picks.every(p=>s.j<=p.i||s.i>=p.j)){s.per=tracks.map(t=>({outside:t.outside[s.j]-t.outside[s.i],hard:t.hard[s.j]-t.hard[s.i],before:t.before[s.j]-t.before[s.i],after:t.after[s.j]-t.after[s.i]}));picks.push(s);if(picks.length>=limit)break;}}
+ return {overlap,slots:picks,longest:overlap.reduce((a,b)=>!a||b.minutes>a.minutes?b:a,null)};
+}
+function sharePayload(s,ms,localCity,kind,ids=[s.home,...s.others],duration=null){
+ if(!["group","time"].includes(kind)||!ids.includes(s.home))throw Error("share");
+ const out={home:s.home,others:ids.filter(id=>id!==s.home),dst:s.dst,format:s.format};
+ if(ids.includes("browser-local"))out.localZone=localCity.zone;
+ if(kind==="time"){out.instant=Math.floor(ms/M)*M;if(duration!==null)out.duration=duration;}
+ return out;
+}
+function validateShare(x,hasCity){
+ if(!x||typeof x.home!=="string"||!Array.isArray(x.others)||x.others.length>500||typeof x.dst!=="boolean"||![12,24].includes(x.format))throw Error("share");
+ const ids=[x.home,...x.others];if(ids.some(id=>typeof id!=="string"||!hasCity(id))||new Set(ids).size!==ids.length)throw Error("cities");
+ if(ids.includes("browser-local")&&(typeof x.localZone!=="string"||x.localZone.length>100||!E.canonical(x.localZone)))throw Error("zone");
+ if(x.instant!==undefined&&(!Number.isInteger(x.instant)||x.instant<Date.UTC(1899,11,30)||x.instant>Date.UTC(2101,0,2)))throw Error("instant");
+ if(x.duration!==undefined&&(!Number.isInteger(x.duration)||x.duration<1||x.duration>720||x.instant===undefined))throw Error("duration");
+ return {home:x.home,others:[...x.others],dst:x.dst,format:x.format,localZone:x.localZone,instant:x.instant,duration:x.duration};
+}
+const icsDate=ms=>new Date(ms).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
+const esc=s=>String(s).replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+function fold(line){
+ let result="",length=0;
+ for(const ch of line){const cp=ch.codePointAt(0),bytes=cp<128?1:cp<2048?2:cp<65536?3:4;if(length+bytes>75){result+="\r\n ";length=1;}result+=ch;length+=bytes;}
+ return result;
+}
+function calendar({start,end,title,description,uid,now}){
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
+ return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
+}
+root.TimeAtlasMeeting={dayBounds,timeline,rank,sharePayload,validateShare,calendar};
+})(globalThis);

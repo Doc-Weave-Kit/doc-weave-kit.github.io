@@ -9,16 +9,5 @@ function dateText(p,zh=false,short=false){
  const weekday=d.getUTCDay(),year=short?String(p.year).slice(-2):String(p.year);
  return zh?year+"年"+p.month+"月"+p.day+"日 周"+zhDays[weekday]:days[weekday]+", "+p.day+" "+monthName(p.month)+" "+(short?"'":"")+year;
 }
-function exportSettings(s){
- const {home,others,step,format,dst,offsetMode,compact,dockCollapsed}=s;
- return {app:"TimeAtlas",schemaVersion:1,settings:{home,others:[...others],step,format,dst,offsetMode,compact,dockCollapsed}};
-}
-function validateBackup(data,hasCity){
- if(!data||data.app!=="TimeAtlas"||data.schemaVersion!==1)throw Error("schema");
- const s=data.settings;
- if(!s||typeof s!=="object"||Array.isArray(s)||typeof s.home!=="string"||!hasCity(s.home)||!Array.isArray(s.others)||s.others.length>500||s.others.some(id=>typeof id!=="string"||!hasCity(id)||id===s.home)||new Set(s.others).size!==s.others.length)throw Error("cities");
- if(![1,5,10,15,30,60].includes(s.step)||![12,24].includes(s.format)||!["home","utc"].includes(s.offsetMode)||["dst","compact","dockCollapsed"].some(k=>typeof s[k]!=="boolean"))throw Error("settings");
- return {home:s.home,others:[...s.others],step:s.step,format:s.format,dst:s.dst,offsetMode:s.offsetMode,compact:s.compact,dockCollapsed:s.dockCollapsed};
-}
-root.TimeAtlasPreferences={dateText,monthName,exportSettings,validateBackup};
+root.TimeAtlasPreferences={dateText,monthName};
 })(globalThis);
