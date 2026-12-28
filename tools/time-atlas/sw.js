@@ -1,22 +1,22 @@
 /* TimeAtlas: atomic, versioned offline app shell. Bump VERSION and asset URLs with every release. */
 "use strict";
-const VERSION="20261229-34", PREFIX="dwk-time-atlas-", CACHE=PREFIX+VERSION;
+const VERSION="20261229-35", PREFIX="dwk-time-atlas-", CACHE=PREFIX+VERSION;
 const ROOT=new URL("./",self.location.href), INDEX=new URL("./index.html",ROOT).href;
 const ASSETS=[
  "./manifest.webmanifest?v=2",
  "./icons/time-atlas-180.png?v=2",
  "./icons/doc-weave-kit.svg",
- "/assets/site.css?v=20261229-34",
- "./style.css?v=20261229-34",
- "/assets/site.js?v=20261229-34",
- "./engine.js?v=20261229-34",
+ "/assets/site.css?v=20261229-35",
+ "./style.css?v=20261229-35",
+ "/assets/site.js?v=20261229-35",
+ "./engine.js?v=20261229-35",
  "./cities.js?v=20261228-art107b",
- "./preferences.js?v=20261229-34",
- "./planner.js?v=20261229-34",
- "./meeting.js?v=20261229-34",
- "./clock-change.js?v=20261229-34",
- "./app.js?v=20261229-34",
- "./pwa.js?v=20261229-34",
+ "./preferences.js?v=20261229-35",
+ "./planner.js?v=20261229-35",
+ "./meeting.js?v=20261229-35",
+ "./clock-change.js?v=20261229-35",
+ "./app.js?v=20261229-35",
+ "./pwa.js?v=20261229-35",
  "./icons/time-atlas-192.png?v=2",
  "./icons/time-atlas-512.png?v=2"
 ].map(path=>new URL(path,ROOT).href);

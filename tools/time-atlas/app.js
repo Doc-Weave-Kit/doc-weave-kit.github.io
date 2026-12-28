@@ -480,10 +480,10 @@ function syncTimeOffset(ms=instant()){
  const delta=Q.elapsedOffset(ms,Date.now()),parts=[];
  if(delta.days)parts.push(delta.days+t("d","天"));
  if(delta.hours)parts.push(delta.hours+t("h","小时"));
- if(delta.remainder||!parts.length)parts.push(delta.remainder+t(delta.remainder===1?" min":" mins","分钟"));
- const short=delta.minutes===0?t("0 min","0分钟"):(delta.minutes<0?"−":"+")+parts.join(" ");
+ if(delta.remainder||!parts.length)parts.push(delta.remainder+t("m","分钟"));
+ const short=delta.minutes===0?t("0m","0分钟"):(delta.minutes<0?"−":"+")+parts.join(" ");
  const value=delta.minutes===0?t("Current minute","当前分钟"):short+t(" from now","（相对现在）");
- if(homeOffset){homeOffset.textContent=short;homeOffset.title=value;homeOffset.setAttribute("aria-label",value);}
+ if(homeOffset){homeOffset.textContent=value;homeOffset.title=value;homeOffset.setAttribute("aria-label",value);}
  for(const label of [el,collapsed]){
   label.textContent=value;label.title=value;
   label.dataset.direction=delta.minutes<0?"past":delta.minutes>0?"future":"same";

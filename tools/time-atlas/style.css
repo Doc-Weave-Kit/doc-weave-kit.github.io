@@ -510,9 +510,9 @@ html:not([lang=zh-CN]) .atlas-share-duration-options .zh{display:none}
 
 /* Phase 1: quick orientation and switching. */
 .atlas-time-offset,.atlas-collapsed-offset{font-size:11px;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}
-.atlas-time-offset{position:absolute;top:0;left:0;z-index:2;max-width:calc(50% - 48px);height:22px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--paper);pointer-events:none;text-align:left}
-.atlas-collapsed-offset{margin:5px 0 0;text-align:left;overflow-wrap:anywhere}
-@media(max-width:390px){.atlas-time-offset{font-size:10px;max-width:calc(50% - 43px)}}
+.atlas-time-offset{position:absolute;top:0;left:0;z-index:2;max-width:calc(50% - 44px);height:22px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--paper);pointer-events:none;text-align:left}
+.atlas-collapsed-offset{margin:5px 0 0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:430px){.atlas-time-offset{font-size:10px;max-width:calc(50% - 40px)}}
 .atlas-time-offset:not([hidden]){padding-right:3px}
 .atlas-time-offset[data-direction=future],.atlas-collapsed-offset[data-direction=future]{color:var(--brand)}
 .atlas-time-offset[data-direction=past],.atlas-collapsed-offset[data-direction=past]{color:var(--ink)}
@@ -540,14 +540,24 @@ html:not([lang=zh-CN]) .atlas-share-duration-options .zh{display:none}
 .atlas-meeting-aggregate{padding-bottom:6px;border-bottom:1px solid var(--line);min-width:0}
 .atlas-meeting-aggregate svg{display:block;width:100%;height:auto}
 
-/* One compact reference offset beside the home clock only. */
+/* Keep the complete relative-time label on one line beside the home clock. */
 .atlas-clock-line{display:flex;align-items:center;gap:6px;min-width:0}
 .atlas-clock-line .atlas-time{flex:0 0 auto}
-.atlas-home-time-offset{font-size:12px;line-height:1.25;letter-spacing:0;font-weight:650;font-variant-numeric:tabular-nums;max-width:92px;min-width:0;overflow-wrap:anywhere;opacity:.9}
+.atlas-home-time-offset{font-size:12px;line-height:1.25;letter-spacing:0;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal;flex:0 0 auto;opacity:.9}
 .atlas-home-time-offset[hidden]{display:none!important}
-.atlas-compact .atlas-home-time-offset{font-size:11px;max-width:66px}
-@container(max-width:310px){
+.atlas-compact .atlas-home-time-offset{font-size:11px}
+.atlas-card-top:has(.atlas-home-time-offset:not([hidden]))>div:first-child{flex:0 0 auto;max-width:100%}
+.atlas-card-top:has(.atlas-home-time-offset:not([hidden]))>.atlas-city{flex:1 1 auto}
+@container(max-width:370px){
  .atlas-clock-line{gap:4px}
- .atlas-home-time-offset,.atlas-compact .atlas-home-time-offset{font-size:10px;max-width:53px}
+ .atlas-home-time-offset,.atlas-compact .atlas-home-time-offset{font-size:10px}
  .atlas-clock-line:has(.atlas-home-time-offset:not([hidden])) .atlas-time{font-size:clamp(30px,10cqi,40px)}
+}
+@container(max-width:260px){
+ /* Preserve the full clock line and let the city details occupy their own row
+    only when the card is too narrow for both columns. */
+ .atlas-card-top:has(.atlas-home-time-offset:not([hidden])){flex-wrap:wrap;row-gap:5px}
+ .atlas-card-top:has(.atlas-home-time-offset:not([hidden]))>.atlas-city{flex-basis:100%}
+ .atlas-clock-line:has(.atlas-home-time-offset:not([hidden])){gap:3px}
+ .atlas-home-time-offset,.atlas-compact .atlas-home-time-offset{font-size:9px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
