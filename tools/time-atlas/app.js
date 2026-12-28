@@ -77,7 +77,15 @@ function outlineSky(c){
  for(const [x,y] of stars)night.append(svg("path",{d:"M0 -3L1 0 0 3 -1 0Z",transform:"translate("+x+" "+y+")"}));
  const buildings=group("atlas-outline-buildings",{"stroke-width":1.65});
  buildings.append(svg("path",{d:c.path}),svg("path",{d:c.detailPath,"stroke-width":1.1}));
- s.append(day,dusk,night,buildings);return s;
+ const maskId="atlas-outline-mask-"+(++skySequence);
+ const defs=svg("defs"),mask=svg("mask",{id:maskId,maskUnits:"userSpaceOnUse",maskContentUnits:"userSpaceOnUse",x:0,y:0,width:360,height:105,"mask-type":"luminance"});
+ mask.append(svg("rect",{x:0,y:0,width:360,height:105,fill:"white"}));
+ if(c.maskPath)mask.append(svg("path",{d:c.maskPath,fill:"black",stroke:"black","stroke-width":1.65,"stroke-linejoin":"round"}));
+ for(const d of [c.path,c.detailPath])if(d)mask.append(svg("path",{d,fill:"none",stroke:"black","stroke-width":2.5,"stroke-linecap":"round","stroke-linejoin":"round"}));
+ defs.append(mask);
+ const skyLayer=svg("g",{mask:"url(#"+maskId+")"});
+ skyLayer.append(day,dusk,night);
+ s.append(defs,skyLayer,buildings);return s;
 }
 function sky(c){
  if(c.outline)return outlineSky(c);
