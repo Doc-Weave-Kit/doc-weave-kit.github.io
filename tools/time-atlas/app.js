@@ -821,7 +821,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst),homeMeeting=E.local(s.start,home(),state.dst);
  const clock=p=>pad(p.hour)+":"+pad(p.minute);
  const localRange=(a,b)=>clockText(a)+(state.format===12?" "+meridiem(a):"")+" – "+clockText(b)+(state.format===12?" "+meridiem(b):"");
- const shortDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",month:"short",day:"numeric"}),fullDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",year:"numeric",month:"short",day:"numeric"});
+ const shortDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",month:"short",day:"numeric"}),fullDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",year:"numeric",month:"short",day:"numeric"});
  const dateTag=p=>(p.year===homeMeeting.year?shortDate:fullDate).format(E.utc(p));
  const caption=document.createElement("div");caption.className="atlas-meeting-axis-caption";
  caption.textContent=name(home())+" · "+dateText(homeStart,true)+(G.dateKey(homeStart)!==G.dateKey(homeEnd)?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
