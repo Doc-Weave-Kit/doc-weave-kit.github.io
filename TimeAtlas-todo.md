@@ -10,25 +10,35 @@ The classification reflects the current renderer and artwork generation, not a s
 
 | Illustration version | Count |
 | --- | ---: |
-| Detailed | 55 |
+| Detailed | 65 |
 | Simple | 0 |
-| Generic | 57 |
+| Generic | 47 |
 | **Total** | **112** |
 
-## Detailed (55)
+## Detailed (65)
 
 - [x] Accra — Detailed
 - [x] Adelaide — Detailed
+- [x] Almaty — Detailed
+- [x] Amsterdam — Detailed
 - [x] Anchorage — Detailed
 - [x] Apia — Detailed
+- [x] Athens — Detailed
 - [x] Auckland — Detailed
 - [x] Bangkok — Detailed
 - [x] Beijing — Detailed
 - [x] Berlin — Detailed
 - [x] Bogotá — Detailed
+- [x] Boston — Detailed
 - [x] Brisbane — Detailed
+- [x] Brussels — Detailed
+- [x] Budapest — Detailed
 - [x] Buenos Aires — Detailed
 - [x] Cairo — Detailed
+- [x] Calgary — Detailed
+- [x] Cape Town — Detailed
+- [x] Caracas — Detailed
+- [x] Casablanca — Detailed
 - [x] Chatham Islands — Detailed
 - [x] Chicago — Detailed
 - [x] Darwin — Detailed
@@ -76,18 +86,8 @@ The classification reflects the current renderer and artwork generation, not a s
 ## Simple (0)
 
 
-## Generic (57)
+## Generic (47)
 
-- [ ] Almaty — Generic
-- [ ] Amsterdam — Generic
-- [ ] Athens — Generic
-- [ ] Boston — Generic
-- [ ] Brussels — Generic
-- [ ] Budapest — Generic
-- [ ] Calgary — Generic
-- [ ] Cape Town — Generic
-- [ ] Caracas — Generic
-- [ ] Casablanca — Generic
 - [ ] Chengdu — Generic
 - [ ] Chongqing — Generic
 - [ ] Colombo — Generic
