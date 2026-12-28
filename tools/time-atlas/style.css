@@ -26,7 +26,16 @@
 :root[data-theme=dark] .atlas-card[data-period=dawn]{--atlas-card-rgb:77,64,43;color:#fff0cf;border-color:#826c48}
 :root[data-theme=dark] .atlas-card[data-period=dawn] .atlas-sky{color:#e5c68f}
 @media(prefers-color-scheme:dark){:root:not([data-theme]) .atlas-card[data-period=dawn]{--atlas-card-rgb:77,64,43;color:#fff0cf;border-color:#826c48}:root:not([data-theme]) .atlas-card[data-period=dawn] .atlas-sky{color:#e5c68f}}
-.atlas-drag-handle{display:inline-grid;place-items:center;width:34px;height:30px;padding:0;border:1px solid currentColor;border-radius:7px;background:rgba(var(--atlas-card-rgb),.8);color:inherit;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-appearance:none;appearance:none;font-size:24px;line-height:1;opacity:.75}
-.atlas-drag-handle:active{cursor:grabbing}
-.atlas-card.atlas-dragging{opacity:.65;outline:2px dashed currentColor;outline-offset:-4px}
-.atlas-sorting{user-select:none;-webkit-user-select:none}
+
+
+/* Sorting is an explicit mode; the card follows the pointer without a drag handle. */
+.atlas-sort-mode .atlas-movable{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.atlas-sort-mode .atlas-card button{pointer-events:none}
+.atlas-sort-mode .atlas-card:not(.atlas-movable){cursor:default}
+.atlas-card.atlas-dragging{pointer-events:none;cursor:grabbing;box-shadow:0 12px 35px #0004;opacity:.94;will-change:transform}
+.atlas-actions button:disabled{opacity:.45;cursor:not-allowed}
+.atlas-dialog .city-option{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.atlas-dialog .city-option[aria-pressed]{grid-template-columns:minmax(0,1fr) auto 16px}
+.atlas-dialog .city-option.city-selected{background:var(--bg);color:var(--muted)}
+.atlas-city-check{font-size:16px;font-weight:700;color:var(--muted);text-align:center}
+.atlas-dialog .atlas-city-check[hidden]{display:block!important;visibility:hidden}
