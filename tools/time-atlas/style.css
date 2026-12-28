@@ -106,7 +106,7 @@
 .atlas-card{container-type:inline-size;row-gap:0}
 .atlas-compact .atlas-card{min-height:calc(var(--card-height) / 2);padding:8px 14px;gap:2px;border-radius:14px}
 .atlas-sky{max-height:100%}
-.atlas-compact .atlas-card .atlas-sky{bottom:0;opacity:.46}
+.atlas-compact .atlas-card .atlas-sky{bottom:0;opacity:.20}
 .atlas-compact .atlas-card-top{gap:8px}
 .atlas-compact .atlas-time{font-size:clamp(32px,11cqi,42px)}
 .atlas-compact .atlas-home{line-height:1.25;margin-top:2px}

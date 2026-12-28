@@ -4,10 +4,7 @@ const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang===
 // Keep the original controls and the language/theme listeners installed by site.js.
 const standaloneMode=window.matchMedia("(display-mode: standalone)");
 function syncWindowLayout(){
- const params=new URLSearchParams(location.search);
- // Keep previously shared links working. An explicit view takes precedence.
- const sharedView=params.has("view")?params.get("view")==="standalone":params.get("share")==="1";
- const standalone=sharedView||navigator.standalone===true||
+ const standalone=new URLSearchParams(location.search).get("view")==="standalone"||navigator.standalone===true||
   (standaloneMode.matches&&navigator.vendor==="Apple Computer, Inc.");
  document.body.classList.toggle("atlas-standalone",standalone);
  const target=standalone?$("atlas-preferences"):document.querySelector("header .navlinks");
