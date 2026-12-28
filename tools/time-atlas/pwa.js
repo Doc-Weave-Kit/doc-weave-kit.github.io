@@ -1,0 +1,77 @@
+/* TimeAtlas: first install, update discovery and explicit activation. */
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id),t=(en,zh)=>document.documentElement.lang==="zh-CN"?zh:en;
+const VERSION=document.querySelector('meta[name="time-atlas-version"]').content;
+const status=$("atlas-offline-status"),notice=$("atlas-update-notice"),applyButtons=[$("atlas-apply-update"),$("atlas-settings-update")],check=$("atlas-check-update");
+let registration=null,installing=false,checking=false,failed=false,lastCheck=0,applying=false,applyTimer=0;
+const sw=navigator.serviceWorker;
+let hadController=!!sw?.controller;
+function render(){
+ $("atlas-version").textContent=t("Version: ","版本：")+VERSION;
+ const ready=!!sw?.controller, waiting=!!registration?.waiting;
+ notice.hidden=!waiting||!ready;$("atlas-settings-update").hidden=!waiting||!ready;
+ for(const b of applyButtons)b.disabled=applying;
+ check.disabled=!sw||checking||installing||applying||!navigator.onLine;
+ let msg;
+ if(!sw)msg=t("Offline storage is not supported by this browser.","此浏览器不支持离线缓存。");
+ else if(applying)msg=t("Applying update…","正在应用更新…");
+ else if(waiting&&ready)msg=t("Update ready. Apply it when convenient.","新版本已准备就绪，可随时更新。");
+ else if(installing)msg=t("Downloading offline resources…","正在下载离线资源…");
+ else if(checking)msg=t("Checking for updates…","正在检查更新…");
+ else if(failed)msg=ready?t("Update check or download failed. Your current cached version remains available.","更新检查或下载失败，当前缓存版本仍可使用。"):t("Offline setup failed. Reconnect and retry.","离线资源准备失败，请联网后重试。");
+ else if(ready)msg=navigator.onLine?t("Ready for offline use. Updates are checked automatically.","已准备好离线使用，自动检查更新。"):t("Offline · using cached resources.","离线 · 正在使用缓存资源。");
+ else msg=t("Offline resources are not ready yet.","离线资源尚未准备完成。");
+ status.textContent=msg;
+}
+function watch(worker){
+ if(!worker)return;
+ const onState=()=>{
+  installing=worker.state==="installing";
+  if(worker.state==="redundant"&&!registration?.waiting){failed=true;installing=false;}
+  if(worker.state==="installed"||worker.state==="activated"){failed=false;installing=false;}
+  render();
+ };
+ worker.addEventListener("statechange",onState);onState();
+}
+async function init(){
+ if(!sw){render();return;}
+ try{
+  registration=await sw.register("./sw.js",{scope:"./",updateViaCache:"none"});
+  registration.addEventListener("updatefound",()=>{failed=false;watch(registration.installing);});
+  watch(registration.installing);render();
+ }catch{failed=true;render();}
+}
+async function checkForUpdate(force=false){
+ if(!sw||!navigator.onLine||checking||installing||applying)return;
+ if(!force&&Date.now()-lastCheck<60000)return;
+ lastCheck=Date.now();checking=true;failed=false;render();
+ try{if(!registration)await init();else await registration.update();}
+ catch{failed=true;}
+ finally{checking=false;render();}
+}
+function apply(){
+ if(!registration?.waiting||applying)return;
+ applying=true;render();
+ try{registration.waiting.postMessage({type:"TIME_ATLAS_APPLY_UPDATE"});}
+ catch{applying=false;failed=true;render();return;}
+ clearTimeout(applyTimer);
+ applyTimer=setTimeout(()=>{if(applying){applying=false;failed=true;render();}},15000);
+}
+for(const b of applyButtons)b.onclick=apply;
+check.onclick=()=>checkForUpdate(true);
+if(sw)sw.addEventListener("controllerchange",()=>{
+ clearTimeout(applyTimer);
+ // A first installation must not interrupt the user's session. An activated update reloads
+ // existing controlled tabs so HTML and assets always come from one release.
+ if(hadController||applying){location.reload();return;}
+ hadController=!!sw.controller;installing=false;failed=false;render();
+});
+window.addEventListener("online",()=>{render();checkForUpdate(true);});
+window.addEventListener("offline",render);
+window.addEventListener("pageshow",()=>{render();checkForUpdate();});
+window.addEventListener("dwk-language",render);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate();});
+setInterval(()=>{if(!document.hidden)checkForUpdate();},30*60000);
+render();init();
+})();

@@ -71,7 +71,8 @@ const locale=()=>zh()?"zh-CN":"en-US";
 const pad=n=>String(n).padStart(2,"0");
 function clockText(p){return pad(state.format===12?(p.hour%12||12):p.hour)+":"+pad(p.minute);}
 function meridiem(p){return p.hour<12?t("AM","上午"):t("PM","下午");}
-const dateFormatters=new Map();function dateText(p){let f=dateFormatters.get(locale());if(!f){f=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",month:"short",day:"numeric",year:"numeric"});dateFormatters.set(locale(),f)}return f.format(E.utc(p));}
+const P=globalThis.TimeAtlasPreferences;
+function dateText(p,short=false){return P.dateText(p,zh(),short);}
 function dayDelta(p,base){return Math.round((E.utc({year:p.year,month:p.month,day:p.day})-E.utc({year:base.year,month:base.month,day:base.day}))/E.DAY);}
 function dayRelation(delta){return delta===-1?t("Yesterday","昨天"):delta===1?t("Tomorrow","明天"):delta>1?"+"+delta+t(" days"," 天"):delta< -1?delta+t(" days"," 天"):"";}
 function period(p){return p.hour<6||p.hour>=19?"night":p.hour<8?"dawn":p.hour>=17?"dusk":"day";}
@@ -309,7 +310,8 @@ function update(force=true){
    const delta=dayDelta(p,homeParts);relation.textContent=dayRelation(delta);relation.hidden=delta===0;relation.title=relation.hidden?"":t("Calendar date relative to home city","相对于当前城市的日期");
    offset.textContent=(state.offsetMode==="utc"?"UTC":t("Home ","当前城市 "))+E.offsetLabel(state.offsetMode==="utc"?o:o-base);a.dataset.period=period(p);
   }
-  $("dock-date").textContent=dateText(homeParts);
+  $("dock-date").textContent=dateText(homeParts,!state.dockCollapsed);
+  $("dock-date").title=dateText(homeParts);
   const p=homeParts, selected=clockText(p)+(state.format===12?" "+meridiem(p):"");
   $("ruler-selected").textContent=selected;$("collapsed-time").textContent=selected;
   ruler.setAttribute("aria-valuemin","0");ruler.setAttribute("aria-valuemax","1439");ruler.setAttribute("aria-valuenow",String(p.hour*60+p.minute));ruler.setAttribute("aria-valuetext",dateText(p)+" "+clockText(p)+(state.format===12?" "+meridiem(p):""));
@@ -321,14 +323,14 @@ const ruler=$("ruler"), ticks=$("ticks"), scale=()=>state.step<=5?8:state.step<=
 let tickCache=null;
 const dock=ruler.closest(".atlas-dock"),dockPanel=$("dock-panel"),dockToggle=$("dock-toggle");
 function syncDock(){
- dock.classList.toggle("atlas-dock-collapsed",state.dockCollapsed);dockPanel.hidden=state.dockCollapsed;$("collapsed-time").hidden=!state.dockCollapsed;
+ dock.classList.toggle("atlas-dock-collapsed",state.dockCollapsed);dockPanel.inert=state.dockCollapsed;dockPanel.setAttribute("aria-hidden",String(state.dockCollapsed));$("collapsed-time").hidden=!state.dockCollapsed;
  dockToggle.setAttribute("aria-expanded",String(!state.dockCollapsed));const label=state.dockCollapsed?t("Expand time ruler","展开时间刻度"):t("Collapse time ruler","折叠时间刻度");dockToggle.title=label;dockToggle.setAttribute("aria-label",label);
  tickCache=null;measureDock();
 }
 function measureDock(){document.body.style.setProperty("--atlas-dock-height",Math.ceil(dock.getBoundingClientRect().height)+"px");}
 if(typeof ResizeObserver==="function")new ResizeObserver(measureDock).observe(dock);
 window.addEventListener("resize",measureDock);
-dockToggle.onclick=()=>{finishMotion();state.dockCollapsed=!state.dockCollapsed;syncDock();persist();update();};
+dockToggle.onclick=()=>{finishMotion();lastTap=null;dock.classList.add("atlas-dock-animated");state.dockCollapsed=!state.dockCollapsed;syncDock();persist();update();};
 function drawRuler(ms){
  const width=Math.max(1,ruler.clientWidth||600), mid=width/2, pxPerMinute=scale(), minor=state.step<=5?state.step:state.step<=15?5:15, majorEvery=state.step<=5?15:state.step<=15?30:60;
  const baseOffset=E.effective(ms,home(),state.dst)*M;
@@ -343,7 +345,7 @@ function drawRuler(ms){
    const p=E.local(point,home(),state.dst), major=p.minute%majorEvery===0, hour=p.minute===0, midnight=dayDelta(p,previous)!==0;
    previous=p;
    group.append(svg("line",{x1:x,x2:x,y1:midnight?24:hour?43:major?48:59,y2:75,stroke:midnight?"#e97931":"currentColor","stroke-opacity":midnight?1:hour?.9:major?.75:.4,"stroke-width":midnight?2:hour?2:major?1.4:1}));
-   if(midnight){const label=svg("text",{x:x+4,y:13,fill:"#d66a29","font-size":10,"font-weight":700});label.textContent=pad(p.month)+"/"+pad(p.day);group.append(label);}
+   if(midnight){const label=svg("text",{x:x+4,y:13,fill:"#d66a29","font-size":10,"font-weight":700});label.textContent=zh()?p.month+"/"+p.day:p.day+" "+P.monthName(p.month);group.append(label);}
    if(major||midnight){const label=svg("text",{x,y:39,"text-anchor":"middle",fill:"currentColor","font-size":12});label.textContent=clockText(p)+(state.format===12?" "+meridiem(p):"");group.append(label);}
   }
   ticks.replaceChildren(group);tickCache={key,anchor,group};
@@ -459,6 +461,41 @@ function openSettings(){finishMotion();syncSettings();$("settings-dialog").showM
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
 for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value]])$(id).onchange=()=>{state[prop]=read($(id));persist();update();};
+
+let pendingBackup=null;
+const backupStatus=$("backup-status");
+$("backup-export").onclick=()=>{
+ try{
+  const data=P.exportSettings(state);
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="TimeAtlas-settings-"+new Date().toISOString().slice(0,10)+".json";document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  backupStatus.textContent=t("Settings export requested.","已发起设置文件导出。");
+ }catch{backupStatus.textContent=t("Could not export settings.","无法导出设置。");}
+};
+$("backup-import").onclick=()=>{$("backup-file").value="";$("backup-file").click();};
+$("backup-file").onchange=async()=>{
+ const file=$("backup-file").files?.[0];if(!file)return;
+ pendingBackup=null;backupStatus.textContent="";
+ try{
+  if(file.size>65536)throw new Error("size");
+  const validated=P.validateBackup(JSON.parse(await file.text()),id=>byId.has(id));
+  pendingBackup=validated;
+  $("backup-summary").textContent=t("Home: ","当前城市：")+name(byId.get(validated.home))+t(" · Other cities: "," · 其他城市：")+validated.others.length;
+  $("backup-dialog").showModal();
+ }catch{backupStatus.textContent=t("Invalid or unsupported TimeAtlas backup. Existing settings were not changed.","无效或不受支持的 TimeAtlas 备份，现有设置未改变。");}
+};
+$("backup-cancel").onclick=()=>$("backup-dialog").close();
+$("backup-dialog").addEventListener("close",()=>{pendingBackup=null;});
+$("backup-confirm").onclick=()=>{
+ if(!pendingBackup)return;
+ finishMotion();
+ const next={...state,...pendingBackup,others:[...pendingBackup.others]};
+ try{localStorage.setItem(key,JSON.stringify(next));}
+ catch{backupStatus.textContent=t("Browser storage is unavailable. Settings were not restored.","浏览器存储不可用，设置未恢复。");$("backup-dialog").close();return;}
+ Object.assign(state,next);storageFailed=false;showStorage();syncSettings();renderCards();update();$("backup-dialog").close();
+ backupStatus.textContent=t("Settings restored.","设置已恢复。");
+};
 function syncReset(){ $("reset-confirm").disabled=!$("reset-settings-choice").checked&&!$("reset-cities-choice").checked; }
 $("reset-cities").onclick=()=>{
  $("reset-settings-choice").checked=false;$("reset-cities-choice").checked=false;syncReset();$("reset-dialog").showModal();

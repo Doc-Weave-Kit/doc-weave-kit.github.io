@@ -209,7 +209,7 @@
 }
 .atlas-date{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:3px 5px}
 .atlas-day-relation{display:inline-block;font-size:10px;font-weight:700;line-height:1.3;padding:1px 5px;border:1px solid currentColor;border-radius:5px;white-space:nowrap;text-shadow:none}
-.atlas-day-relation[hidden],#dock-panel[hidden],#collapsed-time[hidden]{display:none!important}
+.atlas-day-relation[hidden],#collapsed-time[hidden]{display:none!important}
 .atlas-ruler{height:80px;margin-top:3px}
 .atlas-ruler-selected{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;padding:2px 8px;border-radius:6px;background:var(--paper);border:1px solid #e97931;color:var(--ink);font-size:12px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 .atlas-ruler:after{height:34px}
@@ -229,3 +229,35 @@
  .atlas-dock-head #dock-date{max-width:none}
  .atlas-dock-collapsed .atlas-dock-head{flex-wrap:nowrap}
 }
+
+/* The dock remains in flow while its intrinsic height changes. */
+#dock-panel{display:grid;grid-template-rows:1fr;opacity:1}
+.atlas-dock-inner{min-height:0;overflow:hidden}
+.atlas-dock-collapsed #dock-panel{grid-template-rows:0fr;opacity:0;pointer-events:none;visibility:hidden}
+#dock-panel .atlas-ruler:focus-visible{outline-offset:-2px}
+#dock-date{font-variant-numeric:tabular-nums}
+.atlas-dock-head #dock-date{max-width:none;white-space:nowrap;overflow:visible;text-overflow:clip}
+.atlas-dock-head{flex-wrap:nowrap}
+.atlas-dock-head .atlas-live{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.atlas-dock-head #dock-date{flex:none}
+@media(max-width:390px){
+ .atlas-dock-head{gap:4px}
+ .atlas-dock-head #dock-date{font-size:11px;padding-inline:5px}
+ .atlas-dock-collapsed #dock-date{font-size:12px}
+ .atlas-dock-head .atlas-live{font-size:10px}
+ .atlas-collapsed-time{font-size:13px}
+}
+@media(max-width:330px){.atlas-dock-head{flex-wrap:wrap}.atlas-dock-collapsed .atlas-dock-head{flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){
+ .atlas-dock.atlas-dock-animated{transition:padding-top 260ms cubic-bezier(.32,.1,.2,1),padding-bottom 260ms cubic-bezier(.32,.1,.2,1)}
+ .atlas-dock-animated #dock-panel{transition:grid-template-rows 260ms cubic-bezier(.32,.1,.2,1),opacity 200ms ease,visibility 260ms}
+ .atlas-dock-animated #dock-toggle svg{transition:transform 260ms cubic-bezier(.32,.1,.2,1)}
+}
+.atlas-settings-section{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.atlas-settings-section h3{font-size:15px;margin:0 0 6px}
+.atlas-settings-section .hint{margin:6px 0;overflow-wrap:anywhere}
+.atlas-settings-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.atlas-settings-buttons .atlas-btn{font-size:13px}
+.atlas-update-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--paper);font-size:13px}
+.atlas-update-notice[hidden]{display:none!important}
+.atlas-update-notice .atlas-btn{font-size:12px;padding:6px 10px}
