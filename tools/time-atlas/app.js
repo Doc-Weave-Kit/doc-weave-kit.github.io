@@ -7,10 +7,10 @@ const detected=cities.find(c=>E.canonical(c.zone)===canon&&c.en.toLowerCase()===
 const fallback={id:"browser-local",en:zoneTail,zh:zoneTail,zone:canon,landmark:"Local skyline",path:"M90 90V52h40v38M145 90V31h70v59M230 90V62h40v28M155 42h15m15 0h15m-45 15h15m15 0h15"};
 byId.set(fallback.id,fallback);
 const homeDefault=(detected||fallback).id;
-const defaults={home:homeDefault,others:["new-york","london","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",live:true,instant:Date.now()};
+const defaults={home:homeDefault,others:["new-york","london","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:false,live:true,instant:Date.now()};
 let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
 const validInstant=x=>typeof x==="number"&&Number.isFinite(x)&&x>=Date.UTC(1899,11,30)&&x<=Date.UTC(2101,0,2);
-const state={home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
+const state={home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
 function clean(){state.others=[...new Set(state.others)].filter(id=>typeof id==="string"&&byId.has(id)&&id!==state.home);}
 clean();
 let storageFailed=false;
@@ -130,12 +130,22 @@ function sky(c){
 }
 let cardRefs=[],cardDrag=null,sortMode=false;
 const cardGrid=$("cards");
+function syncCompactView(){
+ cardGrid.classList.toggle("atlas-compact",state.compact);
+ $("compact").setAttribute("aria-pressed",String(state.compact));
+}
+$("compact").onclick=()=>{
+ finishMotion();
+ state.compact=!state.compact;
+ syncCompactView();
+ persist();
+};
 function setSortMode(on){
  stopCardDrag(true);sortMode=on;
  cardGrid.classList.toggle("atlas-sort-mode",on);
  $("sort-label").textContent=on?t("Done","完成"):t("Sort","排序");
  $("sort").classList.toggle("primary",on);$("sort").setAttribute("aria-pressed",String(on));
- $("settings").disabled=on;$("add").disabled=on;
+ $("settings").disabled=on;$("compact").disabled=on;$("add").disabled=on;
  for(const card of cardGrid.children){
   const movable=card.dataset.cityId!==state.home;
   card.classList.toggle("atlas-movable",on&&movable);
@@ -349,7 +359,7 @@ function goNow(){cancelMotion();state.live=true;state.instant=Date.now();persist
 $("now").onclick=goNow;$("prev-step").onclick=()=>stepBy(-1);$("next-step").onclick=()=>stepBy(1);$("prev-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,-1));$("next-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,1));$("dock-date").onclick=()=>openDate(home());
 function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","刻度步长"));for(const option of document.querySelectorAll("#settings-dialog option[data-en], #step option[data-en]"))option.textContent=zh()?option.dataset.zh:option.dataset.en;}
 function syncSettings(){
- localizeOptions(); $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
+ syncCompactView();localizeOptions(); $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
 function openSettings(){finishMotion();syncSettings();$("settings-dialog").showModal();$("settings-title").focus({preventScroll:true});
 }
@@ -366,7 +376,7 @@ $("reset-confirm").onclick=()=>{
  const settings=$("reset-settings-choice").checked,cities=$("reset-cities-choice").checked;
  if(!settings&&!cities)return;
  finishMotion();
- if(settings)for(const prop of ["step","format","dst","offsetMode"])state[prop]=defaults[prop];
+ if(settings)for(const prop of ["step","format","dst","offsetMode","compact"])state[prop]=defaults[prop];
  if(cities){state.home=defaults.home;state.others=[...defaults.others];clean();}
  persist();syncSettings();if(cities)renderCards();update();$("reset-dialog").close();
 };
