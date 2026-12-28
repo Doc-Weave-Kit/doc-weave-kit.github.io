@@ -316,7 +316,9 @@ function update(force=true){
   $("ruler-selected").textContent=selected;$("collapsed-time").textContent=selected;
   ruler.setAttribute("aria-valuemin","0");ruler.setAttribute("aria-valuemax","1439");ruler.setAttribute("aria-valuenow",String(p.hour*60+p.minute));ruler.setAttribute("aria-valuetext",dateText(p)+" "+clockText(p)+(state.format===12?" "+meridiem(p):""));
  }
- $("live-label").textContent=state.live?t("● Live","● 实时时间"):t("Selected time","选定时间");
+ const liveLabel=$("live-label");
+ liveLabel.textContent=state.live?t("● Live","● 实时"):t("Fixed","固定");
+ liveLabel.title=state.live?t("Live time follows the current clock","实时跟随当前时间"):t("Fixed at the selected time","固定在选定时间");
  if(!state.dockCollapsed)drawRuler(ms);
 }
 const ruler=$("ruler"), ticks=$("ticks"), scale=()=>state.step<=5?8:state.step<=15?3.2:1.6;
