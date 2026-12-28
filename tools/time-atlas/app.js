@@ -702,46 +702,61 @@ $("meeting-open").onclick=()=>{
 };
 $("meeting-close").onclick=()=>$("meeting-dialog").close();
 $("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;$("meeting-run").disabled=false;});
-// All rows share the same UTC interval, so the meeting outline aligns vertically.
-// Local tick labels reflect actual elapsed time, including DST and midnight.
-function meetingGraphic(parent,s,ids){
+// One UTC coordinate system per chart; HTML headings avoid SVG text overflow.
+function meetingGraphic(parent,s,ids,cache){
  const figure=document.createElement("figure");figure.className="atlas-meeting-graphic";
- const labels={work:t("Work","工作"),contact:t("Contactable","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日")};
- const legend=document.createElement("div");legend.className="atlas-meeting-legend";
- for(const key of ["work","contact","rest","off","meeting"]){
-  const item=document.createElement("span"),swatch=document.createElement("i");
-  swatch.className="atlas-schedule-"+key;item.append(swatch,document.createTextNode(key==="meeting"?t("Meeting","会议"):labels[key]));legend.append(item);
+ const labels={work:t("Work","工作"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日"),meeting:t("Meeting","会议")};
+ const basis=Q.graphicBounds(s.start,s.end,home(),state.dst);
+ const start=basis.start,end=basis.end,L=12,R=328,x=at=>L+(at-start)/(end-start)*(R-L);
+ const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst),homeMeeting=E.local(s.start,home(),state.dst);
+ const clock=p=>pad(p.hour)+":"+pad(p.minute);
+ const localRange=(a,b)=>clockText(a)+(state.format===12?" "+meridiem(a):"")+" – "+clockText(b)+(state.format===12?" "+meridiem(b):"")+(G.dateKey(a)!==G.dateKey(b)?" · "+dateText(b,true):"");
+ const caption=document.createElement("div");caption.className="atlas-meeting-axis-caption";
+ caption.textContent=name(home())+" · "+dateText(homeStart,true)+(end>basis.dayEnd?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
+ figure.append(caption);
+ const axis=svg("svg",{viewBox:"0 0 340 18",class:"atlas-meeting-axis","aria-hidden":"true"});
+ for(const [i,at] of basis.ticks.entries()){
+  const part=E.local(at,home(),state.dst),last=i===basis.ticks.length-1;
+  const display=last&&part.hour===0&&part.minute===0&&dayDelta(part,homeStart)===1?"24:00":clock(part);
+  const label=svg("text",{x:x(at),y:12,"text-anchor":i===0?"start":last?"end":"middle",class:"atlas-schedule-label"});label.textContent=display;axis.append(label);
  }
- figure.append(legend);
- const start=s.start-6*60*M,end=s.end+6*60*M,width=320,x=at=>(at-start)/(end-start)*width;
- const make=(tag,attrs={},content)=>{const node=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(content!==undefined)node.textContent=content;return node;};
+ figure.append(axis);
  for(const id of ids){
   const city=byId.get(id),profile=G.profile(state,id),row=document.createElement("div");row.className="atlas-meeting-graph-row";
   const head=document.createElement("div");head.className="atlas-meeting-graph-head";
-  const local=at=>E.local(at,city,state.dst),clock=at=>{const p=local(at);return clockText(p)+(state.format===12?" "+meridiem(p):"");};
-  const from=local(s.start),to=local(s.end);
-  const title=document.createElement("strong");title.textContent=name(city);
-  const range=document.createElement("span");range.textContent=clock(s.start)+" – "+clock(s.end)+(G.dateKey(from)!==G.dateKey(to)?" · "+dateText(to,true):"");head.append(title,range);row.append(head);
-  const graph=make("svg",{viewBox:"0 0 320 42",role:"img","aria-label":name(city)+": "+clock(s.start)+" – "+clock(s.end)});
-  for(const run of Q.scheduleRuns(start,end,city,profile,state.dst)){
-   const rect=make("rect",{x:x(run.start),y:3,width:x(run.end)-x(run.start),height:17,class:"atlas-schedule-"+run.code});
-   rect.append(make("title",{},labels[run.code]+": "+dateText(local(run.start),true)+" "+clock(run.start)+" – "+dateText(local(run.end),true)+" "+clock(run.end)));graph.append(rect);
+  const local=at=>E.local(at,city,state.dst),from=local(s.start),to=local(s.end);
+  const title=document.createElement("strong"),range=document.createElement("span");
+  title.textContent=name(city);
+  range.textContent=G.dateKey(from)!==G.dateKey(homeMeeting)?dateText(from,true)+" · "+localRange(from,to):localRange(from,to);
+  range.title=localLabel(s.start,id)+" – "+localLabel(s.end,id);
+  head.append(title,range);row.append(head);
+  const graph=svg("svg",{viewBox:"0 0 340 26",role:"img","aria-label":name(city)+": "+range.title});
+  const k=id+"|"+start+"|"+end;
+  let runs=cache.get(k);
+  if(!runs){runs=Q.scheduleRuns(start,end,city,profile,state.dst);cache.set(k,runs);}
+  for(const run of runs){
+   const rect=svg("rect",{x:x(run.start),y:5,width:x(run.end)-x(run.start),height:16,class:"atlas-schedule-"+run.code});
+   const tip=svg("title");tip.textContent=labels[run.code]+": "+dateText(local(run.start),true)+" "+clock(local(run.start))+" – "+dateText(local(run.end),true)+" "+clock(local(run.end));
+   rect.append(tip);graph.append(rect);
   }
-  graph.append(make("rect",{x:x(s.start),y:1,width:x(s.end)-x(s.start),height:21,rx:2,class:"atlas-schedule-meeting"}));
-  for(let i=0;i<=4;i++){
-   const at=start+Math.round((end-start)/M*i/4)*M,px=x(at),part=local(at);
-   graph.append(make("line",{x1:px,y1:22,x2:px,y2:26,class:"atlas-schedule-tick"}));
-   graph.append(make("text",{x:px,y:37,"text-anchor":i===0?"start":i===4?"end":"middle",class:"atlas-schedule-label"},String(part.hour).padStart(2,"0")+":"+String(part.minute).padStart(2,"0")));
-  }
+  for(const at of basis.ticks)graph.append(svg("line",{x1:x(at),y1:1,x2:x(at),y2:25,class:"atlas-schedule-grid"}));
+  const outline=svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:22,rx:2,class:"atlas-schedule-meeting"});
+  const tip=svg("title");tip.textContent=labels.meeting+": "+range.title;outline.append(tip);graph.append(outline);
   row.append(graph);figure.append(row);
  }
- const note=document.createElement("figcaption");note.textContent=t("Aligned meeting window · local clock labels (24-hour)","会议时段对齐 · 各城市当地时间（24小时制）");figure.append(note);parent.append(figure);
+ const legend=document.createElement("div");legend.className="atlas-meeting-legend";
+ for(const key of ["work","contact","rest","off","meeting"]){
+  const item=document.createElement("span"),swatch=document.createElement("i");swatch.className="atlas-schedule-"+key;item.append(swatch,document.createTextNode(labels[key]));legend.append(item);
+ }
+ figure.append(legend);
+ const note=document.createElement("figcaption");note.textContent=t("Time Axis: "+name(home())+" · Each row shows its local meeting time.","时间轴："+name(home())+" · 各行显示当地会议时间。");figure.append(note);parent.append(figure);
 }
-function renderMeetingSlot(parent,s,ids,duration,label,preferred=false){
+function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCache=new Map()){
  const card=document.createElement("article");card.className="atlas-meeting-slot";if(preferred)card.classList.add("atlas-preferred-slot");
  card.dataset.meetingStart=String(s.start);
  addResultText(card,"h3",label);
  addResultText(card,"p",localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home));
+ meetingGraphic(card,s,ids,graphicCache);
  addResultText(card,"p",s.total===0?t("All Within Work Hours","所有城市均在工作时间内"):t("Some Participants Are Outside Work Hours","部分城市处于非工作时间"));
  for(let i=0;i<ids.length;i++){
   const p=s.per[i],id=ids[i];
@@ -749,9 +764,8 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false){
   if(p.before)detail+=t(" · early: "," · 提前：")+p.before+t(" min"," 分钟");
   if(p.after)detail+=t(" · late: "," · 延后：")+p.after+t(" min"," 分钟");
   if(p.hard)detail+=t(" · rest/day off: "," · 休息：")+p.hard+t(" min"," 分钟");
-  addResultText(card,"p",name(byId.get(id))+": "+localLabel(s.start,id)+" – "+localLabel(s.end,id)+detail);
+  addResultText(card,"p",name(byId.get(id))+detail);
  }
- meetingGraphic(card,s,ids);
  const actions=document.createElement("div");actions.className="atlas-settings-buttons";card.append(actions);
  const fresh=action=>()=>{if(!Q.isFuture(s.start,Date.now())){pruneMeetingResults();return;}action();};
  meetingButton(actions,t("Select","选中"),fresh(()=>{receivedDuration=duration;selectTime(s.start);$("meeting-dialog").close();}));
@@ -782,13 +796,13 @@ $("meeting-run").onclick=async()=>{
    await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(job!==meetingGeneration)return;
-  const ranked=Q.recommend(bounds,tracks,target,duration,Date.now());
+  const ranked=Q.recommend(bounds,tracks,target,duration,Date.now()),graphicCache=new Map();
   status.textContent=ranked.preferred?t("Review your preferred time and nearby alternatives.","查看期望时间及附近备选方案。"):t("The preferred time is less than 30 minutes away or has passed. Only eligible alternatives are shown.","期望时间已过去或不足30分钟，仅显示符合条件的备选方案。");
-  if(ranked.preferred)renderMeetingSlot(result,ranked.preferred,ids,duration,t("Preferred Time","期望时间"),true);
+  if(ranked.preferred)renderMeetingSlot(result,ranked.preferred,ids,duration,t("Preferred Time","期望时间"),true,graphicCache);
   for(const [slots,earlier] of [[ranked.earlier,true],[ranked.later,false]]){
    if(!slots.length)continue;
    addResultText(result,"h3",earlier?t("Earlier Alternatives","较早备选"):t("Later Alternatives","较晚备选")).className="atlas-meeting-section-title";
-   for(const s of slots)renderMeetingSlot(result,s,ids,duration,(earlier?t("Earlier By ","提前 "):t("Later By ","延后 "))+Math.abs(s.delta)+t(" Mins"," 分钟"));
+   for(const s of slots)renderMeetingSlot(result,s,ids,duration,(earlier?t("Earlier By ","提前 "):t("Later By ","延后 "))+Math.abs(s.delta)+t(" Mins"," 分钟"),false,graphicCache);
   }
   if(!ranked.preferred&&!ranked.earlier.length&&!ranked.later.length)status.textContent=t("No eligible options. Choose a later preferred time.","没有符合条件的方案，请选择更晚的时间。");
  }catch{if(job===meetingGeneration)status.textContent=t("Unable to calculate this time.","无法计算该时间。");}

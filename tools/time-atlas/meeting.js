@@ -89,6 +89,23 @@ function scheduleRuns(start,end,city,profile,dst){
  }
  return runs;
 }
+// The home city's actual civil day, extended when a meeting crosses midnight.
+function graphicBounds(start,end,city,dst){
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("graphic interval");
+ const day=dayBounds(G.dateKey(E.local(start,city,dst)),city,dst);
+ if(!day)throw Error("graphic day");
+ const last=end<=day.end?day.end:day.end+Math.ceil((end-day.end)/(6*60*M))*6*60*M;
+ const ticks=[day.start],first=E.local(day.start,city,dst),date=E.utc({year:first.year,month:first.month,day:first.day});
+ for(let i=0;i<4;i++)for(const hour of [0,6,12,18]){
+  const wall=E.parts(date+i*E.DAY+hour*60*M,"UTC");
+  for(const at of E.fromWall(wall,city,dst))if(at>day.start&&at<last)ticks.push(at);
+ }
+ ticks.push(last);ticks.sort((a,b)=>a-b);
+ const minGap=(last-day.start)*.095,out=[day.start];
+ for(const at of [...new Set(ticks)].slice(1,-1))if(at-out[out.length-1]>=minGap&&last-at>=minGap)out.push(at);
+ out.push(last);
+ return {start:day.start,end:last,dayEnd:day.end,ticks:out};
+}
 function sharePayload(s,ms,localCity,kind,ids=[s.home,...s.others],duration=null){
  if(!["group","time"].includes(kind)||!ids.includes(s.home))throw Error("share");
  const out={home:s.home,others:ids.filter(id=>id!==s.home),dst:s.dst,format:s.format};
@@ -115,5 +132,5 @@ function calendar({start,end,title,description,uid,now}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
 }
-root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,recommend,scheduleRuns,sharePayload,validateShare,calendar};
+root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,recommend,scheduleRuns,graphicBounds,sharePayload,validateShare,calendar};
 })(globalThis);
