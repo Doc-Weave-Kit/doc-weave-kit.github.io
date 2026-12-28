@@ -554,8 +554,8 @@ function drawRuler(ms){
    const point=w-baseOffset,x=mid+(point-anchor)/M*pxPerMinute;
    const p=E.local(point,home(),state.dst), major=p.minute%majorEvery===0, hour=p.minute===0, midnight=dayDelta(p,previous)!==0;
    previous=p;
-   group.append(svg("line",{x1:x,x2:x,y1:midnight?24:hour?43:major?48:59,y2:75,stroke:midnight?"#e97931":"currentColor","stroke-opacity":midnight?1:hour?.9:major?.75:.4,"stroke-width":midnight?2:hour?2:major?1.4:1}));
-   if(midnight){const label=svg("text",{x:x+4,y:13,fill:"#d66a29","font-size":10,"font-weight":700});label.textContent=zh()?p.month+"/"+p.day:p.day+" "+P.monthName(p.month);group.append(label);}
+   group.append(svg("line",{x1:x,x2:x,y1:midnight?43:hour?43:major?48:59,y2:75,stroke:midnight?"#e97931":"currentColor","stroke-opacity":midnight?1:hour?.9:major?.75:.4,"stroke-width":midnight?2:hour?2:major?1.4:1}));
+   if(midnight){const label=svg("text",{x:x+(state.format===12?32:20),y:39,fill:"#d66a29","font-size":10,"font-weight":700,"text-anchor":"start"});label.textContent=zh()?p.month+"/"+p.day:p.day+" "+P.monthName(p.month);group.append(label);}
    if(major||midnight){const label=svg("text",{x,y:39,"text-anchor":"middle",fill:"currentColor","font-size":12});label.textContent=clockText(p)+(state.format===12?" "+meridiem(p):"");group.append(label);}
   }
   ticks.replaceChildren(group);tickCache={key,anchor,group};
