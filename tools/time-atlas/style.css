@@ -39,3 +39,12 @@
 .atlas-dialog .city-option.city-selected{background:var(--bg);color:var(--muted)}
 .atlas-city-check{font-size:16px;font-weight:700;color:var(--muted);text-align:center}
 .atlas-dialog .atlas-city-check[hidden]{display:block!important;visibility:hidden}
+
+/* Consistent vector icons and dialog spacing. */
+.atlas-actions .atlas-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.atlas-button-icon{width:17px;height:17px;flex:none;display:block}
+#sort .atlas-done-icon,#sort[aria-pressed=true] .atlas-sort-icon{display:none}
+#sort[aria-pressed=true] .atlas-done-icon{display:block}
+#settings-title:focus{outline:none}
+#city-dialog{box-sizing:border-box;padding-bottom:30px}
+#city-dialog .dialog-actions{margin-top:20px;padding-bottom:6px}
