@@ -105,7 +105,7 @@ function renderCards(){
   a.className="atlas-card";a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-time"><span></span><small></small></div><div class="atlas-home"></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"></div><div class="atlas-offset"></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
   a.append(sky(c));const q=s=>a.querySelector(s);
   q("h2").textContent=name(c);q(".atlas-home").textContent=isHome?t("⌂ HOME CITY","⌂ 当前城市"):"";q(".atlas-landmark").textContent=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
-  q(".edit").textContent=t("Date & time","日期时间");q(".edit").onclick=()=>openDate(c);
+  q(".edit").textContent=t("Date & Time","日期时间");q(".edit").onclick=()=>openDate(c);
   q(".modify").textContent=isHome?t("Change","修改"):t("Remove","移除");q(".modify").onclick=()=>{if(isHome)openCity("home");else{state.others=state.others.filter(v=>v!==id);persist();renderCards();update();}};
   cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date"),offset:q(".atlas-offset")});frag.append(a);
  }
