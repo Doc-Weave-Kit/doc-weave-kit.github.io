@@ -14,3 +14,19 @@
 .atlas-outline .atlas-dusk-art{color:#b56d37;opacity:.9}
 .atlas-card[data-period=dusk] .atlas-outline .atlas-day-art{display:none}
 .atlas-outline .atlas-outline-buildings{opacity:1}
+
+/* Four local-clock periods, including distinct warm sunrise and sunset palettes. */
+.atlas-card[data-period=dawn]{--atlas-card-rgb:247,233,201;color:#624b2d;border-color:#e5d4aa}
+.atlas-card[data-period=dawn] .atlas-sky{color:#947244}
+.atlas-dawn-art{display:none;color:#bb8b35;opacity:.95}
+.atlas-card[data-period=dawn] .atlas-dawn-art{display:inline}
+.atlas-card[data-period=dawn] .atlas-day-art,.atlas-card[data-period=dusk] .atlas-day-art{display:none}
+.atlas-card[data-period=dawn] .atlas-clouds{opacity:.55}
+.atlas-card[data-period=dusk] .atlas-dusk-art{color:#b56d37;opacity:.95}
+:root[data-theme=dark] .atlas-card[data-period=dawn]{--atlas-card-rgb:77,64,43;color:#fff0cf;border-color:#826c48}
+:root[data-theme=dark] .atlas-card[data-period=dawn] .atlas-sky{color:#e5c68f}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .atlas-card[data-period=dawn]{--atlas-card-rgb:77,64,43;color:#fff0cf;border-color:#826c48}:root:not([data-theme]) .atlas-card[data-period=dawn] .atlas-sky{color:#e5c68f}}
+.atlas-drag-handle{display:inline-grid;place-items:center;width:34px;height:30px;padding:0;border:1px solid currentColor;border-radius:7px;background:rgba(var(--atlas-card-rgb),.8);color:inherit;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-appearance:none;appearance:none;font-size:24px;line-height:1;opacity:.75}
+.atlas-drag-handle:active{cursor:grabbing}
+.atlas-card.atlas-dragging{opacity:.65;outline:2px dashed currentColor;outline-offset:-4px}
+.atlas-sorting{user-select:none;-webkit-user-select:none}
