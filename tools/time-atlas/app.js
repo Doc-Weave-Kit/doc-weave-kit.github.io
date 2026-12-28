@@ -1,11 +1,18 @@
 (()=>{"use strict";
 const E=globalThis.TimeAtlasEngine, cities=globalThis.TimeAtlasCities.filter(c=>E.canonical(c.zone)), M=E.MIN, key="dwk-time-atlas-v1";
 const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang==="zh-CN", t=(a,b)=>zh()?b:a, byId=new Map(cities.map(c=>[c.id,c]));
-// Keep the original controls and the language/theme listeners installed by site.js.
+// Preserve the site identity for tabs when returning from the standalone view.
+const favicon=$("atlas-icon"),siteIcon=favicon.href;
+const appIcon=document.querySelector('link[rel="apple-touch-icon"]').href;
+const {titleEn,titleZh}=document.documentElement.dataset;
 const standaloneMode=window.matchMedia("(display-mode: standalone)");
 function syncWindowLayout(){
- const standalone=new URLSearchParams(location.search).get("view")==="standalone"||navigator.standalone===true||
-  (standaloneMode.matches&&navigator.vendor==="Apple Computer, Inc.");
+ const standalone=new URLSearchParams(location.search).get("view")==="standalone"||
+  navigator.standalone===true||standaloneMode.matches;
+ const title=standalone?"TimeAtlas":t(titleEn,titleZh);
+ const icon=standalone?appIcon:siteIcon;
+ if(document.title!==title)document.title=title;
+ if(favicon.href!==icon)favicon.href=icon;
  document.body.classList.toggle("atlas-standalone",standalone);
  const target=standalone?$("atlas-preferences"):document.querySelector("header .navlinks");
  if($("lang").parentElement!==target)target.append($("lang"),$("theme"));
@@ -13,6 +20,7 @@ function syncWindowLayout(){
 syncWindowLayout();
 standaloneMode.addEventListener("change",syncWindowLayout);
 window.addEventListener("popstate",syncWindowLayout);
+window.addEventListener("dwk-language",syncWindowLayout);
 
 // Share only the public tool URL, without forwarding the current query or hash.
 let shareTimer;
