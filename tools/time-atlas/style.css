@@ -70,5 +70,8 @@
 @media(max-width:330px){.atlas-dock-head{flex-wrap:wrap;justify-content:space-between}}
 
 /* Keep native iOS date controls within the dialog content box. */
-#date-value{display:block;min-inline-size:0;max-inline-size:100%}
+#date-dialog{box-sizing:border-box;width:min(460px,calc(100% - 28px));padding:22px;overflow-x:hidden}
+#date-dialog .field{display:flex;flex-direction:column;min-width:0;width:100%;overflow:hidden}
+#date-value{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-inline-size:0;max-inline-size:100%;margin:0;align-self:stretch}
+#date-value::-webkit-datetime-edit{padding:0;min-width:0}
 #date-value::-webkit-date-and-time-value{min-width:0;margin:0;text-align:center}
