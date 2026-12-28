@@ -870,5 +870,585 @@ globalThis.TimeAtlasCities=[
     "detailPath": "M96 81q78-15 170 0M108 85q62-12 132 0M177 74q6-25 3-46m0 0q-13-15-31-14m31 14q11-17 31-14m-31 14q-4-18 4-28m-4 28q-22 1-34 13m34-13q22 1 35 13M79 97q15-4 30 0m45 0q15-4 30 0m42 0q15-4 30 0",
     "maskPath": "M90 81Q175 62 275 81Z M176 75L177 28 183 28 184 75Z",
     "terrain": "coast"
+  },
+  {
+    "id": "san-francisco",
+    "en": "San Francisco",
+    "zh": "旧金山",
+    "zone": "America/Los_Angeles",
+    "standard": -480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "seattle",
+    "en": "Seattle",
+    "zh": "西雅图",
+    "zone": "America/Los_Angeles",
+    "standard": -480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "boston",
+    "en": "Boston",
+    "zh": "波士顿",
+    "zone": "America/New_York",
+    "standard": -300,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "washington",
+    "en": "Washington, DC",
+    "zh": "华盛顿",
+    "zone": "America/New_York",
+    "standard": -300,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "houston",
+    "en": "Houston",
+    "zh": "休斯敦",
+    "zone": "America/Chicago",
+    "standard": -360,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "miami",
+    "en": "Miami",
+    "zh": "迈阿密",
+    "zone": "America/New_York",
+    "standard": -300,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "phoenix",
+    "en": "Phoenix",
+    "zh": "菲尼克斯",
+    "zone": "America/Phoenix",
+    "standard": -420,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "las-vegas",
+    "en": "Las Vegas",
+    "zh": "拉斯维加斯",
+    "zone": "America/Los_Angeles",
+    "standard": -480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "montreal",
+    "en": "Montréal",
+    "zh": "蒙特利尔",
+    "zone": "America/Toronto",
+    "standard": -300,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "calgary",
+    "en": "Calgary",
+    "zh": "卡尔加里",
+    "zone": "America/Edmonton",
+    "standard": -420,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "lima",
+    "en": "Lima",
+    "zh": "利马",
+    "zone": "America/Lima",
+    "standard": -300,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "santiago",
+    "en": "Santiago",
+    "zh": "圣地亚哥",
+    "zone": "America/Santiago",
+    "standard": -240,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "rio",
+    "en": "Rio de Janeiro",
+    "zh": "里约热内卢",
+    "zone": "America/Sao_Paulo",
+    "standard": -180,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "caracas",
+    "en": "Caracas",
+    "zh": "加拉加斯",
+    "zone": "America/Caracas",
+    "standard": -240,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "rome",
+    "en": "Rome",
+    "zh": "罗马",
+    "zone": "Europe/Rome",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "madrid",
+    "en": "Madrid",
+    "zh": "马德里",
+    "zone": "Europe/Madrid",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "amsterdam",
+    "en": "Amsterdam",
+    "zh": "阿姆斯特丹",
+    "zone": "Europe/Amsterdam",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "zurich",
+    "en": "Zürich",
+    "zh": "苏黎世",
+    "zone": "Europe/Zurich",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "vienna",
+    "en": "Vienna",
+    "zh": "维也纳",
+    "zone": "Europe/Vienna",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "warsaw",
+    "en": "Warsaw",
+    "zh": "华沙",
+    "zone": "Europe/Warsaw",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "brussels",
+    "en": "Brussels",
+    "zh": "布鲁塞尔",
+    "zone": "Europe/Brussels",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "stockholm",
+    "en": "Stockholm",
+    "zh": "斯德哥尔摩",
+    "zone": "Europe/Stockholm",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "oslo",
+    "en": "Oslo",
+    "zh": "奥斯陆",
+    "zone": "Europe/Oslo",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "copenhagen",
+    "en": "Copenhagen",
+    "zh": "哥本哈根",
+    "zone": "Europe/Copenhagen",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "helsinki",
+    "en": "Helsinki",
+    "zh": "赫尔辛基",
+    "zone": "Europe/Helsinki",
+    "standard": 120,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "lisbon",
+    "en": "Lisbon",
+    "zh": "里斯本",
+    "zone": "Europe/Lisbon",
+    "standard": 0,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "dublin",
+    "en": "Dublin",
+    "zh": "都柏林",
+    "zone": "Europe/Dublin",
+    "standard": 0,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "athens",
+    "en": "Athens",
+    "zh": "雅典",
+    "zone": "Europe/Athens",
+    "standard": 120,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "prague",
+    "en": "Prague",
+    "zh": "布拉格",
+    "zone": "Europe/Prague",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "budapest",
+    "en": "Budapest",
+    "zh": "布达佩斯",
+    "zone": "Europe/Budapest",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "kyiv",
+    "en": "Kyiv",
+    "zh": "基辅",
+    "zone": "Europe/Kyiv",
+    "standard": 120,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "shenzhen",
+    "en": "Shenzhen",
+    "zh": "深圳",
+    "zone": "Asia/Shanghai",
+    "standard": 480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "chengdu",
+    "en": "Chengdu",
+    "zh": "成都",
+    "zone": "Asia/Shanghai",
+    "standard": 480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "chongqing",
+    "en": "Chongqing",
+    "zh": "重庆",
+    "zone": "Asia/Shanghai",
+    "standard": 480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "macau",
+    "en": "Macau",
+    "zh": "澳门",
+    "zone": "Asia/Macau",
+    "standard": 480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "kuala-lumpur",
+    "en": "Kuala Lumpur",
+    "zh": "吉隆坡",
+    "zone": "Asia/Kuala_Lumpur",
+    "standard": 480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "jakarta",
+    "en": "Jakarta",
+    "zh": "雅加达",
+    "zone": "Asia/Jakarta",
+    "standard": 420,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "manila",
+    "en": "Manila",
+    "zh": "马尼拉",
+    "zone": "Asia/Manila",
+    "standard": 480,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "ho-chi-minh",
+    "en": "Ho Chi Minh City",
+    "zh": "胡志明市",
+    "zone": "Asia/Ho_Chi_Minh",
+    "standard": 420,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "osaka",
+    "en": "Osaka",
+    "zh": "大阪",
+    "zone": "Asia/Tokyo",
+    "standard": 540,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "mumbai",
+    "en": "Mumbai",
+    "zh": "孟买",
+    "zone": "Asia/Kolkata",
+    "standard": 330,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "colombo",
+    "en": "Colombo",
+    "zh": "科伦坡",
+    "zone": "Asia/Colombo",
+    "standard": 330,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "riyadh",
+    "en": "Riyadh",
+    "zh": "利雅得",
+    "zone": "Asia/Riyadh",
+    "standard": 180,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "doha",
+    "en": "Doha",
+    "zh": "多哈",
+    "zone": "Asia/Qatar",
+    "standard": 180,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "jerusalem",
+    "en": "Jerusalem",
+    "zh": "耶路撒冷",
+    "zone": "Asia/Jerusalem",
+    "standard": 120,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "nairobi",
+    "en": "Nairobi",
+    "zh": "内罗毕",
+    "zone": "Africa/Nairobi",
+    "standard": 180,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "lagos",
+    "en": "Lagos",
+    "zh": "拉各斯",
+    "zone": "Africa/Lagos",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "casablanca",
+    "en": "Casablanca",
+    "zh": "卡萨布兰卡",
+    "zone": "Africa/Casablanca",
+    "standard": 60,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "cape-town",
+    "en": "Cape Town",
+    "zh": "开普敦",
+    "zone": "Africa/Johannesburg",
+    "standard": 120,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "accra",
+    "en": "Accra",
+    "zh": "阿克拉",
+    "zone": "Africa/Accra",
+    "standard": 0,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "eucla",
+    "en": "Eucla",
+    "zh": "尤克拉",
+    "zone": "Australia/Eucla",
+    "standard": 525,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "lord-howe",
+    "en": "Lord Howe Island",
+    "zh": "豪勋爵岛",
+    "zone": "Australia/Lord_Howe",
+    "standard": 630,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "marquesas",
+    "en": "Marquesas Islands",
+    "zh": "马克萨斯群岛",
+    "zone": "Pacific/Marquesas",
+    "standard": -570,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "melbourne",
+    "en": "Melbourne",
+    "zh": "墨尔本",
+    "zone": "Australia/Melbourne",
+    "standard": 600,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "suva",
+    "en": "Suva",
+    "zh": "苏瓦",
+    "zone": "Pacific/Fiji",
+    "standard": 720,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "port-moresby",
+    "en": "Port Moresby",
+    "zh": "莫尔兹比港",
+    "zone": "Pacific/Port_Moresby",
+    "standard": 600,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "tbilisi",
+    "en": "Tbilisi",
+    "zh": "第比利斯",
+    "zone": "Asia/Tbilisi",
+    "standard": 240,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
+  },
+  {
+    "id": "almaty",
+    "en": "Almaty",
+    "zh": "阿拉木图",
+    "zone": "Asia/Almaty",
+    "standard": 300,
+    "landmark": "City skyline",
+    "landmarkZh": "城市天际线",
+    "generic": true
   }
 ];
