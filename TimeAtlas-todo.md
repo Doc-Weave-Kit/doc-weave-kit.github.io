@@ -10,31 +10,31 @@ The classification reflects the current renderer and artwork generation, not a s
 
 | Illustration version | Count |
 | --- | ---: |
-| Detailed | 5 |
-| Simple | 49 |
+| Detailed | 15 |
+| Simple | 39 |
 | Generic | 58 |
 | **Total** | **112** |
 
-## Detailed (5)
+## Detailed (15)
 
+- [x] Adelaide — Detailed
+- [x] Anchorage — Detailed
+- [x] Apia — Detailed
+- [x] Auckland — Detailed
+- [x] Bangkok — Detailed
+- [x] Beijing — Detailed
+- [x] Berlin — Detailed
+- [x] Bogotá — Detailed
+- [x] Brisbane — Detailed
+- [x] Buenos Aires — Detailed
 - [x] Guangzhou — Detailed
 - [x] Hong Kong — Detailed
 - [x] London — Detailed
 - [x] New York — Detailed
 - [x] Shanghai — Detailed
 
-## Simple (49)
+## Simple (39)
 
-- [ ] Adelaide — Simple
-- [ ] Anchorage — Simple
-- [ ] Apia — Simple
-- [ ] Auckland — Simple
-- [ ] Bangkok — Simple
-- [ ] Beijing — Simple
-- [ ] Berlin — Simple
-- [ ] Bogotá — Simple
-- [ ] Brisbane — Simple
-- [ ] Buenos Aires — Simple
 - [ ] Cairo — Simple
 - [ ] Chatham Islands — Simple
 - [ ] Chicago — Simple
