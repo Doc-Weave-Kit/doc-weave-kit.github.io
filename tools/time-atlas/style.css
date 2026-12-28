@@ -493,3 +493,17 @@ body{-webkit-user-select:none;user-select:none}
 
 /* Keep the first group card clear of the fixed dialog heading. */
 #group-dialog .atlas-dialog-body{padding-top:14px}
+
+/* A real, readable home symbol in both card layouts. */
+.atlas-home:not(:empty){display:flex;align-items:center;gap:5px}
+.atlas-home:empty{display:none}
+.atlas-home .atlas-home-icon{width:17px;height:17px;flex:0 0 17px;display:block}
+.atlas-compact .atlas-home .atlas-home-icon{width:16px;height:16px;flex-basis:16px}
+/* Optional calendar duration shares the meeting radio-group styling. */
+.atlas-share-duration-options{grid-template-columns:repeat(5,minmax(0,1fr))}
+.atlas-share-duration-options label>span{font-size:13px}
+.atlas-share-duration-options label>span>span{display:initial}
+html[lang=zh-CN] .atlas-share-duration-options .en{display:none}
+html:not([lang=zh-CN]) .atlas-share-duration-options .zh{display:none}
+.atlas-share-duration-summary{font-size:13px;font-weight:650;color:var(--muted);margin:12px 0}
+#share-duration-field[hidden],#share-duration-summary[hidden],#share-calendar[hidden]{display:none!important}

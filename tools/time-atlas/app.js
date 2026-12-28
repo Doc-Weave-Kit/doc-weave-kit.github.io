@@ -38,15 +38,23 @@ window.addEventListener("popstate",syncWindowLayout);
 window.addEventListener("dwk-language",syncWindowLayout);
 
 const Q=globalThis.TimeAtlasMeeting,C=globalThis.TimeAtlasClockChange;
-let shareInstant=0,shareIds=[],sharedDuration=null,sharedMetadata={},selectedMeeting=null;
+let shareInstant=0,shareIds=[],sharedDuration=null,sharedMetadata={},selectedMeeting=null,shareFixedDuration=false;
 function publicURL(kind){
  const url=new URL("?view=standalone",location.href);url.hash="";
  if(lockedShare){url.searchParams.set("atlas",shareParam);return url.href;}
- if(kind!=="tool")url.searchParams.set("atlas",JSON.stringify(Q.sharePayload(state,shareInstant,byId.get("browser-local"),kind,shareIds,kind==="time"?sharedDuration:null,sharedMetadata)));
+ if(kind!=="tool")url.searchParams.set("atlas",JSON.stringify(Q.sharePayload(state,shareInstant,byId.get("browser-local"),kind,shareIds,Q.shareOptions(kind,sharedDuration,shareFixedDuration).duration,sharedMetadata)));
  return url.href;
 }
+function syncShareOptions(){
+ const config=Q.shareOptions($("share-kind").value,sharedDuration,shareFixedDuration);
+ $("share-duration-field").hidden=!config.choose;
+ $("share-duration-summary").hidden=!config.summary;
+ $("share-duration-summary").textContent=config.summary?t("Meeting Duration: ","会议时长：")+config.duration+t(" Mins"," 分钟"):"";
+ $("share-calendar").hidden=!config.calendar;
+ return config;
+}
 function refreshShare(){
- const field=$("share-url"),status=$("share-dialog-status");
+ syncShareOptions();const field=$("share-url"),status=$("share-dialog-status");
  try{field.value=publicURL($("share-kind").value);status.textContent="";}catch{field.value="";status.textContent=t("Unable to create link.","无法生成链接。");}
 }
 function localLabel(ms,id){
@@ -69,10 +77,10 @@ async function copyOrShow(value,status){
 function openShare(ms,ids,kind="tool",duration=null,metadata={}){
  finishMotion();if(lockedShare){ms=lockedShare.instant;ids=lockedShare.ids;kind="time";duration=lockedShare.duration;metadata=lockedShare;}
  shareInstant=lockedShare?ms:Math.floor(ms/M)*M;shareIds=[...ids];sharedDuration=duration;sharedMetadata=Q.meetingMetadata(metadata);
- $("share-kind").disabled=!!lockedShare;$("share-duration").disabled=!!lockedShare;
- $("share-duration").closest(".field").hidden=!!lockedShare&&duration===null;
- $("share-calendar").hidden=!!lockedShare&&duration===null;
- $("share-kind").value=kind;$("share-duration").value=String(duration??60);refreshShare();openDialog("share-dialog");
+ shareFixedDuration=!!lockedShare||duration!==null;
+ $("share-kind").disabled=!!lockedShare;
+ $("share-duration").querySelector('input[value="none"]').checked=true;
+ $("share-kind").value=kind;refreshShare();openDialog("share-dialog");
 }
 $("share").onclick=()=>{
  const current=instant(),selection=selectedMeeting;
@@ -80,16 +88,16 @@ $("share").onclick=()=>{
  else openShare(current,[state.home,...state.others],"tool",null);
 };
 $("share-kind").onchange=refreshShare;
-$("share-duration").oninput=()=>{if(lockedShare)return;const d=Number($("share-duration").value);if(Number.isInteger(d)&&d>=1&&d<=720){sharedDuration=d;refreshShare();}};
+$("share-duration").onchange=()=>{if(shareFixedDuration)return;const value=$("share-duration").querySelector("input:checked")?.value,d=Number(value);sharedDuration=[15,30,60,120].includes(d)?d:null;refreshShare();};
 $("share-send").onclick=async()=>{
  refreshShare();const url=$("share-url").value;if(!url)return;
  if(navigator.share){try{await navigator.share({title:$("share-kind").value==="time"?(sharedMetadata.title||"TimeAtlas"):"TimeAtlas",url});return;}catch(error){if(error.name==="AbortError")return;}}
  await copyOrShow(url,$("share-dialog-status"));
 };
-$("share-copy-times").onclick=()=>copyOrShow(selectedCityText(shareInstant,shareIds,lockedShare?.duration?shareInstant+lockedShare.duration*M:null),$("share-dialog-status"));
+$("share-copy-times").onclick=()=>{const d=Q.shareOptions($("share-kind").value,sharedDuration,shareFixedDuration).duration;return copyOrShow(selectedCityText(shareInstant,shareIds,d===null?null:shareInstant+d*M),$("share-dialog-status"));};
 $("share-calendar").onclick=()=>{
- const duration=lockedShare?lockedShare.duration:Number($("share-duration").value);
- if(!Number.isInteger(duration)||duration<1||duration>720){$("share-dialog-status").textContent=t("Enter 1–720 minutes.","请输入 1–720 分钟。");return;}
+ const duration=Q.shareOptions($("share-kind").value,sharedDuration,shareFixedDuration).duration;
+ if(duration===null)return;
  downloadCalendar(shareInstant,shareInstant+duration*M,shareIds,sharedMetadata);
 };
 $("share-close").onclick=()=>$("share-dialog").close();
@@ -446,7 +454,7 @@ function renderCards(){
   const c=byId.get(id), isHome=id===state.home, a=document.createElement("article");
   a.className="atlas-card";a.dataset.cityId=id;a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-time"><span></span><small></small></div><div class="atlas-home"></div><div class="atlas-work-status" hidden></div><div class="atlas-meeting-end" hidden></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"><span class="atlas-date-text"></span><span class="atlas-day-relation" hidden></span></div><div class="atlas-offset"></div><div class="atlas-city-note"></div><div class="atlas-city-contacts"></div><div class="atlas-clock-change" hidden></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
   a.append(sky(c));const q=s=>a.querySelector(s);
-  q("h2").textContent=name(c);const pr=G.profile(state,id);q(".atlas-city-note").textContent=pr.note;q(".atlas-city-contacts").textContent=pr.contacts.join(" · ");if(isHome)q(".atlas-home").textContent=t("⌂ HOME CITY","⌂ 当前城市");const landmark=q(".atlas-landmark"),landmarkText=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
+  q("h2").textContent=name(c);const pr=G.profile(state,id);q(".atlas-city-note").textContent=pr.note;q(".atlas-city-contacts").textContent=pr.contacts.join(" · ");if(isHome){const mark=q(".atlas-home"),house=svg("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true",class:"atlas-home-icon"}),label=document.createElement("span");house.append(svg("path",{d:"M3 10.5 12 3l9 7.5M5.5 9v11h13V9M10 20v-6h4v6"}));label.textContent=t("HOME CITY","当前城市");mark.append(house,label);}const landmark=q(".atlas-landmark"),landmarkText=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
   const parts=landmarkText.split(/\s*[·•]\s*|\s+\.\s+/).map(v=>v.trim()).filter(Boolean);
   landmark.title=landmarkText;
   if(parts.length>1){landmark.classList.add("has-parts");for(const part of parts.slice(0,2)){const line=document.createElement("span");line.className="atlas-landmark-part";line.textContent=part;landmark.append(line);}}
