@@ -149,22 +149,22 @@ function meetingSummary(slot){
  return counts;
 }
 function availabilityRuns(start,end,rows){
- const events=new Map(),add=(at,work,contact)=>{const a=events.get(at)||[0,0];a[0]+=work;a[1]+=contact;events.set(at,a);};
- add(start,0,0);add(end,0,0);
+ const events=new Map(),add=(at,work,contact,off)=>{const a=events.get(at)||[0,0,0];a[0]+=work;a[1]+=contact;a[2]+=off;events.set(at,a);};
+ add(start,0,0,0);add(end,0,0,0);
  for(const runs of rows)for(const run of runs){
   const a=Math.max(start,run.start),b=Math.min(end,run.end);
   if(a>=b)continue;
-  const work=run.code==="work"?1:0,contact=run.code==="contact"?1:0;
-  if(work||contact){add(a,work,contact);add(b,-work,-contact);}
+  const work=run.code==="work"?1:0,contact=run.code==="contact"?1:0,off=run.code==="off"?1:0;
+  if(work||contact||off){add(a,work,contact,off);add(b,-work,-contact,-off);}
  }
- let work=0,contact=0,prior=start;const result=[];
+ let work=0,contact=0,off=0,prior=start;const result=[];
  for(const at of [...events.keys()].sort((a,b)=>a-b)){
   if(at>prior){
-   const rest=rows.length-work-contact,last=result[result.length-1];
-   if(last&&last.work===work&&last.contact===contact&&last.rest===rest)last.end=at;
-   else result.push({start:prior,end:at,work,contact,rest});
+   const rest=rows.length-work-contact-off,last=result[result.length-1];
+   if(last&&last.work===work&&last.contact===contact&&last.rest===rest&&last.off===off)last.end=at;
+   else result.push({start:prior,end:at,work,contact,rest,off});
   }
-  const delta=events.get(at);work+=delta[0];contact+=delta[1];prior=at;
+  const delta=events.get(at);work+=delta[0];contact+=delta[1];off+=delta[2];prior=at;
  }
  return result;
 }

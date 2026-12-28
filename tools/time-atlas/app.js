@@ -555,7 +555,7 @@ function drawRuler(ms){
    const p=E.local(point,home(),state.dst), major=p.minute%majorEvery===0, hour=p.minute===0, midnight=dayDelta(p,previous)!==0;
    previous=p;
    group.append(svg("line",{x1:x,x2:x,y1:midnight?43:hour?43:major?48:59,y2:75,stroke:midnight?"#e97931":"currentColor","stroke-opacity":midnight?1:hour?.9:major?.75:.4,"stroke-width":midnight?2:hour?2:major?1.4:1}));
-   if(midnight){const label=svg("text",{x:x+(state.format===12?32:20),y:39,fill:"#d66a29","font-size":10,"font-weight":700,"text-anchor":"start"});label.textContent=zh()?p.month+"/"+p.day:p.day+" "+P.monthName(p.month);group.append(label);}
+   if(midnight){const label=svg("text",{x:x+(state.format===12?32:20),y:39,fill:"#d66a29","font-size":12,"text-anchor":"start"});label.textContent=zh()?p.month+"/"+p.day:p.day+" "+P.monthName(p.month);group.append(label);}
    if(major||midnight){const label=svg("text",{x,y:39,"text-anchor":"middle",fill:"currentColor","font-size":12});label.textContent=clockText(p)+(state.format===12?" "+meridiem(p):"");group.append(label);}
   }
   ticks.replaceChildren(group);tickCache={key,anchor,group};
@@ -900,13 +900,13 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  addResultText(aggregateHead,"strong",t("Overall Availability","综合可用时间"));
  addResultText(aggregateHead,"span",t("All "+ids.length+" Cities","全部 "+ids.length+" 个城市"));
  aggregate.append(aggregateHead);
- const aggregateGraph=svg("svg",{viewBox:"0 0 340 34",role:"img","aria-label":t("Proportion of cities working, available and resting over time","各时间段工作、可联系和休息城市比例")});
+ const aggregateGraph=svg("svg",{viewBox:"0 0 340 34",role:"img","aria-label":t("Proportion of cities working, available, resting or on a day off over time","各时间段工作、可联系、休息和休息日的城市比例")});
  const aggregateKey="aggregate|"+start+"|"+end+"|"+ids.join(",");
  let availability=cache.get(aggregateKey);
  if(!availability){availability=Q.availabilityRuns(start,end,rowRuns);cache.set(aggregateKey,availability);}
  for(const run of availability){
   let y=5;
-  for(const code of ["work","contact","rest"]){
+  for(const code of ["work","contact","rest","off"]){
    const height=24*run[code]/ids.length;if(!height)continue;
    const rect=svg("rect",{x:x(run.start),y,width:x(run.end)-x(run.start),height,class:"atlas-schedule-"+code});
    const tip=svg("title");tip.textContent=clock(E.local(run.start,home(),state.dst))+" – "+clock(E.local(run.end,home(),state.dst))+" · "+run[code]+"/"+ids.length+" "+labels[code];rect.append(tip);aggregateGraph.append(rect);y+=height;
