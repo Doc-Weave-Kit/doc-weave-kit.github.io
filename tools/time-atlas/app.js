@@ -868,7 +868,7 @@ function renderMeetingSummary(card,s,ids){
   if(summary[key]){const segment=document.createElement("span");segment.className="atlas-schedule-"+key;segment.style.flexGrow=String(summary[key]);bar.append(segment);}
  }
  block.append(counts,bar);
- addResultText(block,"p",t(summary.work+" of "+total+" cities within work hours for the entire meeting.",total+" 个城市中，"+summary.work+" 个全程处于工作时间。"));
+ addResultText(block,"p",t(summary.work+"/"+total+" cities working throughout.",summary.work+"/"+total+" 个城市全程处于工作时间。"));
  card.append(block);
 }
 function meetingGraphic(parent,s,ids,cache,anchor=s.start){
@@ -952,7 +952,7 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCa
  const card=document.createElement("article");card.className="atlas-meeting-slot";if(preferred)card.classList.add("atlas-preferred-slot");
  card.dataset.meetingStart=String(s.start);
  addResultText(card,"h3",label);
- addResultText(card,"p",localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home));
+ const range=addResultText(card,"p",Q.compactMeetingRange(s.start,s.end,home(),state.dst,state.format,zh()));range.className="atlas-meeting-range";range.title=localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home);
  renderMeetingSummary(card,s,ids);
  meetingGraphic(card,s,ids,graphicCache,preferred&&meetingSliderBounds?meetingSliderBounds.anchor:s.start);
  for(let i=0;i<ids.length;i++){

@@ -133,6 +133,16 @@ function recentCities(previous,used,hasCity,limit=8){
  const old=Array.isArray(previous)?previous:[],added=Array.isArray(used)?used:[];
  return [...new Set([...added,...old].filter(id=>typeof id==="string"&&hasCity(id)))].slice(0,limit);
 }
+// Compact local interval: repeat only calendar/offset information that changes.
+function compactMeetingRange(start,end,city,dst,format=24,zh=false){
+ const a=E.local(start,city,dst),b=E.local(end,city,dst),oa=E.effective(start,city,dst),ob=E.effective(end,city,dst);
+ const crossYear=a.year!==b.year,crossDay=G.dateKey(a)!==G.dateKey(b);
+ const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],pad=n=>String(n).padStart(2,"0");
+ const date=p=>zh?(crossYear?p.year+"年":"")+p.month+"月"+p.day+"日":p.day+" "+months[p.month-1]+(crossYear?" "+p.year:"");
+ const time=p=>pad(format===12?(p.hour%12||12):p.hour)+":"+pad(p.minute)+(format===12?(p.hour<12?(zh?" 上午":" AM"):(zh?" 下午":" PM")):"");
+ const zone=o=>" (UTC"+E.offsetLabel(o)+")";
+ return date(a)+" "+time(a)+(oa!==ob?zone(oa):"")+" – "+(crossDay?date(b)+" ":"")+time(b)+zone(ob);
+}
 function meetingSummary(slot){
  const counts={work:0,contact:0,rest:0};
  for(const item of slot.per)counts[item.hard>0?"rest":item.outside>0?"contact":"work"]++;
@@ -226,5 +236,5 @@ function calendar({start,end,title,description,uid,now}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
 }
-root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,meetingMetadata,singleLine,alignedStart,alignStart,normalizeStart,quickStart,scheduleRuns,elapsedOffset,recentCities,meetingSummary,availabilityRuns,graphicBounds,centeredBounds,centeredGraphicBounds,shareOptions,sharePayload,validateShare,calendar};
+root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,meetingMetadata,singleLine,alignedStart,alignStart,normalizeStart,quickStart,scheduleRuns,elapsedOffset,recentCities,compactMeetingRange,meetingSummary,availabilityRuns,graphicBounds,centeredBounds,centeredGraphicBounds,shareOptions,sharePayload,validateShare,calendar};
 })(globalThis);
