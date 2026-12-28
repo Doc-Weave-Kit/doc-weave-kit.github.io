@@ -414,7 +414,6 @@ body{-webkit-user-select:none;user-select:none}
 
 /* One common axis, local row labels, legend beneath. */
 .atlas-meeting-graphic{margin:7px 0;display:grid;gap:5px;min-width:0}
-.atlas-meeting-axis-caption{font-size:11px;color:var(--muted);line-height:1.4;padding-inline:3.5%;overflow-wrap:anywhere}
 .atlas-meeting-axis{display:block;width:100%;height:auto;overflow:visible}
 .atlas-meeting-graph-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:12px;padding-inline:3.5%;overflow-wrap:anywhere}
 .atlas-meeting-graph-head strong,.atlas-meeting-graph-head span{min-width:0}
@@ -474,8 +473,8 @@ body{-webkit-user-select:none;user-select:none}
 .atlas-char-count{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .atlas-meeting-meta input{min-width:0}
 .atlas-meeting-align{margin:0 0 12px}
-.atlas-meeting-quick{display:grid;grid-template-columns:repeat(8,minmax(32px,1fr));gap:3px;margin-top:8px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
-.atlas-meeting-quick .atlas-btn{padding:0 1px;min-width:0;height:34px;font-size:10px;letter-spacing:-.025em;white-space:nowrap;font-variant-numeric:tabular-nums;border-radius:7px}
+.atlas-meeting-quick{display:grid;grid-template-columns:repeat(8,minmax(32px,1fr));gap:3px;margin:6px 0 2px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.atlas-meeting-quick .atlas-btn{padding:0 1px;min-width:0;height:28px;font-size:10px;letter-spacing:-.025em;white-space:nowrap;font-variant-numeric:tabular-nums;border-radius:7px}
 #shared-meeting-title,#shared-meeting-description{overflow-wrap:anywhere;word-break:break-word}
 #shared-meeting-description[hidden]{display:none!important}
 

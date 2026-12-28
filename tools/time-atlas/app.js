@@ -881,9 +881,8 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  const localRange=(a,b)=>clockText(a)+(state.format===12?" "+meridiem(a):"")+" – "+clockText(b)+(state.format===12?" "+meridiem(b):"");
  const shortDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",month:"short",day:"numeric"}),fullDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",year:"numeric",month:"short",day:"numeric"});
  const dateTag=p=>(p.year===homeMeeting.year?shortDate:fullDate).format(E.utc(p));
- const caption=document.createElement("div");caption.className="atlas-meeting-axis-caption";
- caption.textContent=name(home())+" · "+dateText(homeStart,true)+(G.dateKey(homeStart)!==G.dateKey(homeEnd)?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
- figure.append(caption);
+ // Retain the complete axis date range as a tooltip, not an extra visible row.
+ figure.title=name(home())+" · "+dateText(homeStart,true)+(G.dateKey(homeStart)!==G.dateKey(homeEnd)?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
  const axis=svg("svg",{viewBox:"0 0 340 18",class:"atlas-meeting-axis","aria-hidden":"true"});
  for(const [i,at] of basis.ticks.entries()){
   const part=E.local(at,home(),state.dst),last=i===basis.ticks.length-1;
