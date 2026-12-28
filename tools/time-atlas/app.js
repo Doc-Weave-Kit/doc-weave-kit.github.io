@@ -65,16 +65,16 @@ function citySeed(id){let h=2166136261;for(const ch of id){h=Math.imul(h^ch.char
 let skySequence=0;
 function outlineSky(c){
  const s=svg("svg",{class:"atlas-sky atlas-outline",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});
- const [x,y]=c.sky;
+ const {sun:[sx,sy],dusk:[dx,dy],moon:[mx,my],stars}=c.sky;
  const group=(cls,attrs={})=>svg("g",{class:cls,fill:"none",stroke:"currentColor","stroke-width":1.4,"stroke-linecap":"round","stroke-linejoin":"round",...attrs});
- const day=group("atlas-day-art",{transform:"translate("+x+" "+y+")"});
+ const day=group("atlas-day-art",{transform:"translate("+sx+" "+sy+")"});
  day.append(svg("circle",{r:7}));
  for(let i=0;i<8;i++){const a=i*Math.PI/4;day.append(svg("line",{x1:Math.cos(a)*10,y1:Math.sin(a)*10,x2:Math.cos(a)*12,y2:Math.sin(a)*12}));}
- const dusk=group("atlas-dusk-art",{transform:"translate("+x+" "+(y+7)+")"});
+ const dusk=group("atlas-dusk-art",{transform:"translate("+dx+" "+dy+")"});
  dusk.append(svg("path",{d:"M-9 0A9 9 0 0 1 9 0M-13 0H13M-10 4H10M-6 8H6"}));
- const night=group("atlas-night-art",{transform:"translate("+x+" "+y+")"});
- night.append(svg("path",{d:"M3 -9A9 9 0 1 0 9 5A8 8 0 0 1 3 -9Z"}));
- for(const [sx,sy] of [[-19,-3],[18,3],[29,-6]])night.append(svg("path",{d:"M0 -3L1 0 0 3 -1 0Z",transform:"translate("+sx+" "+sy+")"}));
+ const night=group("atlas-night-art");
+ night.append(svg("path",{d:"M3 -9A9 9 0 1 0 9 5A8 8 0 0 1 3 -9Z",transform:"translate("+mx+" "+my+")"}));
+ for(const [x,y] of stars)night.append(svg("path",{d:"M0 -3L1 0 0 3 -1 0Z",transform:"translate("+x+" "+y+")"}));
  const buildings=group("atlas-outline-buildings",{"stroke-width":1.65});
  buildings.append(svg("path",{d:c.path}),svg("path",{d:c.detailPath,"stroke-width":1.1}));
  s.append(day,dusk,night,buildings);return s;
