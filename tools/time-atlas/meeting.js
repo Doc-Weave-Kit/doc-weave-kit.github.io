@@ -125,6 +125,39 @@ function recommend(bounds,tracks,target,duration,now,accept=null){
  }
  return {preferred,earlier:picks(before),later:picks(after)};
 }
+function elapsedOffset(selected,now){
+ const minutes=Math.floor(selected/M)-Math.floor(now/M),n=Math.abs(minutes);
+ return {minutes,days:Math.floor(n/1440),hours:Math.floor(n%1440/60),remainder:n%60};
+}
+function recentCities(previous,used,hasCity,limit=8){
+ const old=Array.isArray(previous)?previous:[],added=Array.isArray(used)?used:[];
+ return [...new Set([...added,...old].filter(id=>typeof id==="string"&&hasCity(id)))].slice(0,limit);
+}
+function meetingSummary(slot){
+ const counts={work:0,contact:0,rest:0};
+ for(const item of slot.per)counts[item.hard>0?"rest":item.outside>0?"contact":"work"]++;
+ return counts;
+}
+function availabilityRuns(start,end,rows){
+ const events=new Map(),add=(at,work,contact)=>{const a=events.get(at)||[0,0];a[0]+=work;a[1]+=contact;events.set(at,a);};
+ add(start,0,0);add(end,0,0);
+ for(const runs of rows)for(const run of runs){
+  const a=Math.max(start,run.start),b=Math.min(end,run.end);
+  if(a>=b)continue;
+  const work=run.code==="work"?1:0,contact=run.code==="contact"?1:0;
+  if(work||contact){add(a,work,contact);add(b,-work,-contact);}
+ }
+ let work=0,contact=0,prior=start;const result=[];
+ for(const at of [...events.keys()].sort((a,b)=>a-b)){
+  if(at>prior){
+   const rest=rows.length-work-contact,last=result[result.length-1];
+   if(last&&last.work===work&&last.contact===contact&&last.rest===rest)last.end=at;
+   else result.push({start:prior,end:at,work,contact,rest});
+  }
+  const delta=events.get(at);work+=delta[0];contact+=delta[1];prior=at;
+ }
+ return result;
+}
 function scheduleRuns(start,end,city,profile,dst){
  const runs=[];let last=null;
  for(let at=start;at<end;at+=M){
@@ -193,5 +226,5 @@ function calendar({start,end,title,description,uid,now}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
 }
-root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,meetingMetadata,singleLine,alignedStart,alignStart,normalizeStart,quickStart,scheduleRuns,graphicBounds,centeredBounds,centeredGraphicBounds,shareOptions,sharePayload,validateShare,calendar};
+root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,meetingMetadata,singleLine,alignedStart,alignStart,normalizeStart,quickStart,scheduleRuns,elapsedOffset,recentCities,meetingSummary,availabilityRuns,graphicBounds,centeredBounds,centeredGraphicBounds,shareOptions,sharePayload,validateShare,calendar};
 })(globalThis);

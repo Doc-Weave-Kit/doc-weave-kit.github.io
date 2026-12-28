@@ -364,6 +364,7 @@ function setSortMode(on){
  $("sort-label").textContent=on?t("Done","完成"):t("Sort","排序");
  $("sort").classList.toggle("primary",on);$("sort").setAttribute("aria-pressed",String(on));
  for(const id of ["settings","compact","share","add","groups-toggle","group-select","group-manage","profiles-open","meeting-open"])$(id).disabled=on;
+ for(const b of $("group-tabs").querySelectorAll("button"))b.disabled=on;
  for(const card of cardGrid.children){
   const movable=card.dataset.cityId!==state.home;
   card.classList.toggle("atlas-movable",on&&movable);
@@ -470,6 +471,16 @@ function renderCards(){
  $("cards").replaceChildren(frag);syncSky();setSortMode(sortMode);
 }
 let lastDisplayMinute=null;
+function syncTimeOffset(ms=instant()){
+ const el=$("atlas-time-offset");el.hidden=state.live||!!lockedShare;
+ if(el.hidden)return;
+ const delta=Q.elapsedOffset(ms,Date.now()),parts=[];
+ if(delta.days)parts.push(delta.days+t("d","天"));
+ if(delta.hours)parts.push(delta.hours+t("h","小时"));
+ if(delta.remainder||!parts.length)parts.push(delta.remainder+t("m","分钟"));
+ el.textContent=delta.minutes===0?t("Selected time · Within the current minute","选定时间 · 当前分钟"):t("Selected time · ","选定时间 · ")+(delta.minutes<0?"−":"+")+parts.join(" ")+t(" from now","（相对现在）");
+ el.dataset.direction=delta.minutes<0?"past":delta.minutes>0?"future":"same";
+}
 function update(force=true){
  const stepLabel=state.step+t(state.step===1?" Min":" Mins"," 分钟");
  $("prev-step").textContent="− "+stepLabel;$("next-step").textContent="+ "+stepLabel;
@@ -496,6 +507,7 @@ function update(force=true){
  const liveLabel=$("live-label");
  liveLabel.textContent=state.live?t("● Live","● 实时"):t("Fixed","固定");
  liveLabel.title=state.live?t("Live time follows the current clock","实时跟随当前时间"):t("Fixed at the selected time","固定在选定时间");
+ syncTimeOffset(ms);
  if(!lockedShare&&!state.dockCollapsed)drawRuler(ms);
  if(lockedShare)renderLockedShare();
 }
@@ -834,6 +846,23 @@ $("meeting-open").onclick=()=>{
 $("meeting-close").onclick=()=>$("meeting-dialog").close();
 $("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;cancelMeetingPreview();$("meeting-run").disabled=false;meetingPreviewCache.clear();meetingTrackCache.clear();});
 // One UTC coordinate system per chart; HTML headings avoid SVG text overflow.
+function renderMeetingSummary(card,s,ids){
+ const summary=Q.meetingSummary(s),total=ids.length,block=document.createElement("div");block.className="atlas-meeting-summary";
+ const head=document.createElement("div");head.className="atlas-meeting-summary-head";
+ addResultText(head,"strong",t("Meeting Summary","会议概况"));
+ const quality=addResultText(head,"span",summary.rest?t("Rest-time Conflict","休息时间冲突"):summary.contact?t("Partly Outside Work","部分非工作时间"):t("All Within Work","全部处于工作时间"));
+ quality.className="atlas-meeting-quality";quality.dataset.quality=summary.rest?"rest":summary.contact?"contact":"work";block.append(head);
+ const counts=document.createElement("div");counts.className="atlas-meeting-counts";
+ const bar=document.createElement("div");bar.className="atlas-meeting-summary-bar";bar.setAttribute("aria-hidden","true");
+ for(const [key,label] of [["work",t("Working","工作中")],["contact",t("Available","可联系")],["rest",t("Rest / Off","休息 / 休息日")]]){
+  const item=document.createElement("div");item.className="atlas-meeting-count";item.dataset.status=key;
+  addResultText(item,"strong",String(summary[key]));addResultText(item,"small",label);counts.append(item);
+  if(summary[key]){const segment=document.createElement("span");segment.className="atlas-schedule-"+key;segment.style.flexGrow=String(summary[key]);bar.append(segment);}
+ }
+ block.append(counts,bar);
+ addResultText(block,"p",t(summary.work+" of "+total+" cities within work hours for the entire meeting.",total+" 个城市中，"+summary.work+" 个全程处于工作时间。"));
+ card.append(block);
+}
 function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  const figure=document.createElement("figure");figure.className="atlas-meeting-graphic";
  const labels={work:t("Work","工作"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日"),meeting:t("Meeting","会议")};
@@ -854,8 +883,33 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
   const label=svg("text",{x:x(at),y:12,"text-anchor":i===0?"start":last?"end":"middle",class:"atlas-schedule-label"});label.textContent=display;axis.append(label);
  }
  figure.append(axis);
- for(const id of ids){
-  const city=byId.get(id),profile=G.profile(state,id),row=document.createElement("div");row.className="atlas-meeting-graph-row";
+ const rowRuns=ids.map(id=>{
+  const k=id+"|"+start+"|"+end;let runs=cache.get(k);
+  if(!runs){runs=Q.scheduleRuns(start,end,byId.get(id),G.profile(state,id),state.dst);cache.set(k,runs);}
+  return runs;
+ });
+ const aggregate=document.createElement("div");aggregate.className="atlas-meeting-aggregate";
+ const aggregateHead=document.createElement("div");aggregateHead.className="atlas-meeting-graph-head";
+ addResultText(aggregateHead,"strong",t("Overall Availability","综合可用时间"));
+ addResultText(aggregateHead,"span",t("All "+ids.length+" Cities","全部 "+ids.length+" 个城市"));
+ aggregate.append(aggregateHead);
+ const aggregateGraph=svg("svg",{viewBox:"0 0 340 34",role:"img","aria-label":t("Proportion of cities working, available and resting over time","各时间段工作、可联系和休息城市比例")});
+ const aggregateKey="aggregate|"+start+"|"+end+"|"+ids.join(",");
+ let availability=cache.get(aggregateKey);
+ if(!availability){availability=Q.availabilityRuns(start,end,rowRuns);cache.set(aggregateKey,availability);}
+ for(const run of availability){
+  let y=5;
+  for(const code of ["work","contact","rest"]){
+   const height=24*run[code]/ids.length;if(!height)continue;
+   const rect=svg("rect",{x:x(run.start),y,width:x(run.end)-x(run.start),height,class:"atlas-schedule-"+code});
+   const tip=svg("title");tip.textContent=clock(E.local(run.start,home(),state.dst))+" – "+clock(E.local(run.end,home(),state.dst))+" · "+run[code]+"/"+ids.length+" "+labels[code];rect.append(tip);aggregateGraph.append(rect);y+=height;
+  }
+ }
+ for(const at of basis.ticks)aggregateGraph.append(svg("line",{x1:x(at),y1:1,x2:x(at),y2:33,class:"atlas-schedule-grid"}));
+ aggregateGraph.append(svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:30,rx:2,class:"atlas-schedule-meeting"}));
+ aggregate.append(aggregateGraph);figure.append(aggregate);
+ for(const [index,id] of ids.entries()){
+  const city=byId.get(id),row=document.createElement("div");row.className="atlas-meeting-graph-row";
   const head=document.createElement("div");head.className="atlas-meeting-graph-head";
   const local=at=>E.local(at,city,state.dst),from=local(s.start),to=local(s.end);
   const identity=document.createElement("div"),title=document.createElement("strong"),range=document.createElement("span");
@@ -869,10 +923,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
   range.title=localLabel(s.start,id)+" – "+localLabel(s.end,id);
   head.append(identity,range);row.append(head);
   const graph=svg("svg",{viewBox:"0 0 340 26",role:"img","aria-label":name(city)+": "+range.title});
-  const k=id+"|"+start+"|"+end;
-  let runs=cache.get(k);
-  if(!runs){runs=Q.scheduleRuns(start,end,city,profile,state.dst);cache.set(k,runs);}
-  for(const run of runs){
+  for(const run of rowRuns[index]){
    const rect=svg("rect",{x:x(run.start),y:5,width:x(run.end)-x(run.start),height:16,class:"atlas-schedule-"+run.code});
    const tip=svg("title");tip.textContent=labels[run.code]+": "+dateText(local(run.start),true)+" "+clock(local(run.start))+" – "+dateText(local(run.end),true)+" "+clock(local(run.end));
    rect.append(tip);graph.append(rect);
@@ -887,15 +938,15 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
   const item=document.createElement("span"),swatch=document.createElement("i");swatch.className="atlas-schedule-"+key;item.append(swatch,document.createTextNode(labels[key]));legend.append(item);
  }
  figure.append(legend);
- const note=document.createElement("figcaption");note.textContent=t("Time Axis: "+name(home())+" · Each row shows its local meeting time.","时间轴："+name(home())+" · 各行显示当地会议时间。");figure.append(note);parent.append(figure);
+ const note=document.createElement("figcaption");note.textContent=t("Time Axis: "+name(home())+" · Overall bar shows proportions of cities in each status. Each city row shows local meeting time.","时间轴："+name(home())+" · 综合条显示各状态的城市比例，各城市行显示当地会议时间。");figure.append(note);parent.append(figure);
 }
 function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCache=new Map()){
  const card=document.createElement("article");card.className="atlas-meeting-slot";if(preferred)card.classList.add("atlas-preferred-slot");
  card.dataset.meetingStart=String(s.start);
  addResultText(card,"h3",label);
  addResultText(card,"p",localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home));
+ renderMeetingSummary(card,s,ids);
  meetingGraphic(card,s,ids,graphicCache,preferred&&meetingSliderBounds?meetingSliderBounds.anchor:s.start);
- addResultText(card,"p",s.total===0?t("All Within Work Hours","所有城市均在工作时间内"):t("Some Participants Are Outside Work Hours","部分城市处于非工作时间"));
  for(let i=0;i<ids.length;i++){
   const p=s.per[i],id=ids[i];
   let detail=p.outside?t(" · outside work: "," · 非工作时间：")+p.outside+t(" min"," 分钟"):t(" · working"," · 工作中");
@@ -969,8 +1020,17 @@ function syncGroupBar(){
 }
 $("groups-toggle").onclick=()=>{if(lockedShare)return;groupBarOpen=!groupBarOpen;syncGroupBar();};
 function syncGroups(){
- const select=$("group-select");select.replaceChildren();
- for(const g of state.groups){const o=document.createElement("option");o.value=g.id;o.textContent=g.name;select.append(o);}
+ const select=$("group-select"),tabs=$("group-tabs");select.replaceChildren();tabs.replaceChildren();
+ const quick=state.groups.length<=5;
+ select.hidden=quick;tabs.hidden=!quick;tabs.setAttribute("aria-label",t("City Group","城市分组"));
+ for(const g of state.groups){
+  const o=document.createElement("option");o.value=g.id;o.textContent=g.name;select.append(o);
+  if(quick){
+   const b=document.createElement("button");b.type="button";b.className="atlas-btn atlas-group-tab";
+   b.textContent=g.name;b.title=g.name;b.setAttribute("aria-pressed",String(g.id===state.activeGroup));b.disabled=select.disabled;
+   b.onclick=()=>{if(!select.disabled&&!lockedShare)switchGroup(g.id);};tabs.append(b);
+  }
+ }
  select.value=state.activeGroup;select.setAttribute("aria-label",t("City Group","城市分组"));syncGroupBar();
 }
 function switchGroup(id){
@@ -1076,18 +1136,40 @@ $("reset-confirm").onclick=()=>{
  if(selected.has("time")){receivedDuration=null;selectedMeeting=null;lastTap=null;}
  persist();syncSettings();renderCards();update();$("reset-dialog").close();
 };
+const recentCityKey=key+"-recent-cities";
+let recentCityIds=[];
+try{recentCityIds=Q.recentCities(JSON.parse(localStorage.getItem(recentCityKey)||"[]"),[],id=>byId.has(id));}catch{}
+const popularCityIds=["new-york","london","tokyo","shanghai","hong-kong","singapore","paris","dubai","los-angeles","sydney"];
+function rememberCities(ids){
+ if(sharedView||!ids.length)return;
+ recentCityIds=Q.recentCities(recentCityIds,[...ids].reverse(),id=>byId.has(id));
+ try{localStorage.setItem(recentCityKey,JSON.stringify(recentCityIds));}catch{}
+}
 let cityMode="add",draftCities=[];
 function openCity(mode){
  if(lockedShare)return;
  finishMotion();cityMode=mode;draftCities=[...state.others];
  $("city-title").textContent=mode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");
- $("city-save").hidden=mode==="home";$("city-search").value="";renderCities();openDialog("city-dialog");
+ $("city-save").hidden=mode==="home";$("city-search").value="";$("city-results").scrollTop=0;renderCities();openDialog("city-dialog");
 }
 function renderCities(){
  const query=$("city-search").value.trim().toLowerCase(),list=$("city-results"),ms=instant(),scroll=list.scrollTop;list.replaceChildren();
- const available=cityMode==="home"&&!detected?[fallback,...cities]:cities;
- for(const c of available){
-  if(query&&![c.en,c.zh,c.zone,c.landmark,c.landmarkZh||""].some(v=>v.toLowerCase().includes(query)))continue;
+ const available=cityMode==="home"&&!detected?[fallback,...cities]:cities,byAvailable=new Map(available.map(c=>[c.id,c]));
+ const sections=[],used=new Set();
+ function section(label,items){
+  const unique=items.filter(c=>c&&!used.has(c.id));
+  for(const c of unique)used.add(c.id);
+  if(unique.length)sections.push({label,items:unique});
+ }
+ if(query)section(t("Search Results","搜索结果"),available.filter(c=>[c.en,c.zh,c.zone,c.landmark,c.landmarkZh||""].some(v=>v.toLowerCase().includes(query))));
+ else{
+  section(t("Recently Used","最近使用"),recentCityIds.map(id=>byAvailable.get(id)));
+  section(t("Popular Cities","常用城市"),popularCityIds.map(id=>byAvailable.get(id)));
+  section(t("All Cities","全部城市"),available);
+ }
+ for(const {label:heading,items} of sections){
+  const h=document.createElement("h3");h.className="atlas-city-section-title";h.textContent=heading;list.append(h);
+  for(const c of items){
   const b=document.createElement("button");b.type="button";b.className="atlas-btn city-option";
   const label=document.createElement("span"),info=document.createElement("small"),check=document.createElement("span");
   label.textContent=name(c);info.textContent="UTC"+E.offsetLabel(E.effective(ms,c,state.dst));check.className="atlas-city-check";check.textContent="✓";check.setAttribute("aria-hidden","true");
@@ -1095,19 +1177,20 @@ function renderCities(){
   b.classList.toggle("city-selected",selected);b.disabled=fixed;
   if(cityMode==="add"){b.setAttribute("aria-pressed",String(selected));check.hidden=!selected;b.append(label,info,check);if(fixed)info.textContent+=t(" · Home"," · 当前城市");}else b.append(label,info);
   b.onclick=()=>{
-   if(cityMode==="home"){state.home=c.id;clean();persist();$("city-dialog").close();renderCards();update();return;}
+   if(cityMode==="home"){if(state.home!==c.id)rememberCities([c.id]);state.home=c.id;clean();persist();$("city-dialog").close();renderCards();update();return;}
    if(c.id===state.home)return;
    const i=draftCities.indexOf(c.id);if(i>=0)draftCities.splice(i,1);else draftCities.push(c.id);
    const checked=draftCities.includes(c.id);b.classList.toggle("city-selected",checked);b.setAttribute("aria-pressed",String(checked));check.hidden=!checked;
   };
   list.append(b);
+  }
  }
  if(!list.children.length){const p=document.createElement("p");p.className="hint";p.textContent=t("No matching city.","没有匹配的城市。");list.append(p);}
  list.scrollTop=scroll;
 }
-$("city-save").onclick=()=>{if(cityMode!=="add")return;state.others=[...draftCities];clean();persist();$("city-dialog").close();renderCards();update();};
+$("city-save").onclick=()=>{if(cityMode!=="add")return;rememberCities(draftCities.filter(id=>!state.others.includes(id)));state.others=[...draftCities];clean();persist();$("city-dialog").close();renderCards();update();};
 $("city-dialog").addEventListener("close",()=>{draftCities=[];});
-$("add").onclick=()=>openCity("add");$("city-close").onclick=()=>$("city-dialog").close();$("city-search").oninput=renderCities;
+$("add").onclick=()=>openCity("add");$("city-close").onclick=()=>$("city-dialog").close();$("city-search").oninput=()=>{$("city-results").scrollTop=0;renderCities();};
 let dateCity=null,dateChoices=[];
 function openDate(c){if(lockedShare)return;finishMotion();dateCity=c;$("date-title").textContent=name(c);$("date-value").value=E.inputValue(E.local(instant(),c,state.dst));refreshDate();openDialog("date-dialog");}
 function refreshDate(){
@@ -1120,5 +1203,5 @@ function refreshDate(){
 $("date-value").oninput=refreshDate;$("date-close").onclick=()=>$("date-dialog").close();$("date-apply").onclick=()=>{if(!dateChoices.length)return;const ms=dateChoices.length===1?dateChoices[0]:Number($("overlap-choice").value);if(!dateChoices.includes(ms))return;selectTime(ms);$("date-dialog").close();};
 window.addEventListener("dwk-language",()=>{syncCompactView();syncDock();localizeOptions();syncGroups();renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
 window.addEventListener("pageshow",()=>{syncWindowLayout();measureDock();update();});window.addEventListener("resize",()=>update());document.addEventListener("visibilitychange",()=>{syncSky();if(document.hidden){finishCardRemovals();stopCardDrag();finishMotion();}else update();});window.addEventListener("pagehide",finishMotion);
-syncSettings();renderCards();persist();update();let lastMinute=Math.floor(Date.now()/M);setInterval(()=>{const minute=Math.floor(Date.now()/M);if(!document.hidden&&minute!==lastMinute){lastMinute=minute;if(state.live&&!drag)update();else if(state.showDst&&state.dst)updateClockChanges();}},1000);
+syncSettings();renderCards();persist();update();let lastMinute=Math.floor(Date.now()/M);setInterval(()=>{const minute=Math.floor(Date.now()/M);if(!document.hidden&&minute!==lastMinute){lastMinute=minute;if(state.live&&!drag)update();else{syncTimeOffset();if(state.showDst&&state.dst)updateClockChanges();}}},1000);
 })();
