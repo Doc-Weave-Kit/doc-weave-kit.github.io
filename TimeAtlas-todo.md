@@ -10,12 +10,12 @@ The classification reflects the current renderer and artwork generation, not a s
 
 | Illustration version | Count |
 | --- | ---: |
-| Detailed | 75 |
+| Detailed | 85 |
 | Simple | 0 |
-| Generic | 37 |
+| Generic | 27 |
 | **Total** | **112** |
 
-## Detailed (75)
+## Detailed (85)
 
 - [x] Accra — Detailed
 - [x] Adelaide — Detailed
@@ -61,14 +61,24 @@ The classification reflects the current renderer and artwork generation, not a s
 - [x] Honolulu — Detailed
 - [x] Houston — Detailed
 - [x] Istanbul — Detailed
+- [x] Jakarta — Detailed
+- [x] Jerusalem — Detailed
 - [x] Johannesburg — Detailed
 - [x] Kabul — Detailed
 - [x] Karachi — Detailed
 - [x] Kathmandu — Detailed
 - [x] Kiritimati — Detailed
 - [x] Kraków — Detailed
+- [x] Kuala Lumpur — Detailed
+- [x] Kyiv — Detailed
+- [x] Lagos — Detailed
+- [x] Las Vegas — Detailed
+- [x] Lima — Detailed
+- [x] Lisbon — Detailed
 - [x] London — Detailed
+- [x] Lord Howe Island — Detailed
 - [x] Los Angeles — Detailed
+- [x] Macau — Detailed
 - [x] Mexico City — Detailed
 - [x] Milan — Detailed
 - [x] Moscow — Detailed
@@ -96,18 +106,8 @@ The classification reflects the current renderer and artwork generation, not a s
 ## Simple (0)
 
 
-## Generic (37)
+## Generic (27)
 
-- [ ] Jakarta — Generic
-- [ ] Jerusalem — Generic
-- [ ] Kuala Lumpur — Generic
-- [ ] Kyiv — Generic
-- [ ] Lagos — Generic
-- [ ] Las Vegas — Generic
-- [ ] Lima — Generic
-- [ ] Lisbon — Generic
-- [ ] Lord Howe Island — Generic
-- [ ] Macau — Generic
 - [ ] Madrid — Generic
 - [ ] Manila — Generic
 - [ ] Marquesas Islands — Generic

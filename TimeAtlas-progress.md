@@ -1,6 +1,6 @@
 # TimeAtlas illustration progress
 
-70 of 107 upgrades committed. 75 of 112 detailed.
+80 of 107 upgrades committed. 85 of 112 detailed.
 
 - Batch 1 — Adelaide, Anchorage, Apia, Auckland, Bangkok, Beijing, Berlin, Bogotá, Brisbane, Buenos Aires
 - Batch 2 — Cairo, Chatham Islands, Chicago, Darwin, Denver, Dhaka, Dubai, Fernando de Noronha, Halifax, Honolulu
@@ -9,7 +9,8 @@
 - Batch 5 — Singapore, St. John's, Sydney, Taipei, Tehran, Tokyo, Toronto, Vancouver, Yangon, Accra
 - Batch 6 — Almaty, Amsterdam, Athens, Boston, Brussels, Budapest, Calgary, Cape Town, Caracas, Casablanca
 - Batch 7 — Chengdu, Chongqing, Colombo, Copenhagen, Doha, Dublin, Eucla, Helsinki, Ho Chi Minh City, Houston
+- Batch 8 — Jakarta, Jerusalem, Kuala Lumpur, Kyiv, Lagos, Las Vegas, Lima, Lisbon, Lord Howe Island, Macau
 
-Next batch — Jakarta, Jerusalem, Kuala Lumpur, Kyiv, Lagos, Las Vegas, Lima, Lisbon, Lord Howe Island, Macau
+Next batch — Madrid, Manila, Marquesas Islands, Melbourne, Miami, Montréal, Mumbai, Nairobi, Osaka, Oslo
 
 Resume with the unchecked entries in TimeAtlas-todo.md, ten per commit. Update cities.js and the script version in index.html together. Each city needs its own outline, details, silhouette mask, sky coordinates and bilingual landmark names.
