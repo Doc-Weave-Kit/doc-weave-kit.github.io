@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang===
 // Keep the original controls and the language/theme listeners installed by site.js.
 const standaloneMode=window.matchMedia("(display-mode: standalone)");
 function syncWindowLayout(){
- const standalone=navigator.standalone===true||
+ const standalone=new URLSearchParams(location.search).get("share")==="1"||navigator.standalone===true||
   (standaloneMode.matches&&navigator.vendor==="Apple Computer, Inc.");
  document.body.classList.toggle("atlas-standalone",standalone);
  const target=standalone?$("atlas-preferences"):document.querySelector("header .navlinks");
@@ -12,6 +12,37 @@ function syncWindowLayout(){
 }
 syncWindowLayout();
 standaloneMode.addEventListener("change",syncWindowLayout);
+window.addEventListener("popstate",syncWindowLayout);
+
+// Share only the public tool URL, without forwarding the current query or hash.
+let shareTimer;
+$("share").onclick=async()=>{
+ const url=new URL("?share=1",location.href).href;
+ const status=$("share-status");
+ clearTimeout(shareTimer);
+ status.textContent="";
+ if(navigator.share){
+  try{
+   await navigator.share({title:"TimeAtlas",url});
+   return;
+  }catch(error){
+   if(error.name==="AbortError")return;
+  }
+ }
+ try{
+  await navigator.clipboard.writeText(url);
+  status.textContent=t("Link copied","链接已复制");
+  shareTimer=setTimeout(()=>{status.textContent="";},2400);
+ }catch{
+  const field=$("share-url");
+  field.value=url;
+  $("share-dialog").showModal();
+  field.focus();
+  field.select();
+ }
+};
+$("share-close").onclick=()=>$("share-dialog").close();
+
 const browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC", canon=E.canonical(browserZone)||"UTC";
 const zoneTail=browserZone.split("/").pop().replace(/_/g," ");
 const detected=cities.find(c=>E.canonical(c.zone)===canon&&c.en.toLowerCase()===zoneTail.toLowerCase())||cities.find(c=>E.canonical(c.zone)===canon);
@@ -144,6 +175,7 @@ const cardGrid=$("cards");
 function syncCompactView(){
  cardGrid.classList.toggle("atlas-compact",state.compact);
  $("compact").setAttribute("aria-pressed",String(state.compact));
+ $("compact").title=state.compact?t("Expand cards","展开卡片"):t("Compress cards","压缩卡片");
 }
 $("compact").onclick=()=>{
  finishMotion();
@@ -156,7 +188,7 @@ function setSortMode(on){
  cardGrid.classList.toggle("atlas-sort-mode",on);
  $("sort-label").textContent=on?t("Done","完成"):t("Sort","排序");
  $("sort").classList.toggle("primary",on);$("sort").setAttribute("aria-pressed",String(on));
- $("settings").disabled=on;$("compact").disabled=on;$("add").disabled=on;
+ for(const id of ["settings","compact","share","add"])$(id).disabled=on;
  for(const card of cardGrid.children){
   const movable=card.dataset.cityId!==state.home;
   card.classList.toggle("atlas-movable",on&&movable);
@@ -448,7 +480,7 @@ function refreshDate(){
  if(dateChoices.includes(+prior))select.value=prior;else if(dateChoices.includes(Math.floor(instant()/M)*M))select.value=String(Math.floor(instant()/M)*M);
 }
 $("date-value").oninput=refreshDate;$("date-close").onclick=()=>$("date-dialog").close();$("date-apply").onclick=()=>{if(!dateChoices.length)return;const ms=dateChoices.length===1?dateChoices[0]:Number($("overlap-choice").value);if(!dateChoices.includes(ms))return;selectTime(ms);$("date-dialog").close();};
-window.addEventListener("dwk-language",()=>{localizeOptions();renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
+window.addEventListener("dwk-language",()=>{syncCompactView();localizeOptions();renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
 window.addEventListener("pageshow",()=>{syncWindowLayout();update();});window.addEventListener("resize",()=>update());document.addEventListener("visibilitychange",()=>{if(document.hidden){stopCardDrag();finishMotion();}else update();});window.addEventListener("pagehide",finishMotion);
 syncSettings();renderCards();persist();update();let lastMinute=Math.floor(Date.now()/M);setInterval(()=>{const minute=Math.floor(Date.now()/M);if(state.live&&!drag&&!document.hidden&&minute!==lastMinute){lastMinute=minute;update()}},1000);
 })();
