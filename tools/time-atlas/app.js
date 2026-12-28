@@ -218,6 +218,8 @@ function renderCards(){
 }
 let lastDisplayMinute=null;
 function update(force=true){
+ const stepLabel=state.step+t(state.step===1?" Min":" Mins"," 分钟");
+ $("prev-step").textContent="− "+stepLabel;$("next-step").textContent="+ "+stepLabel;
  const ms=instant(), minute=Math.floor(ms/M);
  if(force||minute!==lastDisplayMinute){
   lastDisplayMinute=minute;
