@@ -219,6 +219,19 @@ cardGrid.addEventListener("keydown",e=>{
  [state.others[i],state.others[next]]=[state.others[next],state.others[i]];persist();card.focus({preventScroll:true});
 });
 $("sort").onclick=()=>setSortMode(!sortMode);
+const cardIcons={
+ calendar:"M8 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v3M7 2v4m9-4v4M3 9h12M22 16.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0M16.5 14v2.8l1.9 1.1",
+ pencil:"M4 15.5 16 3.5a2.1 2.1 0 0 1 3 0L20.5 5a2.1 2.1 0 0 1 0 3l-12 12L3 21zM14 5.5l4.5 4.5",
+ remove:"M6 6l12 12M18 6 6 18"
+};
+function setCardIcon(button,icon,label){
+ const graphic=svg("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":1.8,
+  "stroke-linejoin":"round","stroke-linecap":"round","aria-hidden":"true"});
+ graphic.append(svg("path",{d:cardIcons[icon]}));
+ button.append(graphic);
+ button.title=label;
+ button.setAttribute("aria-label",label);
+}
 function renderCards(){
  stopCardDrag();
  const frag=document.createDocumentFragment();cardRefs=[];
@@ -231,8 +244,11 @@ function renderCards(){
   landmark.title=landmarkText;
   if(parts.length>1){landmark.classList.add("has-parts");for(const part of parts.slice(0,2)){const line=document.createElement("span");line.className="atlas-landmark-part";line.textContent=part;landmark.append(line);}}
   else landmark.textContent=landmarkText;
-  q(".edit").textContent=t("Date & Time","日期时间");q(".edit").onclick=()=>openDate(c);
-  q(".modify").textContent=isHome?t("Change","修改"):t("Remove","移除");q(".modify").onclick=()=>{if(isHome)openCity("home");else{state.others=state.others.filter(v=>v!==id);persist();renderCards();update();}};
+  const edit=q(".edit"),modify=q(".modify"),city=name(c);
+  setCardIcon(edit,"calendar",t("Set date and time for "+city,"设置"+city+"的日期时间"));
+  setCardIcon(modify,isHome?"pencil":"remove",isHome?t("Change home city","修改当前城市"):t("Remove "+city,"移除"+city));
+  edit.onclick=()=>openDate(c);
+  modify.onclick=()=>{if(isHome)openCity("home");else{state.others=state.others.filter(v=>v!==id);persist();renderCards();update();}};
   cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date"),offset:q(".atlas-offset")});frag.append(a);
  }
  $("cards").replaceChildren(frag);setSortMode(sortMode);
