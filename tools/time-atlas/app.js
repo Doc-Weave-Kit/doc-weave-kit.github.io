@@ -89,7 +89,9 @@ function outlineSky(c){
  skyLayer.append(dawn,day,dusk,night);
  s.append(defs,skyLayer,buildings);return s;
 }
+const genericCityArt={"outline":true,"path":"M8 85H352M15 85V65H34V49H51V85M51 85V62H65V35H89V85M89 85V70H105V52H120V85M120 85V32H137V21H153V32H170V85M170 85V61H186V44H202V85M202 85V57H218V85M218 85V38H232V25H250V38H264V85M264 85V63H280V48H298V85M298 85V66H314V55H332V85M137 21V13H153V21M145 13V5","detailPath":"M70 48H84M70 61H84M126 43H164M126 58H164M126 73H164M145 33V85M225 50H257M225 65H257M240 39V85M10 96Q90 91 170 96T350 96","maskPath":"M15 85V65H34V49H51V62H65V35H89V70H105V52H120V32H137V21H153V32H170V61H186V44H202V57H218V38H232V25H250V38H264V63H280V48H298V66H314V55H332V85Z M137 21V13H153V21Z","sky":{"sun":[190,16],"dawn":[25,31],"dusk":[322,34],"moon":[190,16],"stars":[[18,11],[57,13],[108,10],[275,12],[338,10]]}};
 function sky(c){
+ if(c.generic)return outlineSky(genericCityArt);
  if(c.outline)return outlineSky(c);
  const s=svg("svg",{class:"atlas-sky",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});
  const seed=citySeed(c.id), layout=atlasSkies[seed%atlasSkies.length];
@@ -126,53 +128,76 @@ function sky(c){
  if(c.detailPath)g.append(svg("path",{d:c.detailPath,opacity:.82,"stroke-width":.92}));
  s.append(g);return s;
 }
-let cardRefs=[],cardDrag=null;
+let cardRefs=[],cardDrag=null,sortMode=false;
 const cardGrid=$("cards");
+function setSortMode(on){
+ stopCardDrag(true);sortMode=on;
+ cardGrid.classList.toggle("atlas-sort-mode",on);
+ $("sort").textContent=on?t("Done","完成"):t("Sort","排序");
+ $("sort").classList.toggle("primary",on);$("sort").setAttribute("aria-pressed",String(on));
+ $("settings").disabled=on;$("add").disabled=on;
+ for(const card of cardGrid.children){
+  const movable=card.dataset.cityId!==state.home;
+  card.classList.toggle("atlas-movable",on&&movable);
+  card.tabIndex=on&&movable?0:-1;
+  for(const b of card.querySelectorAll("button"))b.disabled=on;
+ }
+}
 function stopCardDrag(commit=false){
  if(!cardDrag)return;
  const d=cardDrag;cardDrag=null;
- d.card.classList.remove("atlas-dragging");cardGrid.classList.remove("atlas-sorting");
- if(d.handle.hasPointerCapture(d.pointer))d.handle.releasePointerCapture(d.pointer);
+ if(d.frame)cancelAnimationFrame(d.frame);
+ if(cardGrid.hasPointerCapture(d.pointer))cardGrid.releasePointerCapture(d.pointer);
+ d.card.classList.remove("atlas-dragging");
+ d.card.style.transform="";d.card.style.zIndex="";
  if(!commit){for(const card of d.originalNodes)cardGrid.append(card);return;}
  const order=Array.from(cardGrid.children).map(el=>el.dataset.cityId).filter(id=>id!==state.home);
  if(order.length===state.others.length&&order.every(id=>state.others.includes(id))){state.others=order;persist();}
 }
-function attachCardDrag(card,handle,id){
- handle.addEventListener("pointerdown",e=>{
-  if(e.button!==0||!e.isPrimary||cardDrag||id===state.home)return;
-  e.preventDefault();handle.focus({preventScroll:true});
-  cardDrag={card,handle,pointer:e.pointerId,x:e.clientX,y:e.clientY,originalNodes:Array.from(cardGrid.children),active:false};
-  handle.setPointerCapture(e.pointerId);
- });
- handle.addEventListener("pointermove",e=>{
-  const d=cardDrag;if(!d||d.handle!==handle||d.pointer!==e.pointerId)return;
-  if(!d.active&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
-  if(!d.active){d.active=true;card.classList.add("atlas-dragging");cardGrid.classList.add("atlas-sorting");}
-  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".atlas-card");
-  if(target&&target!==card&&target.parentElement===cardGrid&&target.dataset.cityId!==state.home){
-   const nodes=Array.from(cardGrid.children),from=nodes.indexOf(card),to=nodes.indexOf(target);
-   // Reordering can momentarily place the dragged card beneath the pointer.
-   if(from<to)target.after(card);else target.before(card);
-  }
-  const dockTop=$("ruler").closest(".atlas-dock").getBoundingClientRect().top;
-  if(e.clientY<65)window.scrollBy(0,-18);else if(e.clientY>dockTop-55&&e.clientY<dockTop)window.scrollBy(0,18);
- });
- handle.addEventListener("pointerup",e=>{if(cardDrag?.pointer===e.pointerId)stopCardDrag(true);});
- handle.addEventListener("pointercancel",e=>{if(cardDrag?.pointer===e.pointerId)stopCardDrag();});
- handle.addEventListener("lostpointercapture",e=>{if(cardDrag?.pointer===e.pointerId)stopCardDrag();});
- handle.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&cardDrag){stopCardDrag();return;}
-  if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))return;
-  e.preventDefault();
-  const i=state.others.indexOf(id),next=i+(e.key==="ArrowUp"||e.key==="ArrowLeft"?-1:1);
-  if(i<0||next<0||next>=state.others.length)return;
-  const target=Array.from(cardGrid.children).find(el=>el.dataset.cityId===state.others[next]);
-  if(!target)return;
-  if(next<i)target.before(card);else target.after(card);
-  [state.others[i],state.others[next]]=[state.others[next],state.others[i]];
-  persist();handle.focus({preventScroll:true});
- });
+function positionCard(d){
+ d.card.style.transform="";
+ const rect=d.card.getBoundingClientRect();
+ d.card.style.transform="translate3d("+(d.x-d.offsetX-rect.left)+"px,"+(d.y-d.offsetY-rect.top)+"px,0)";
 }
+function moveCardFrame(){
+ const d=cardDrag;if(!d||!d.active)return;
+ const dockTop=$("ruler").closest(".atlas-dock").getBoundingClientRect().top;
+ if(d.y<70)window.scrollBy(0,-Math.min(18,(70-d.y)/3));
+ else if(d.y>dockTop-60)window.scrollBy(0,Math.min(18,(d.y-dockTop+60)/3));
+ const target=document.elementFromPoint(d.x,d.y)?.closest(".atlas-card");
+ if(target&&target!==d.card&&target.parentElement===cardGrid&&target.dataset.cityId!==state.home&&target!==d.lastTarget){
+  const nodes=Array.from(cardGrid.children),from=nodes.indexOf(d.card),to=nodes.indexOf(target);
+  if(from<to)target.after(d.card);else target.before(d.card);
+  d.lastTarget=target;
+ }else if(!target||target===d.card)d.lastTarget=null;
+ positionCard(d);d.frame=requestAnimationFrame(moveCardFrame);
+}
+cardGrid.addEventListener("pointerdown",e=>{
+ const card=e.target.closest(".atlas-card");
+ if(!sortMode||!card||card.dataset.cityId===state.home||e.button!==0||e.isPrimary===false||cardDrag)return;
+ e.preventDefault();const rect=card.getBoundingClientRect();
+ cardDrag={card,pointer:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top,originalNodes:Array.from(cardGrid.children),active:false,frame:0,lastTarget:null};
+ cardGrid.setPointerCapture(e.pointerId);
+});
+cardGrid.addEventListener("pointermove",e=>{
+ const d=cardDrag;if(!d||d.pointer!==e.pointerId)return;
+ d.x=e.clientX;d.y=e.clientY;
+ if(!d.active&&Math.hypot(d.x-d.startX,d.y-d.startY)<5)return;
+ if(!d.active){d.active=true;d.card.classList.add("atlas-dragging");d.card.style.zIndex="5";positionCard(d);d.frame=requestAnimationFrame(moveCardFrame);}
+});
+cardGrid.addEventListener("pointerup",e=>{if(cardDrag?.pointer===e.pointerId)stopCardDrag(true);});
+for(const event of ["pointercancel","lostpointercapture"])cardGrid.addEventListener(event,e=>{if(cardDrag?.pointer===e.pointerId)stopCardDrag();});
+cardGrid.addEventListener("keydown",e=>{
+ if(!sortMode)return;
+ if(e.key==="Escape"){setSortMode(false);return;}
+ const card=e.target.closest(".atlas-movable");if(!card||!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))return;
+ e.preventDefault();const i=state.others.indexOf(card.dataset.cityId),next=i+(e.key==="ArrowUp"||e.key==="ArrowLeft"?-1:1);
+ if(i<0||next<0||next>=state.others.length)return;
+ const target=Array.from(cardGrid.children).find(el=>el.dataset.cityId===state.others[next]);
+ if(next<i)target.before(card);else target.after(card);
+ [state.others[i],state.others[next]]=[state.others[next],state.others[i]];persist();card.focus({preventScroll:true});
+});
+$("sort").onclick=()=>setSortMode(!sortMode);
 function renderCards(){
  stopCardDrag();
  const frag=document.createDocumentFragment();cardRefs=[];
@@ -180,7 +205,6 @@ function renderCards(){
   const c=byId.get(id), isHome=id===state.home, a=document.createElement("article");
   a.className="atlas-card";a.dataset.cityId=id;a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-time"><span></span><small></small></div><div class="atlas-home"></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"></div><div class="atlas-offset"></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
   a.append(sky(c));const q=s=>a.querySelector(s);
-  if(!isHome){const handle=document.createElement("button");handle.type="button";handle.className="atlas-drag-handle";handle.textContent="⠿";handle.title=t("Drag to Reorder","拖动排序");handle.setAttribute("aria-label",t("Reorder "+name(c)+" with arrow keys or drag","拖动或使用方向键排序"+name(c)));q(".atlas-home").append(handle);attachCardDrag(a,handle,id);}
   q("h2").textContent=name(c);if(isHome)q(".atlas-home").textContent=t("⌂ HOME CITY","⌂ 当前城市");const landmark=q(".atlas-landmark"),landmarkText=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
   const parts=landmarkText.split(/\s*[·•]\s*|\s+\.\s+/).map(v=>v.trim()).filter(Boolean);
   landmark.title=landmarkText;
@@ -190,7 +214,7 @@ function renderCards(){
   q(".modify").textContent=isHome?t("Change","修改"):t("Remove","移除");q(".modify").onclick=()=>{if(isHome)openCity("home");else{state.others=state.others.filter(v=>v!==id);persist();renderCards();update();}};
   cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date"),offset:q(".atlas-offset")});frag.append(a);
  }
- $("cards").replaceChildren(frag);
+ $("cards").replaceChildren(frag);setSortMode(sortMode);
 }
 let lastDisplayMinute=null;
 function update(force=true){
@@ -344,19 +368,36 @@ $("reset-confirm").onclick=()=>{
  if(cities){state.home=defaults.home;state.others=[...defaults.others];clean();}
  persist();syncSettings();if(cities)renderCards();update();$("reset-dialog").close();
 };
-let cityMode="add";
-function openCity(mode){finishMotion();cityMode=mode;$("city-title").textContent=mode==="home"?t("Choose home city","选择当前城市"):t("Add a city","添加城市");$("city-search").value="";renderCities();$("city-dialog").showModal();$("city-search").focus();}
+let cityMode="add",draftCities=[];
+function openCity(mode){
+ finishMotion();cityMode=mode;draftCities=[...state.others];
+ $("city-title").textContent=mode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");
+ $("city-save").hidden=mode==="home";$("city-search").value="";renderCities();$("city-dialog").showModal();$("city-search").focus();
+}
 function renderCities(){
- const query=$("city-search").value.trim().toLowerCase(), list=$("city-results"), ms=instant();list.replaceChildren();
+ const query=$("city-search").value.trim().toLowerCase(),list=$("city-results"),ms=instant(),scroll=list.scrollTop;list.replaceChildren();
  const available=cityMode==="home"&&!detected?[fallback,...cities]:cities;
- for(const c of available){if(query&&![c.en,c.zh,c.zone,c.landmark,c.landmarkZh||""].some(v=>v.toLowerCase().includes(query)))continue;
-  const b=document.createElement("button");b.type="button";b.className="atlas-btn city-option";const label=document.createElement("span"), info=document.createElement("small");
-  label.textContent=name(c);info.textContent="UTC"+E.offsetLabel(E.effective(ms,c,state.dst));b.append(label,info);
-  b.disabled=cityMode==="add"&&(c.id===state.home||state.others.includes(c.id));if(b.disabled)info.textContent+=t(" · Added"," · 已添加");
-  b.onclick=()=>{if(cityMode==="home"){state.home=c.id;clean();}else if(c.id!==state.home&&!state.others.includes(c.id))state.others.push(c.id);persist();$("city-dialog").close();renderCards();update();};list.append(b);
+ for(const c of available){
+  if(query&&![c.en,c.zh,c.zone,c.landmark,c.landmarkZh||""].some(v=>v.toLowerCase().includes(query)))continue;
+  const b=document.createElement("button");b.type="button";b.className="atlas-btn city-option";
+  const label=document.createElement("span"),info=document.createElement("small"),check=document.createElement("span");
+  label.textContent=name(c);info.textContent="UTC"+E.offsetLabel(E.effective(ms,c,state.dst));check.className="atlas-city-check";check.textContent="✓";check.setAttribute("aria-hidden","true");
+  const fixed=cityMode==="add"&&c.id===state.home,selected=cityMode==="add"&&(fixed||draftCities.includes(c.id));
+  b.classList.toggle("city-selected",selected);b.disabled=fixed;
+  if(cityMode==="add"){b.setAttribute("aria-pressed",String(selected));check.hidden=!selected;b.append(label,info,check);if(fixed)info.textContent+=t(" · Home"," · 当前城市");}else b.append(label,info);
+  b.onclick=()=>{
+   if(cityMode==="home"){state.home=c.id;clean();persist();$("city-dialog").close();renderCards();update();return;}
+   if(c.id===state.home)return;
+   const i=draftCities.indexOf(c.id);if(i>=0)draftCities.splice(i,1);else draftCities.push(c.id);
+   const checked=draftCities.includes(c.id);b.classList.toggle("city-selected",checked);b.setAttribute("aria-pressed",String(checked));check.hidden=!checked;
+  };
+  list.append(b);
  }
  if(!list.children.length){const p=document.createElement("p");p.className="hint";p.textContent=t("No matching city.","没有匹配的城市。");list.append(p);}
+ list.scrollTop=scroll;
 }
+$("city-save").onclick=()=>{if(cityMode!=="add")return;state.others=[...draftCities];clean();persist();$("city-dialog").close();renderCards();update();};
+$("city-dialog").addEventListener("close",()=>{draftCities=[];});
 $("add").onclick=()=>openCity("add");$("change-home").onclick=()=>{$("settings-dialog").close();openCity("home")};$("city-close").onclick=()=>$("city-dialog").close();$("city-search").oninput=renderCities;
 let dateCity=null,dateChoices=[];
 function openDate(c){finishMotion();dateCity=c;$("date-title").textContent=name(c);$("date-value").value=E.inputValue(E.local(instant(),c,state.dst));refreshDate();$("date-dialog").showModal();}
@@ -368,7 +409,7 @@ function refreshDate(){
  if(dateChoices.includes(+prior))select.value=prior;else if(dateChoices.includes(Math.floor(instant()/M)*M))select.value=String(Math.floor(instant()/M)*M);
 }
 $("date-value").oninput=refreshDate;$("date-close").onclick=()=>$("date-dialog").close();$("date-apply").onclick=()=>{if(!dateChoices.length)return;const ms=dateChoices.length===1?dateChoices[0]:Number($("overlap-choice").value);if(!dateChoices.includes(ms))return;selectTime(ms);$("date-dialog").close();};
-window.addEventListener("dwk-language",()=>{localizeOptions();renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose home city","选择当前城市"):t("Add a city","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
+window.addEventListener("dwk-language",()=>{localizeOptions();renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
 window.addEventListener("pageshow",()=>{update();});window.addEventListener("resize",()=>update());document.addEventListener("visibilitychange",()=>{if(document.hidden){stopCardDrag();finishMotion();}else update();});window.addEventListener("pagehide",finishMotion);
 localizeOptions();renderCards();persist();update();let lastMinute=Math.floor(Date.now()/M);setInterval(()=>{const minute=Math.floor(Date.now()/M);if(state.live&&!drag&&!document.hidden&&minute!==lastMinute){lastMinute=minute;update()}},1000);
 })();
