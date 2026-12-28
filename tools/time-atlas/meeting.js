@@ -44,6 +44,42 @@ function rank(bounds,tracks,duration,limit=5){
  const picks=[];for(const s of slots){if(picks.every(p=>s.j<=p.i||s.i>=p.j)){s.per=tracks.map(t=>({outside:t.outside[s.j]-t.outside[s.i],hard:t.hard[s.j]-t.hard[s.i],before:t.before[s.j]-t.before[s.i],after:t.after[s.j]-t.after[s.i]}));picks.push(s);if(picks.length>=limit)break;}}
  return {overlap,slots:picks,longest:overlap.reduce((a,b)=>!a||b.minutes>a.minutes?b:a,null)};
 }
+// Plan around the requested instant, rather than picking arbitrary times all day.
+const LEAD=30*M, WINDOW=360*M;
+function earliest(now){return Math.ceil((now+LEAD)/M)*M;}
+function isFuture(start,now){return start>=now+LEAD;}
+function nearbyBounds(target,duration,now){
+ const first=Math.max(target-WINDOW,earliest(now)),last=target+WINDOW;
+ return first>last?null:{start:first,end:last+duration*M};
+}
+function recommend(bounds,tracks,target,duration,now){
+ if(!Number.isInteger(duration)||duration<1||duration>720||!tracks.length)throw Error("duration");
+ if(!bounds)return {preferred:null,earlier:[],later:[]};
+ const n=Math.round((bounds.end-bounds.start)/M);
+ function slot(start){
+  const i=(start-bounds.start)/M,j=i+duration;
+  if(!Number.isInteger(i)||i<0||j>n||!isFuture(start,now))return null;
+  let total=0,worst=0,off=0;
+  const per=tracks.map(t=>{
+   const c=t.cost[j]-t.cost[i],outside=t.outside[j]-t.outside[i];
+   total+=c;worst=Math.max(worst,c);off+=outside;
+   return {outside,hard:t.hard[j]-t.hard[i],before:t.before[j]-t.before[i],after:t.after[j]-t.after[i]};
+  });
+  return {start,end:start+duration*M,total,worst,off,per,delta:(start-target)/M};
+ }
+ const preferred=slot(target),before=[],after=[];
+ for(let d=15;d<=360;d+=15){
+  const a=slot(target-d*M),b=slot(target+d*M);
+  if(a)before.push(a);if(b)after.push(b);
+ }
+ function picks(list){
+  list.sort((a,b)=>a.total-b.total||a.worst-b.worst||Math.abs(a.delta)-Math.abs(b.delta)||a.off-b.off);
+  const out=[];
+  for(const item of list){if(out.every(p=>Math.abs(p.start-item.start)>=Math.min(duration,30)*M)){out.push(item);if(out.length===2)break;}}
+  return out;
+ }
+ return {preferred,earlier:picks(before),later:picks(after)};
+}
 function sharePayload(s,ms,localCity,kind,ids=[s.home,...s.others],duration=null){
  if(!["group","time"].includes(kind)||!ids.includes(s.home))throw Error("share");
  const out={home:s.home,others:ids.filter(id=>id!==s.home),dst:s.dst,format:s.format};
@@ -70,5 +106,5 @@ function calendar({start,end,title,description,uid,now}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
 }
-root.TimeAtlasMeeting={dayBounds,timeline,rank,sharePayload,validateShare,calendar};
+root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,recommend,sharePayload,validateShare,calendar};
 })(globalThis);

@@ -329,7 +329,7 @@ function removeCityCard(id,card){
 
 function syncCompactView(){
  cardGrid.classList.toggle("atlas-compact",state.compact);
- $("compact").setAttribute("aria-pressed",String(state.compact));
+ $("compact").setAttribute("aria-pressed",String(!state.compact));
  $("compact").title=state.compact?t("Expand Cards","展开卡片"):t("Compress Cards","压缩卡片");
 }
 $("compact").onclick=()=>{
@@ -670,29 +670,74 @@ $("backup-confirm").onclick=()=>{
  Object.assign(state,next);storageFailed=false;showStorage();syncSettings();renderCards();update();$("backup-dialog").close();
  backupStatus.textContent=t("Settings restored.","设置已恢复。");
 };
-let meetingGeneration=0;
+let meetingGeneration=0,meetingChoices=[];
 function addResultText(parent,tag,content){const el=document.createElement(tag);el.textContent=content;parent.append(el);return el;}
-function meetingButton(parent,label,action){const b=document.createElement("button");b.type="button";b.className="atlas-btn";b.textContent=label;b.onclick=action;parent.append(b);}
+function meetingButton(parent,label,action){const b=document.createElement("button");b.type="button";b.className="atlas-btn";b.textContent=label;b.onclick=action;parent.append(b);return b;}
+function refreshMeetingChoices(preferred=null){
+ const p=E.parseInput($("meeting-date").value);
+ meetingChoices=p?E.fromWall(p,home(),state.dst):[];
+ const select=$("meeting-overlap"),prior=preferred??Number(select.value);
+ select.replaceChildren();
+ for(const ms of meetingChoices){const o=document.createElement("option");o.value=String(ms);o.textContent="UTC"+E.offsetLabel(E.effective(ms,home(),state.dst));select.append(o);}
+ if(meetingChoices.includes(prior))select.value=String(prior);
+ $("meeting-overlap-field").hidden=meetingChoices.length<2;
+}
+function invalidateMeeting(){
+ meetingGeneration++;$("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;
+}
+$("meeting-date").oninput=()=>{refreshMeetingChoices();invalidateMeeting();};
+$("meeting-overlap").onchange=invalidateMeeting;
+$("meeting-duration").oninput=invalidateMeeting;
+$("meeting-cities").onchange=invalidateMeeting;
 $("meeting-open").onclick=()=>{
  if(lockedShare)return;
  finishMotion();meetingGeneration++;
- $("meeting-date").value=G.dateKey(E.local(instant(),home(),state.dst));$("meeting-duration").value=String(receivedDuration??60);
- $("meeting-basis").textContent=t("Uses each city's local work schedule. Default: Mon–Fri, 09:00–17:00. The home city date defines the search range.","使用各城市当地工作安排。默认周一至周五 09:00–17:00。搜索范围以当前城市日期为准。");
+ const now=Date.now(),target=Math.max(Math.ceil(instant()/M)*M,Math.ceil(Q.earliest(now)/(15*M))*15*M);
+ $("meeting-date").value=E.inputValue(E.local(target,home(),state.dst));refreshMeetingChoices(target);
+ $("meeting-duration").value=String(receivedDuration??60);
+ $("meeting-basis").textContent=t("Choose a preferred time in "+name(home())+". Review it and up to two alternatives on either side, within six hours. Recommendations must start at least 30 minutes from now.","选择"+name(home())+"的期望时间，查看该时间及前后各最多两个备选方案（六小时范围内）。推荐时段须距离实际当前时间至少30分钟。");
  const box=$("meeting-cities");box.replaceChildren();
  for(const id of [state.home,...state.others]){const l=document.createElement("label"),b=document.createElement("input");b.type="checkbox";b.value=id;b.checked=true;b.disabled=id===state.home;l.append(b,document.createTextNode(name(byId.get(id))));box.append(l);}
  $("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;openDialog("meeting-dialog");
 };
 $("meeting-close").onclick=()=>$("meeting-dialog").close();
 $("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;$("meeting-run").disabled=false;});
+function renderMeetingSlot(parent,s,ids,duration,label,preferred=false){
+ const card=document.createElement("article");card.className="atlas-meeting-slot";if(preferred)card.classList.add("atlas-preferred-slot");
+ card.dataset.meetingStart=String(s.start);
+ addResultText(card,"h3",label);
+ addResultText(card,"p",localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home));
+ addResultText(card,"p",s.total===0?t("All Within Work Hours","所有城市均在工作时间内"):t("Some Participants Are Outside Work Hours","部分城市处于非工作时间"));
+ for(let i=0;i<ids.length;i++){
+  const p=s.per[i],id=ids[i];
+  let detail=p.outside?t(" · outside work: "," · 非工作时间：")+p.outside+t(" min"," 分钟"):t(" · working"," · 工作中");
+  if(p.before)detail+=t(" · early: "," · 提前：")+p.before+t(" min"," 分钟");
+  if(p.after)detail+=t(" · late: "," · 延后：")+p.after+t(" min"," 分钟");
+  if(p.hard)detail+=t(" · rest/day off: "," · 休息：")+p.hard+t(" min"," 分钟");
+  addResultText(card,"p",name(byId.get(id))+": "+localLabel(s.start,id)+" – "+localLabel(s.end,id)+detail);
+ }
+ const actions=document.createElement("div");actions.className="atlas-settings-buttons";card.append(actions);
+ const fresh=action=>()=>{if(!Q.isFuture(s.start,Date.now())){pruneMeetingResults();return;}action();};
+ meetingButton(actions,t("Select","选中"),fresh(()=>{receivedDuration=duration;selectTime(s.start);$("meeting-dialog").close();}));
+ meetingButton(actions,t("Share","分享"),fresh(()=>{$("meeting-dialog").close();openShare(s.start,ids,"time",duration);}));
+ meetingButton(actions,t("Calendar","日历"),fresh(()=>downloadCalendar(s.start,s.end,ids)));parent.append(card);
+}
+function pruneMeetingResults(){
+ if(!$("meeting-dialog").open)return;
+ let removed=false;for(const card of $("meeting-results").querySelectorAll("[data-meeting-start]"))if(!Q.isFuture(Number(card.dataset.meetingStart),Date.now())){card.remove();removed=true;}
+ if(removed)$("meeting-status").textContent=t("Expired options removed. Review times again for updated recommendations.","已移除不足30分钟的方案，请重新查看方案。");
+}
+setInterval(pruneMeetingResults,1000);
 $("meeting-run").onclick=async()=>{
- const job=++meetingGeneration,date=$("meeting-date").value,duration=Number($("meeting-duration").value),ids=Array.from($("meeting-cities").querySelectorAll("input:checked"),b=>b.value),result=$("meeting-results"),status=$("meeting-status");
- result.replaceChildren();
- if(!Number.isInteger(duration)||duration<1||duration>720||!E.parseInput(date+"T00:00")||date>"2100-12-30"){status.textContent=t("Choose a valid date and 1–720 minutes.","请选择有效日期及 1–720 分钟时长。");return;}
+ const job=++meetingGeneration,duration=Number($("meeting-duration").value),ids=Array.from($("meeting-cities").querySelectorAll("input:checked"),b=>b.value),result=$("meeting-results"),status=$("meeting-status");
+ result.replaceChildren();refreshMeetingChoices();
+ const target=meetingChoices.length===1?meetingChoices[0]:Number($("meeting-overlap").value);
+ if(!Number.isInteger(duration)||duration<1||duration>720||!meetingChoices.includes(target)||$("meeting-date").value>"2100-12-30T23:59"){status.textContent=t("Choose a valid local time and 1–720 minutes. Skipped DST times are not valid.","请选择有效当地时间及1–720分钟时长。夏令时跳过的时间无效。");return;}
  $("meeting-run").disabled=true;status.textContent=t("Calculating…","计算中…");
  try{
   await new Promise(resolve=>setTimeout(resolve,0));if(job!==meetingGeneration)return;
-  const bounds=Q.dayBounds(date,home(),state.dst);
-  if(!bounds){status.textContent=t("That local date does not exist.","该当地日期不存在。");return;}
+  const bounds=Q.nearbyBounds(target,duration,Date.now());
+  if(!bounds){status.textContent=t("No future options within six hours. Choose a later preferred time.","前后六小时内没有符合提前30分钟要求的方案，请选择更晚的时间。");return;}
   const tracks=[];
   for(let i=0;i<ids.length;i++){
    if(job!==meetingGeneration)return;
@@ -701,31 +746,16 @@ $("meeting-run").onclick=async()=>{
    await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(job!==meetingGeneration)return;
-  const ranked=Q.rank(bounds,tracks,duration);
-  status.textContent=ranked.slots.some(s=>s.total===0)?t("Common working time is available.","存在共同工作时间。"):t("No full-duration overlap. Showing least disruptive alternatives.","没有足够长的共同工作时间，显示影响最小的备选方案。");
-  if(ranked.longest){
-   addResultText(result,"p",t("Longest common window: ","最长共同工作时段：")+localLabel(ranked.longest.start,state.home)+" – "+localLabel(ranked.longest.end,state.home)+" · "+ranked.longest.minutes+t(" min"," 分钟"));
-   for(const w of ranked.overlap)if(w!==ranked.longest)addResultText(result,"p",t("Other overlap: ","其他交集：")+localLabel(w.start,state.home)+" – "+localLabel(w.end,state.home)+" · "+w.minutes+t(" min"," 分钟"));
+  const ranked=Q.recommend(bounds,tracks,target,duration,Date.now());
+  status.textContent=ranked.preferred?t("Review your preferred time and nearby alternatives.","查看期望时间及附近备选方案。"):t("The preferred time is less than 30 minutes away or has passed. Only eligible alternatives are shown.","期望时间已过去或不足30分钟，仅显示符合条件的备选方案。");
+  if(ranked.preferred)renderMeetingSlot(result,ranked.preferred,ids,duration,t("Preferred Time","期望时间"),true);
+  for(const [slots,earlier] of [[ranked.earlier,true],[ranked.later,false]]){
+   if(!slots.length)continue;
+   addResultText(result,"h3",earlier?t("Earlier Alternatives","较早备选"):t("Later Alternatives","较晚备选")).className="atlas-meeting-section-title";
+   for(const s of slots)renderMeetingSlot(result,s,ids,duration,(earlier?t("Earlier By ","提前 "):t("Later By ","延后 "))+Math.abs(s.delta)+t(" Mins"," 分钟"));
   }
-  for(const s of ranked.slots){
-   const card=document.createElement("article");card.className="atlas-meeting-slot";
-   addResultText(card,"h3",s.total===0?t("Within Work Hours","工作时间内"):t("Alternative","备选时段"));
-   addResultText(card,"p",localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home));
-   for(let i=0;i<ids.length;i++){
-    const p=s.per[i],id=ids[i];
-    let detail=p.outside?t(" · outside work: "," · 非工作时间：")+p.outside+t(" min"," 分钟"):t(" · working"," · 工作中");
-    if(p.before)detail+=t(" · early: "," · 提前：")+p.before+t(" min"," 分钟");
-    if(p.after)detail+=t(" · late: "," · 延后：")+p.after+t(" min"," 分钟");
-    if(p.hard)detail+=t(" · rest/day off: "," · 休息：")+p.hard+t(" min"," 分钟");
-    addResultText(card,"p",name(byId.get(id))+": "+localLabel(s.start,id)+" – "+localLabel(s.end,id)+detail);
-   }
-   const actions=document.createElement("div");actions.className="atlas-settings-buttons";card.append(actions);
-   meetingButton(actions,t("Select","选中"),()=>{receivedDuration=duration;selectTime(s.start);$("meeting-dialog").close();});
-   meetingButton(actions,t("Share","分享"),()=>{$("meeting-dialog").close();openShare(s.start,ids,"time",duration);});
-   meetingButton(actions,t("Calendar","日历"),()=>downloadCalendar(s.start,s.end,ids));result.append(card);
-  }
-  if(!ranked.slots.length)addResultText(result,"p",t("No slot fits this date.","当天没有足够长的时段。"));
- }catch{if(job===meetingGeneration)status.textContent=t("Unable to calculate this date.","无法计算该日期。");}
+  if(!ranked.preferred&&!ranked.earlier.length&&!ranked.later.length)status.textContent=t("No eligible options. Choose a later preferred time.","没有符合条件的方案，请选择更晚的时间。");
+ }catch{if(job===meetingGeneration)status.textContent=t("Unable to calculate this time.","无法计算该时间。");}
  finally{if(job===meetingGeneration)$("meeting-run").disabled=false;}
 };
 let groupBarOpen=false,renamingGroup=null;
@@ -734,7 +764,7 @@ function syncGroupBar(){
  $("groups-toggle").setAttribute("aria-expanded",String(groupBarOpen));
  const label=groupBarOpen?t("Hide Groups","隐藏分组"):t("Show Groups","显示分组");
  $("groups-toggle").title=label;$("groups-toggle").setAttribute("aria-label",label);
- for(const [id,en,cn] of [["profiles-open","City Details","城市设置"],["meeting-open","Find Meeting","会议时间"]]){
+ for(const [id,en,cn] of [["profiles-open","City Details","城市设置"],["meeting-open","Plan Meeting","会议规划"]]){
   $(id).title=t(en,cn);$(id).setAttribute("aria-label",t(en,cn));
  }
 }
