@@ -702,6 +702,41 @@ $("meeting-open").onclick=()=>{
 };
 $("meeting-close").onclick=()=>$("meeting-dialog").close();
 $("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;$("meeting-run").disabled=false;});
+// All rows share the same UTC interval, so the meeting outline aligns vertically.
+// Local tick labels reflect actual elapsed time, including DST and midnight.
+function meetingGraphic(parent,s,ids){
+ const figure=document.createElement("figure");figure.className="atlas-meeting-graphic";
+ const labels={work:t("Work","工作"),contact:t("Contactable","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日")};
+ const legend=document.createElement("div");legend.className="atlas-meeting-legend";
+ for(const key of ["work","contact","rest","off","meeting"]){
+  const item=document.createElement("span"),swatch=document.createElement("i");
+  swatch.className="atlas-schedule-"+key;item.append(swatch,document.createTextNode(key==="meeting"?t("Meeting","会议"):labels[key]));legend.append(item);
+ }
+ figure.append(legend);
+ const start=s.start-6*60*M,end=s.end+6*60*M,width=320,x=at=>(at-start)/(end-start)*width;
+ const make=(tag,attrs={},content)=>{const node=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(content!==undefined)node.textContent=content;return node;};
+ for(const id of ids){
+  const city=byId.get(id),profile=G.profile(state,id),row=document.createElement("div");row.className="atlas-meeting-graph-row";
+  const head=document.createElement("div");head.className="atlas-meeting-graph-head";
+  const local=at=>E.local(at,city,state.dst),clock=at=>{const p=local(at);return clockText(p)+(state.format===12?" "+meridiem(p):"");};
+  const from=local(s.start),to=local(s.end);
+  const title=document.createElement("strong");title.textContent=name(city);
+  const range=document.createElement("span");range.textContent=clock(s.start)+" – "+clock(s.end)+(G.dateKey(from)!==G.dateKey(to)?" · "+dateText(to,true):"");head.append(title,range);row.append(head);
+  const graph=make("svg",{viewBox:"0 0 320 42",role:"img","aria-label":name(city)+": "+clock(s.start)+" – "+clock(s.end)});
+  for(const run of Q.scheduleRuns(start,end,city,profile,state.dst)){
+   const rect=make("rect",{x:x(run.start),y:3,width:x(run.end)-x(run.start),height:17,class:"atlas-schedule-"+run.code});
+   rect.append(make("title",{},labels[run.code]+": "+dateText(local(run.start),true)+" "+clock(run.start)+" – "+dateText(local(run.end),true)+" "+clock(run.end)));graph.append(rect);
+  }
+  graph.append(make("rect",{x:x(s.start),y:1,width:x(s.end)-x(s.start),height:21,rx:2,class:"atlas-schedule-meeting"}));
+  for(let i=0;i<=4;i++){
+   const at=start+Math.round((end-start)/M*i/4)*M,px=x(at),part=local(at);
+   graph.append(make("line",{x1:px,y1:22,x2:px,y2:26,class:"atlas-schedule-tick"}));
+   graph.append(make("text",{x:px,y:37,"text-anchor":i===0?"start":i===4?"end":"middle",class:"atlas-schedule-label"},String(part.hour).padStart(2,"0")+":"+String(part.minute).padStart(2,"0")));
+  }
+  row.append(graph);figure.append(row);
+ }
+ const note=document.createElement("figcaption");note.textContent=t("Aligned meeting window · local clock labels (24-hour)","会议时段对齐 · 各城市当地时间（24小时制）");figure.append(note);parent.append(figure);
+}
 function renderMeetingSlot(parent,s,ids,duration,label,preferred=false){
  const card=document.createElement("article");card.className="atlas-meeting-slot";if(preferred)card.classList.add("atlas-preferred-slot");
  card.dataset.meetingStart=String(s.start);
@@ -716,6 +751,7 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false){
   if(p.hard)detail+=t(" · rest/day off: "," · 休息：")+p.hard+t(" min"," 分钟");
   addResultText(card,"p",name(byId.get(id))+": "+localLabel(s.start,id)+" – "+localLabel(s.end,id)+detail);
  }
+ meetingGraphic(card,s,ids);
  const actions=document.createElement("div");actions.className="atlas-settings-buttons";card.append(actions);
  const fresh=action=>()=>{if(!Q.isFuture(s.start,Date.now())){pruneMeetingResults();return;}action();};
  meetingButton(actions,t("Select","选中"),fresh(()=>{receivedDuration=duration;selectTime(s.start);$("meeting-dialog").close();}));

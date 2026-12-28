@@ -28,3 +28,5 @@ All modal dialogs have a static autofocus heading and share the same open helper
 
 ## Fixed-time shares
 Links carrying an instant open a read-only viewer; the time ruler, city modification actions and configuration tools are unavailable. Meeting links retain their original duration, show local end times, and export exactly that interval. Forwarding preserves the original payload. Group-only links remain interactive in a temporary session. This is a UI integrity feature, not cryptographic authentication of the URL. Compact cards now default to on, including a one-time migration for existing groups; later explicit preferences are preserved.
+
+Meeting options include an SVG schedule for each city. All rows use the same elapsed-time window (six hours before and after the meeting), with local 24-hour tick labels and a vertically aligned meeting outline. Schedule colors use the same work/contact/rest/day-off rules as recommendation scoring, including overnight work and DST.

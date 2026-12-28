@@ -393,3 +393,21 @@ body{-webkit-user-select:none;user-select:none}
 
 .atlas-preferred-slot{border-color:var(--brand)}
 .atlas-meeting-section-title{font-size:15px;margin:16px 0 6px}
+
+/* Meeting schedule visualization */
+.atlas-meeting-graphic{margin:12px 0;display:grid;gap:8px;min-width:0}
+.atlas-meeting-legend{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11px}
+.atlas-meeting-legend span{display:inline-flex;align-items:center;gap:4px}
+.atlas-meeting-legend i{width:12px;height:10px;border-radius:2px;box-sizing:border-box}
+.atlas-schedule-work{fill:#55a982;background:#55a982}
+.atlas-schedule-contact{fill:#e9b45f;background:#e9b45f}
+.atlas-schedule-rest{fill:#b8bec9;background:#b8bec9}
+.atlas-schedule-off{fill:#818a9b;background:#818a9b}
+.atlas-schedule-meeting{fill:#2463eb;fill-opacity:.12;stroke:#2463eb;stroke-width:2;vector-effect:non-scaling-stroke}
+.atlas-meeting-legend .atlas-schedule-meeting{border:2px solid #2463eb;background:transparent}
+.atlas-meeting-graph-row{min-width:0}
+.atlas-meeting-graph-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:12px}
+.atlas-meeting-graph-row svg{display:block;width:100%;height:auto;overflow:visible}
+.atlas-schedule-label{font-size:10px;fill:currentColor}
+.atlas-schedule-tick{stroke:currentColor;opacity:.45}
+.atlas-meeting-graphic figcaption{font-size:11px;color:var(--muted)}

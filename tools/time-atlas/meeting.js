@@ -80,6 +80,15 @@ function recommend(bounds,tracks,target,duration,now){
  }
  return {preferred,earlier:picks(before),later:picks(after)};
 }
+function scheduleRuns(start,end,city,profile,dst){
+ const runs=[];let last=null;
+ for(let at=start;at<end;at+=M){
+  const code=G.status(E.local(at,city,dst),profile);
+  if(last&&last.code===code)last.end=Math.min(at+M,end);
+  else {last={start:at,end:Math.min(at+M,end),code};runs.push(last);}
+ }
+ return runs;
+}
 function sharePayload(s,ms,localCity,kind,ids=[s.home,...s.others],duration=null){
  if(!["group","time"].includes(kind)||!ids.includes(s.home))throw Error("share");
  const out={home:s.home,others:ids.filter(id=>id!==s.home),dst:s.dst,format:s.format};
@@ -106,5 +115,5 @@ function calendar({start,end,title,description,uid,now}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
 }
-root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,recommend,sharePayload,validateShare,calendar};
+root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,recommend,scheduleRuns,sharePayload,validateShare,calendar};
 })(globalThis);
