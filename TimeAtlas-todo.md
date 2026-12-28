@@ -10,12 +10,12 @@ The classification reflects the current renderer and artwork generation, not a s
 
 | Illustration version | Count |
 | --- | ---: |
-| Detailed | 105 |
+| Detailed | 112 |
 | Simple | 0 |
-| Generic | 7 |
+| Generic | 0 |
 | **Total** | **112** |
 
-## Detailed (105)
+## Detailed (112)
 
 - [x] Accra — Detailed
 - [x] Adelaide — Detailed
@@ -114,25 +114,25 @@ The classification reflects the current renderer and artwork generation, not a s
 - [x] Shenzhen — Detailed
 - [x] Singapore — Detailed
 - [x] St. John's — Detailed
+- [x] Stockholm — Detailed
+- [x] Suva — Detailed
 - [x] Sydney — Detailed
 - [x] São Paulo — Detailed
 - [x] Taipei — Detailed
+- [x] Tbilisi — Detailed
 - [x] Tehran — Detailed
 - [x] Tokyo — Detailed
 - [x] Toronto — Detailed
 - [x] Vancouver — Detailed
+- [x] Vienna — Detailed
+- [x] Warsaw — Detailed
+- [x] Washington, DC — Detailed
 - [x] Yangon — Detailed
+- [x] Zürich — Detailed
 
 ## Simple (0)
 
 
-## Generic (7)
+## Generic (0)
 
-- [ ] Stockholm — Generic
-- [ ] Suva — Generic
-- [ ] Tbilisi — Generic
-- [ ] Vienna — Generic
-- [ ] Warsaw — Generic
-- [ ] Washington, DC — Generic
-- [ ] Zürich — Generic
 
