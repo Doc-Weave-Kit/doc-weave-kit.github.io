@@ -720,6 +720,11 @@ function invalidateMeeting(){
 }
 function syncQuickButtons(){
  const target=meetingTarget(),valid=meetingChoices.includes(target),now=Date.now();
+ // Restrict the native picker by local date, not wall-clock minute: a fall-back
+ // transition may repeat an earlier clock time that is actually in the future.
+ // The shared UTC guard enforces the exact minute for every selection.
+ const minDate=G.dateKey(E.local(Q.earliest(now),home(),state.dst))+"T00:00";
+ if($("meeting-date").min!==minDate)$("meeting-date").min=minDate;
  for(const button of $("meeting-quick").querySelectorAll("[data-minutes]")){
   button.disabled=!valid||Q.quickStart(target,Number(button.dataset.minutes),home(),state.dst,meetingDuration(),meetingAligned(),now)===null;
  }
@@ -740,11 +745,18 @@ function setMeetingStart(target,{recenter=false,within=false,exact=false}={}){
  if(!Number.isFinite(target)||!meetingChoices.length&&!recenter)return false;
  const current=meetingTarget(),window=meetingSliderBounds,now=Date.now(),duration=meetingDuration();
  let min=within&&window?window.anchor-720*M:-Infinity,max=within&&window?window.anchor+720*M:Infinity;
- if(meetingAligned()){
-  if(exact){if(!Q.isFuture(target,now)||!Q.alignedStart(target,home(),state.dst,duration))return false;}
-  else target=Q.alignStart(target,home(),state.dst,duration,now,min,max);
+ if(exact){
+  if(!Q.isFuture(target,now)||meetingAligned()&&!Q.alignedStart(target,home(),state.dst,duration)){syncMeetingSlider(current);return false;}
+ }else{
+  target=Q.normalizeStart(target,home(),state.dst,duration,meetingAligned(),now,min,max);
+  // If a long-open dialog has outlived the entire slider window, advance
+  // to a valid start and establish a new window instead of retaining the past.
+  if(target===null&&within&&window){
+   target=Q.normalizeStart(Q.earliest(now),home(),state.dst,duration,meetingAligned(),now);
+   recenter=true;
+  }
   if(target===null){syncMeetingSlider(current);return false;}
- }else target=Math.max(min,Math.min(max,Math.round(target/M)*M));
+ }
  const value=E.inputValue(E.local(target,home(),state.dst));
  if(!E.parseInput(value)||value>"2100-12-30T23:59"){syncMeetingSlider(current);return false;}
  $("meeting-date").value=value;refreshMeetingChoices(target);
@@ -753,10 +765,11 @@ function setMeetingStart(target,{recenter=false,within=false,exact=false}={}){
 }
 function applyMeetingDate(){
  refreshMeetingChoices();const target=meetingTarget();
- if(meetingChoices.includes(target))setMeetingStart(target,{recenter:true});
+ if(meetingChoices.includes(target)){const adjusted=!Q.isFuture(target,Date.now());if(setMeetingStart(target,{recenter:true})&&adjusted)$("meeting-status").textContent=t("Start time adjusted to maintain at least 30 minutes' notice.","开始时间已调整，确保至少提前30分钟。");}
  else{syncMeetingSlider(target,true);invalidateMeeting();}
 }
 $("meeting-date").onchange=applyMeetingDate;
+$("meeting-date").addEventListener("blur",()=>{if($("meeting-dialog").open)applyMeetingDate();});
 $("meeting-overlap").onchange=()=>setMeetingStart(meetingTarget(),{recenter:true});
 $("meeting-duration").onchange=()=>{
  const target=meetingTarget();if(!meetingChoices.includes(target)||!setMeetingStart(target))invalidateMeeting();
@@ -810,9 +823,9 @@ $("meeting-open").onclick=()=>{
  const now=Date.now(),requested=Math.max(Math.ceil(instant()/M)*M,Q.earliest(now));
  $("meeting-duration").querySelector('input[value="30"]').checked=true;$("meeting-align").checked=true;
  $("meeting-name").value="";$("meeting-description").value="";syncMeetingMeta();
- const target=Q.alignStart(requested,home(),state.dst,30,now)??requested;
+ const target=Q.normalizeStart(requested,home(),state.dst,30,true,now)??requested;
  $("meeting-date").value=E.inputValue(E.local(target,home(),state.dst));refreshMeetingChoices(target);
- $("meeting-basis").textContent=t("Choose a time in "+name(home())+". Drag the slider up to 12 hours earlier or later to preview schedules. Select Suggest Alternatives to find nearby options starting at least 30 minutes from now.","选择"+name(home())+"的期望时间，向前或向后拖动滑块最多12小时，预览各城市安排。点击建议方案，查找距离实际当前时间至少30分钟的备选时段。");
+ $("meeting-basis").textContent=t("Choose a time in "+name(home())+". Drag the slider up to 12 hours earlier or later. All meeting starts must be at least 30 minutes from now, even with alignment off. Select Suggest Alternatives to find nearby options.","选择"+name(home())+"的期望时间，向前或向后拖动滑块最多12小时。无论是否对齐，会议开始时间都须距离实际当前时间至少30分钟。点击建议方案查找附近时段。");
  const box=$("meeting-cities");box.replaceChildren();
  for(const id of [state.home,...state.others]){const l=document.createElement("label"),b=document.createElement("input");b.type="checkbox";b.value=id;b.checked=true;b.disabled=id===state.home;l.append(b,document.createTextNode(name(byId.get(id))));box.append(l);}
  $("meeting-results").replaceChildren();$("meeting-preview").replaceChildren();$("meeting-status").textContent="";$("meeting-preview-status").textContent="";$("meeting-run").disabled=false;
@@ -899,16 +912,27 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCa
 }
 function pruneMeetingResults(){
  if(!$("meeting-dialog").open)return;
+ const target=meetingTarget(),now=Date.now();
+ const dateInput=$("meeting-date"),committed=meetingChoices.includes(target)&&dateInput.value===E.inputValue(E.local(target,home(),state.dst));
+ if(committed&&document.activeElement!==dateInput&&!Q.isFuture(target,now)){
+  if(setMeetingStart(target,{recenter:!meetingSliderBounds})){
+   $("meeting-status").textContent=t("Start time adjusted to maintain at least 30 minutes' notice.","开始时间已调整，确保至少提前30分钟。");
+   return;
+  }
+ }
  syncQuickButtons();updatePreferredAvailability();
  let removed=false;for(const card of $("meeting-results").querySelectorAll("[data-meeting-start]"))if(!Q.isFuture(Number(card.dataset.meetingStart),Date.now())){card.remove();removed=true;}
  if(removed)$("meeting-status").textContent=t("Expired options removed. Review times again for updated recommendations.","已移除不足30分钟的方案，请重新查看方案。");
 }
 setInterval(pruneMeetingResults,1000);
 $("meeting-run").onclick=async()=>{
+ refreshMeetingChoices();
+ const requested=meetingTarget();
+ if(meetingChoices.includes(requested)&&!Q.isFuture(requested,Date.now()))setMeetingStart(requested,{recenter:true});
  const job=++meetingGeneration,duration=meetingDuration(),ids=meetingIds(),result=$("meeting-results"),status=$("meeting-status");
- result.replaceChildren();refreshMeetingChoices();
+ result.replaceChildren();
  const target=meetingTarget();
- if(![15,30,60,120].includes(duration)||!meetingChoices.includes(target)||$("meeting-date").value>"2100-12-30T23:59"){status.textContent=t("Choose a valid local time and duration. Skipped DST times are not valid.","请选择有效当地时间和时长。夏令时跳过的时间无效。");return;}
+ if(![15,30,60,120].includes(duration)||!meetingChoices.includes(target)||!Q.isFuture(target,Date.now())||$("meeting-date").value>"2100-12-30T23:59"){status.textContent=t("Choose a valid local time and duration. Skipped DST times are not valid.","请选择有效当地时间和时长。夏令时跳过的时间无效。");return;}
  $("meeting-run").disabled=true;status.textContent=t("Calculating…","计算中…");
  try{
   await new Promise(resolve=>setTimeout(resolve,0));if(job!==meetingGeneration)return;
