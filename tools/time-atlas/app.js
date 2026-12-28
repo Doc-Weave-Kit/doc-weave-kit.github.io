@@ -710,27 +710,31 @@ function invalidateMeeting(){
  meetingGeneration++;$("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;
  queueMeetingPreview();
 }
+function syncQuickButtons(){
+ const target=meetingTarget(),valid=meetingChoices.includes(target),now=Date.now();
+ for(const button of $("meeting-quick").querySelectorAll("[data-minutes]")){
+  button.disabled=!valid||Q.quickStart(target,Number(button.dataset.minutes),home(),state.dst,meetingDuration(),meetingAligned(),now)===null;
+ }
+}
 function syncMeetingSlider(target,recenter=false){
  const slider=$("meeting-slider");
  if(!meetingChoices.includes(target)){
-  meetingSliderBounds=null;slider.disabled=true;$("meeting-slider-value").textContent="—";return;
+  meetingSliderBounds=null;slider.disabled=true;$("meeting-slider-value").textContent="—";syncQuickButtons();return;
  }
  if(recenter||!meetingSliderBounds)meetingSliderBounds=Q.centeredBounds(target,120);
  const local=E.local(target,home(),state.dst),anchor=meetingSliderBounds.anchor;
  slider.min="-720";slider.max="720";slider.value=String(Math.round((target-anchor)/M));slider.disabled=false;
  $("meeting-slider-value").textContent=clockText(local)+(state.format===12?" "+meridiem(local):"")+(G.dateKey(local)!==G.dateKey(E.local(anchor,home(),state.dst))?" · "+dateText(local,true):"");
  slider.setAttribute("aria-valuetext",localLabel(target,state.home));
- for(const button of $("meeting-quick").querySelectorAll("[data-minutes]"))button.disabled=meetingAligned()&&Number(button.dataset.minutes)<0&&target<=Q.earliest(Date.now());
+ syncQuickButtons();
 }
-function setMeetingStart(target,{recenter=false,within=false,direction=0}={}){
+function setMeetingStart(target,{recenter=false,within=false,exact=false}={}){
  if(!Number.isFinite(target)||!meetingChoices.length&&!recenter)return false;
  const current=meetingTarget(),window=meetingSliderBounds,now=Date.now(),duration=meetingDuration();
  let min=within&&window?window.anchor-720*M:-Infinity,max=within&&window?window.anchor+720*M:Infinity;
  if(meetingAligned()){
-  // The direction of quick buttons is honored even when the step is smaller than duration.
-  if(direction>0&&Number.isFinite(current))min=Math.max(min,current+M);
-  if(direction<0&&Number.isFinite(current))max=Math.min(max,current-M);
-  target=Q.alignStart(target,home(),state.dst,duration,now,min,max);
+  if(exact){if(!Q.isFuture(target,now)||!Q.alignedStart(target,home(),state.dst,duration))return false;}
+  else target=Q.alignStart(target,home(),state.dst,duration,now,min,max);
   if(target===null){syncMeetingSlider(current);return false;}
  }else target=Math.max(min,Math.min(max,Math.round(target/M)*M));
  const value=E.inputValue(E.local(target,home(),state.dst));
@@ -759,7 +763,9 @@ $("meeting-slider").oninput=()=>{
 };
 for(const button of $("meeting-quick").querySelectorAll("[data-minutes]"))button.onclick=()=>{
  const target=meetingTarget(),delta=Number(button.dataset.minutes);
- if(meetingChoices.includes(target))setMeetingStart(target+delta*M,{direction:Math.sign(delta)});
+ if(!meetingChoices.includes(target))return;
+ const next=Q.quickStart(target,delta,home(),state.dst,meetingDuration(),meetingAligned(),Date.now());
+ if(next!==null)setMeetingStart(next,{exact:true});else syncQuickButtons();
 };
 function updatePreferredAvailability(){
  const card=$("meeting-preview").querySelector("[data-meeting-start]");
@@ -814,7 +820,9 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  const start=basis.start,end=basis.end,L=12,R=328,x=at=>L+(at-start)/(end-start)*(R-L);
  const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst),homeMeeting=E.local(s.start,home(),state.dst);
  const clock=p=>pad(p.hour)+":"+pad(p.minute);
- const localRange=(a,b)=>clockText(a)+(state.format===12?" "+meridiem(a):"")+" – "+clockText(b)+(state.format===12?" "+meridiem(b):"")+(G.dateKey(a)!==G.dateKey(b)?" · "+dateText(b,true):"");
+ const localRange=(a,b)=>clockText(a)+(state.format===12?" "+meridiem(a):"")+" – "+clockText(b)+(state.format===12?" "+meridiem(b):"");
+ const shortDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",month:"short",day:"numeric"}),fullDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",year:"numeric",month:"short",day:"numeric"});
+ const dateTag=p=>(p.year===homeMeeting.year?shortDate:fullDate).format(E.utc(p));
  const caption=document.createElement("div");caption.className="atlas-meeting-axis-caption";
  caption.textContent=name(home())+" · "+dateText(homeStart,true)+(G.dateKey(homeStart)!==G.dateKey(homeEnd)?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
  figure.append(caption);
@@ -829,11 +837,16 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
   const city=byId.get(id),profile=G.profile(state,id),row=document.createElement("div");row.className="atlas-meeting-graph-row";
   const head=document.createElement("div");head.className="atlas-meeting-graph-head";
   const local=at=>E.local(at,city,state.dst),from=local(s.start),to=local(s.end);
-  const title=document.createElement("strong"),range=document.createElement("span");
-  title.textContent=name(city);
-  range.textContent=G.dateKey(from)!==G.dateKey(homeMeeting)?dateText(from,true)+" · "+localRange(from,to):localRange(from,to);
+  const identity=document.createElement("div"),title=document.createElement("strong"),range=document.createElement("span");
+  identity.className="atlas-meeting-city-label";title.textContent=name(city);identity.append(title);
+  const otherDay=G.dateKey(from)!==G.dateKey(homeMeeting),crossDay=G.dateKey(from)!==G.dateKey(to);
+  if(otherDay||crossDay){
+   const tag=document.createElement("small");tag.className="atlas-meeting-date-tag";
+   tag.textContent=dateTag(from)+(crossDay?" → "+dateTag(to):"");identity.append(tag);
+  }
+  range.className="atlas-meeting-local-range";range.textContent=localRange(from,to);
   range.title=localLabel(s.start,id)+" – "+localLabel(s.end,id);
-  head.append(title,range);row.append(head);
+  head.append(identity,range);row.append(head);
   const graph=svg("svg",{viewBox:"0 0 340 26",role:"img","aria-label":name(city)+": "+range.title});
   const k=id+"|"+start+"|"+end;
   let runs=cache.get(k);
@@ -878,7 +891,7 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCa
 }
 function pruneMeetingResults(){
  if(!$("meeting-dialog").open)return;
- updatePreferredAvailability();
+ syncQuickButtons();updatePreferredAvailability();
  let removed=false;for(const card of $("meeting-results").querySelectorAll("[data-meeting-start]"))if(!Q.isFuture(Number(card.dataset.meetingStart),Date.now())){card.remove();removed=true;}
  if(removed)$("meeting-status").textContent=t("Expired options removed. Review times again for updated recommendations.","已移除不足30分钟的方案，请重新查看方案。");
 }
