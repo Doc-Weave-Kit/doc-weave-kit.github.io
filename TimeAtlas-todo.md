@@ -10,12 +10,12 @@ The classification reflects the current renderer and artwork generation, not a s
 
 | Illustration version | Count |
 | --- | ---: |
-| Detailed | 65 |
+| Detailed | 75 |
 | Simple | 0 |
-| Generic | 47 |
+| Generic | 37 |
 | **Total** | **112** |
 
-## Detailed (65)
+## Detailed (75)
 
 - [x] Accra — Detailed
 - [x] Adelaide — Detailed
@@ -40,16 +40,26 @@ The classification reflects the current renderer and artwork generation, not a s
 - [x] Caracas — Detailed
 - [x] Casablanca — Detailed
 - [x] Chatham Islands — Detailed
+- [x] Chengdu — Detailed
 - [x] Chicago — Detailed
+- [x] Chongqing — Detailed
+- [x] Colombo — Detailed
+- [x] Copenhagen — Detailed
 - [x] Darwin — Detailed
 - [x] Denver — Detailed
 - [x] Dhaka — Detailed
+- [x] Doha — Detailed
 - [x] Dubai — Detailed
+- [x] Dublin — Detailed
+- [x] Eucla — Detailed
 - [x] Fernando de Noronha — Detailed
 - [x] Guangzhou — Detailed
 - [x] Halifax — Detailed
+- [x] Helsinki — Detailed
+- [x] Ho Chi Minh City — Detailed
 - [x] Hong Kong — Detailed
 - [x] Honolulu — Detailed
+- [x] Houston — Detailed
 - [x] Istanbul — Detailed
 - [x] Johannesburg — Detailed
 - [x] Kabul — Detailed
@@ -86,18 +96,8 @@ The classification reflects the current renderer and artwork generation, not a s
 ## Simple (0)
 
 
-## Generic (47)
+## Generic (37)
 
-- [ ] Chengdu — Generic
-- [ ] Chongqing — Generic
-- [ ] Colombo — Generic
-- [ ] Copenhagen — Generic
-- [ ] Doha — Generic
-- [ ] Dublin — Generic
-- [ ] Eucla — Generic
-- [ ] Helsinki — Generic
-- [ ] Ho Chi Minh City — Generic
-- [ ] Houston — Generic
 - [ ] Jakarta — Generic
 - [ ] Jerusalem — Generic
 - [ ] Kuala Lumpur — Generic
