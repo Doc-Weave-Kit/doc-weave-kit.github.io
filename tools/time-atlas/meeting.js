@@ -111,6 +111,16 @@ function graphicBounds(start,end,city,dst){
  out.push(last);
  return {start:day.start,end:last,dayEnd:day.end,ticks:out};
 }
+// A stable elapsed-time window around the original preferred start.
+// Include the full meeting even at either end of the +/-12h slider.
+function centeredBounds(anchor,duration){
+ if(!Number.isFinite(anchor)||anchor%M!==0||!Number.isInteger(duration)||duration<1||duration>720)throw Error("centered bounds");
+ return {start:anchor-720*M,end:anchor+(720+duration)*M,anchor};
+}
+function centeredGraphicBounds(anchor,duration){
+ const b=centeredBounds(anchor,duration),ticks=Array.from({length:5},(_,i)=>b.start+Math.round((b.end-b.start)/M*i/4)*M);
+ return {...b,ticks};
+}
 function sharePayload(s,ms,localCity,kind,ids=[s.home,...s.others],duration=null){
  if(!["group","time"].includes(kind)||!ids.includes(s.home))throw Error("share");
  const out={home:s.home,others:ids.filter(id=>id!==s.home),dst:s.dst,format:s.format};
@@ -137,5 +147,5 @@ function calendar({start,end,title,description,uid,now}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
 }
-root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,scheduleRuns,graphicBounds,sharePayload,validateShare,calendar};
+root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,scheduleRuns,graphicBounds,centeredBounds,centeredGraphicBounds,sharePayload,validateShare,calendar};
 })(globalThis);

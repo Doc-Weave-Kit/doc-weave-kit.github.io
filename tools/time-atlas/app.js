@@ -700,30 +700,28 @@ function invalidateMeeting(){
  meetingGeneration++;$("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;
  queueMeetingPreview();
 }
-function syncMeetingSlider(target){
+function syncMeetingSlider(target,recenter=false){
  const slider=$("meeting-slider");
  if(!meetingChoices.includes(target)){
   meetingSliderBounds=null;slider.disabled=true;$("meeting-slider-value").textContent="—";return;
  }
- const local=E.local(target,home(),state.dst),day=G.dateKey(local);
- if(!meetingSliderBounds||meetingSliderBounds.date!==day){
-  const bounds=Q.dayBounds(day,home(),state.dst);
-  meetingSliderBounds=bounds?{...bounds,date:day}:null;
- }
- if(!meetingSliderBounds){slider.disabled=true;return;}
- const b=meetingSliderBounds;
- slider.min="0";slider.max=String(Math.round((b.end-b.start)/M)-1);slider.value=String(Math.round((target-b.start)/M));slider.disabled=false;
- $("meeting-slider-value").textContent=clockText(local)+(state.format===12?" "+meridiem(local):"");
+ if(recenter||!meetingSliderBounds)meetingSliderBounds=Q.centeredBounds(target,120);
+ const local=E.local(target,home(),state.dst),anchor=meetingSliderBounds.anchor;
+ slider.min="-720";slider.max="720";slider.value=String(Math.round((target-anchor)/M));slider.disabled=false;
+ $("meeting-slider-value").textContent=clockText(local)+(state.format===12?" "+meridiem(local):"")+(G.dateKey(local)!==G.dateKey(E.local(anchor,home(),state.dst))?" · "+dateText(local,true):"");
  slider.setAttribute("aria-valuetext",localLabel(target,state.home));
 }
-$("meeting-date").oninput=()=>{refreshMeetingChoices();syncMeetingSlider(meetingTarget());invalidateMeeting();};
-$("meeting-overlap").onchange=()=>{syncMeetingSlider(meetingTarget());invalidateMeeting();};
+$("meeting-date").oninput=()=>{refreshMeetingChoices();syncMeetingSlider(meetingTarget(),true);invalidateMeeting();};
+$("meeting-overlap").onchange=()=>{syncMeetingSlider(meetingTarget(),true);invalidateMeeting();};
 $("meeting-duration").onchange=invalidateMeeting;
 $("meeting-cities").onchange=invalidateMeeting;
 $("meeting-slider").oninput=()=>{
  if(!meetingSliderBounds)return;
- const target=meetingSliderBounds.start+Number($("meeting-slider").value)*M;
- $("meeting-date").value=E.inputValue(E.local(target,home(),state.dst));
+ const target=meetingSliderBounds.anchor+Number($("meeting-slider").value)*M;
+ const value=E.inputValue(E.local(target,home(),state.dst)),p=E.parseInput(value);
+ // At the supported calendar limits, keep the last valid position.
+ if(!p||value>"2100-12-30T23:59"){syncMeetingSlider(meetingTarget());return;}
+ $("meeting-date").value=value;
  refreshMeetingChoices(target);syncMeetingSlider(target);invalidateMeeting();
 };
 function updatePreferredAvailability(){
@@ -740,7 +738,7 @@ function renderPreferredPreview(){
   $("meeting-preview-status").textContent=t("Choose a valid local date and time.","请选择有效的当地日期和时间。");return;
  }
  try{
-  const b={start:meetingSliderBounds.start,end:meetingSliderBounds.end+120*M};
+  const b=meetingSliderBounds;
   if(meetingTrackCache.size>Math.max(64,ids.length*3))meetingTrackCache.clear();
   if(meetingPreviewCache.size>Math.max(64,ids.length*6))meetingPreviewCache.clear();
   const tracks=ids.map(id=>{
@@ -761,7 +759,7 @@ $("meeting-open").onclick=()=>{
  const now=Date.now(),target=Math.max(Math.ceil(instant()/M)*M,Math.ceil(Q.earliest(now)/(15*M))*15*M);
  $("meeting-date").value=E.inputValue(E.local(target,home(),state.dst));refreshMeetingChoices(target);
  $("meeting-duration").querySelector('input[value="30"]').checked=true;
- $("meeting-basis").textContent=t("Choose a time in "+name(home())+". Drag the slider to preview schedules. Select Suggest Alternatives to find nearby options starting at least 30 minutes from now.","选择"+name(home())+"的期望时间，拖动滑块预览各城市安排。点击建议方案，查找距离实际当前时间至少30分钟的备选时段。");
+ $("meeting-basis").textContent=t("Choose a time in "+name(home())+". Drag the slider up to 12 hours earlier or later to preview schedules. Select Suggest Alternatives to find nearby options starting at least 30 minutes from now.","选择"+name(home())+"的期望时间，向前或向后拖动滑块最多12小时，预览各城市安排。点击建议方案，查找距离实际当前时间至少30分钟的备选时段。");
  const box=$("meeting-cities");box.replaceChildren();
  for(const id of [state.home,...state.others]){const l=document.createElement("label"),b=document.createElement("input");b.type="checkbox";b.value=id;b.checked=true;b.disabled=id===state.home;l.append(b,document.createTextNode(name(byId.get(id))));box.append(l);}
  $("meeting-results").replaceChildren();$("meeting-preview").replaceChildren();$("meeting-status").textContent="";$("meeting-preview-status").textContent="";$("meeting-run").disabled=false;
@@ -770,21 +768,21 @@ $("meeting-open").onclick=()=>{
 $("meeting-close").onclick=()=>$("meeting-dialog").close();
 $("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;cancelMeetingPreview();$("meeting-run").disabled=false;meetingPreviewCache.clear();meetingTrackCache.clear();});
 // One UTC coordinate system per chart; HTML headings avoid SVG text overflow.
-function meetingGraphic(parent,s,ids,cache){
+function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  const figure=document.createElement("figure");figure.className="atlas-meeting-graphic";
  const labels={work:t("Work","工作"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日"),meeting:t("Meeting","会议")};
- const basis=Q.graphicBounds(s.start,s.end,home(),state.dst);
+ const basis=Q.centeredGraphicBounds(anchor,Math.round((s.end-s.start)/M));
  const start=basis.start,end=basis.end,L=12,R=328,x=at=>L+(at-start)/(end-start)*(R-L);
  const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst),homeMeeting=E.local(s.start,home(),state.dst);
  const clock=p=>pad(p.hour)+":"+pad(p.minute);
  const localRange=(a,b)=>clockText(a)+(state.format===12?" "+meridiem(a):"")+" – "+clockText(b)+(state.format===12?" "+meridiem(b):"")+(G.dateKey(a)!==G.dateKey(b)?" · "+dateText(b,true):"");
  const caption=document.createElement("div");caption.className="atlas-meeting-axis-caption";
- caption.textContent=name(home())+" · "+dateText(homeStart,true)+(end>basis.dayEnd?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
+ caption.textContent=name(home())+" · "+dateText(homeStart,true)+(G.dateKey(homeStart)!==G.dateKey(homeEnd)?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
  figure.append(caption);
  const axis=svg("svg",{viewBox:"0 0 340 18",class:"atlas-meeting-axis","aria-hidden":"true"});
  for(const [i,at] of basis.ticks.entries()){
   const part=E.local(at,home(),state.dst),last=i===basis.ticks.length-1;
-  const display=last&&part.hour===0&&part.minute===0&&dayDelta(part,homeStart)===1?"24:00":clock(part);
+  const display=clock(part);
   const label=svg("text",{x:x(at),y:12,"text-anchor":i===0?"start":last?"end":"middle",class:"atlas-schedule-label"});label.textContent=display;axis.append(label);
  }
  figure.append(axis);
@@ -823,7 +821,7 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCa
  card.dataset.meetingStart=String(s.start);
  addResultText(card,"h3",label);
  addResultText(card,"p",localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home));
- meetingGraphic(card,s,ids,graphicCache);
+ meetingGraphic(card,s,ids,graphicCache,preferred&&meetingSliderBounds?meetingSliderBounds.anchor:s.start);
  addResultText(card,"p",s.total===0?t("All Within Work Hours","所有城市均在工作时间内"):t("Some Participants Are Outside Work Hours","部分城市处于非工作时间"));
  for(let i=0;i<ids.length;i++){
   const p=s.per[i],id=ids[i];
