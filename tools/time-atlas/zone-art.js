@@ -151,8 +151,91 @@ function render(clock,svg){
   }
  }
 
+ function arcade(x,base,n,width){
+  const h=width*.46;
+  shape("M"+x+" "+base+"v-"+h+"h"+n*width+"v"+h+
+   range(n,()=> "h-3q-"+(width-6)/2+" -"+(h*1.64)+" -"+(width-6)+" 0h-3")+"Z");
+  detail("M"+x+" "+(base-h-3)+"h"+n*width);
+ }
+ const dome=(x,y,s=1)=>motif(x,y,s,"M-20 0V-26H-17Q-25 -40 -6 -49L0 -55L6 -49Q25 -40 17 -26H20V0Z","M0 -55V-62M-17 -26H17M-20 -22H20M-9 -26Q-14 -42 0 -55Q14 -42 9 -26M-8 0V-10A8 8 0 0 1 8 -10V0");
+ const steeple=(x,y,s=1)=>motif(x,y,s,"M-8 0V-40H-11L-5 -51L0 -78L5 -51L11 -40H8V0Z","M-8 -35H8M-3 -14V-25Q0 -31 3 -25V-14ZM0 -59V-41");
+ function europe(variant){
+  switch(variant){
+   case "clock":
+    atmosphere(221,33);
+    ridge("M9 81V66H45V58H92V48H164V60H184V52H207V69H253V53H271V47H284V65H352V81");
+    shape("M43 81V59H62V46L67 34L72 46V59H91V52H144V58H172V81Z");
+    detail(range(13,i=>"M"+(51+8*i)+" 65v11"));
+    motif(130,81,1,"M-12 0V-43H-15V-47H-11V-56H-8L0 -73L8 -56H11V-47H15V-43H12V0Z","M0 -73V-77M-11 -47H11M-12 -21H12M-6 -17V0M0 -17V0M6 -17V0");
+    circle(front,130,49,8);line("M130 43V49L135 51");
+    arcade(151,81,4,38);water();break;
+   case "coast":
+    atmosphere(238,31);
+    ridge("M9 81V37Q78 24 177 73L223 81M275 81Q299 57 352 64V81");
+    for(const [x,y,s] of [[73,59,.84],[96,61,1],[120,67,.9],[148,73,.88]])house(x,y,s);
+    shape("M8 48L54 52L98 63L173 72L210 81H8");
+    for(const [x,s] of [[83,1.05],[109,.9],[137,1.22],[165,.88],[187,.75]])house(x,81,s);
+    detail("M70 61H96M99 65H119M122 57H152M154 65H176M178 67H196");
+    sail(244,81,1.18);sail(288,81,.64);water();break;
+   case "arches":
+    atmosphere(89,30);
+    ridge("M9 80L49 53L112 68L209 32L242 51L277 40L352 69V81");
+    for(const [x,y,s] of [[114,68,1.13],[145,68,1.3],[176,68,1],[205,68,1.2],[239,68,1.4],[272,68,1.08]])house(x,y,s);
+    steeple(162,68,.77);
+    shape("M47 81V65H123V81ZM244 81V65H322V81Z");
+    arcade(108,81,3,48);
+    detail("M56 71H93M270 71H310M59 76H81M285 76H301");water();break;
+   case "spires":
+    atmosphere(266,31);
+    ridge("M10 81V63L64 44L112 68L177 38L245 51L295 38L347 61V81");
+    dome(119,81,.76);steeple(153,81,.93);steeple(240,81,.78);dome(270,81,.54);
+    shape("M56 81V72L82 59L105 72L141 58L160 68H226L253 63L292 70L309 60L333 73V81Z");
+    dome(194,81,1.1);dome(163,81,.56);dome(225,81,.56);
+    detail("M82 87H275M120 92H241M156 97H203");break;
+   default:return false;
+  }
+ }
+ function eastAsia(variant){
+  switch(variant){
+   case "towers":
+    atmosphere(92,31);
+    ridge("M8 81L51 48L68 56L109 47L139 61L180 39L230 64L269 37L298 54L315 45L352 68V81");
+    city(74,81,[[19,16],[14,25],[17,38,"arc"],[14,27],[26,55,"slope"],[17,34],[27,63,"arc"],[11,25],[20,42],[12,29],[18,19]]);
+    detail("M214 18Q200 44 222 81M125 63L133 58M232 42V78M239 42V78");
+    line("M16 81H344");detail("M60 87H151M173 87H301M123 93H242");break;
+   case "harbour":
+    atmosphere(246,27);
+    ridge("M8 81V54L33 49L71 29L113 46L143 26L175 42L195 37L241 54L294 31L322 46L351 52V81");
+    city(38,75,[[12,17],[12,24],[11,14],[16,29],[9,24],[14,19],[11,31],[16,20],[13,30],[12,23],[18,46,"arc"],[14,31],[12,22],[11,32],[14,26],[10,16],[16,23],[12,20],[15,14],[16,22]]);
+    shape("M119 75V32L141 46V75ZM110 75V53L119 46V75Z");
+    line("M119 32V21M124 35V24M119 46L141 65M141 46L119 65");
+    detail("M15 75H350M109 78H148M165 78H186M233 78H281M108 84H160M233 87H268M132 92H210M179 97H202");
+    motif(205,86,.85,"M-21 -6H21L16 0H-16ZM-15 -6V-12H15V-6ZM-9 -12V-17H9V-12Z","M-11 -9H11M0 -17V-21");break;
+   case "volcano":
+    atmosphere(254,31);
+    ridge("M10 81L83 51L157 67L194 47L254 61L297 48L350 72V81");
+    shape("M44 81Q141 55 162 20L183 20Q215 61 313 81Z");
+    detail("M136 45L154 37L151 46L171 33L183 41L184 34L205 46M158 53L122 68M210 54L242 69");
+    city(79,81,[[16,14],[10,21],[16,11],[13,18],[14,15],[17,22],[17,13],[10,18],[18,11],[12,17],[13,23],[18,14],[20,10]]);
+    motif(243,81,.68,"M-16 0L-8 -28H-12V-34H-6L0 -71L6 -34H12V-28H8L16 0Z","M-7 0L9 -23M7 0L-9 -23M0 -71V-82");
+    line("M28 81H332");detail("M91 87H161M180 87H266M136 93H222");break;
+   case "river":
+    atmosphere(107,30);
+    ridge("M9 81L55 40L74 55L108 48L148 62L201 29L246 55L269 46L324 32L351 56V81");
+    ridge("M8 81Q115 28 195 67Q297 39 352 66V81");
+    city(108,73,[[17,12],[15,23],[11,18],[16,31],[12,17],[23,29,"slope"],[19,21],[11,26],[14,13]]);
+    motif(263,64,.7,"M-4 0L-2 -36H-8L-10 -46H10L8 -36H2L4 0Z","M0 -46V-71M-8 -41H8");
+    shape("M223 79Q246 44 293 58L352 69V81H223");
+    line("M8 72H306M8 76H318M85 76V83M117 76V83M149 76V83M181 76V83M213 76V83");
+    detail("M32 85H116M131 85H198M214 85H304M99 91H175M199 91H266M146 96H204");break;
+   default:return false;
+  }
+ }
+
  const families=new Map([
-  ["northAmerica",northAmerica]
+  ["northAmerica",northAmerica],
+  ["europe",europe],
+  ["eastAsia",eastAsia]
  ]);
  const draw=families.get(clock.artFamily);
  if(!draw||draw(clock.artVariant)===false){
