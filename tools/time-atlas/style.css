@@ -90,8 +90,10 @@
 
 /* Compact cards share the landmark outline and keep the skyline behind both rows. */
 .atlas-compact{row-gap:10px}
-.atlas-compact .atlas-card{container-type:inline-size;min-height:calc(var(--card-height) / 2);padding:8px 14px;gap:4px;border-radius:14px}
-.atlas-compact .atlas-card .atlas-sky{height:100%;bottom:0;opacity:.46}
+.atlas-card{container-type:inline-size;row-gap:0}
+.atlas-compact .atlas-card{min-height:calc(var(--card-height) / 2);padding:8px 14px;gap:4px;border-radius:14px}
+.atlas-sky{max-height:100%}
+.atlas-compact .atlas-card .atlas-sky{bottom:0;opacity:.46}
 .atlas-compact .atlas-card-top{gap:8px}
 .atlas-compact .atlas-time{font-size:clamp(32px,11cqi,42px)}
 .atlas-compact .atlas-home{line-height:1.25;margin-top:2px}
@@ -119,4 +121,18 @@
   1px 1px 0 rgb(var(--atlas-card-rgb)),
   0 0 4px rgb(var(--atlas-card-rgb)),
   0 0 7px rgb(var(--atlas-card-rgb));
+}
+
+/* Let the rows resize in flow, so a second tap can reverse the transition. */
+@media (prefers-reduced-motion:no-preference){
+ .atlas-cards{--view-motion:260ms cubic-bezier(.32,.1,.2,1);transition:row-gap var(--view-motion)}
+ .atlas-card{transition:min-height var(--view-motion),padding-top var(--view-motion),padding-bottom var(--view-motion),border-radius var(--view-motion),row-gap var(--view-motion)}
+ .atlas-card-top{transition:column-gap var(--view-motion)}
+ .atlas-card-actions{transition:margin-top var(--view-motion),column-gap var(--view-motion)}
+ .atlas-card-actions button{transition:padding var(--view-motion),line-height var(--view-motion)}
+ .atlas-time,.atlas-city h2,.atlas-home,.atlas-date,.atlas-offset{
+  transition:font-size var(--view-motion),line-height var(--view-motion),margin-top var(--view-motion),opacity var(--view-motion)
+ }
+ .atlas-sky{transition:opacity var(--view-motion),bottom var(--view-motion)}
+ #compact{transition:color 160ms,background-color 160ms,border-color 160ms}
 }
