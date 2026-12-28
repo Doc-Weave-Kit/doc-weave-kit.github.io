@@ -76,14 +76,17 @@ const fallback={id:"browser-local",en:zoneTail,zh:zoneTail,zone:canon,landmark:"
 byId.set(fallback.id,fallback);
 const homeDefault=(detected||fallback).id;
 const G=globalThis.TimeAtlasPlanner;
-const defaults={showWork:false,showDst:false,animateSky:false,profiles:{},home:homeDefault,others:["new-york","london","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:false,dockCollapsed:false,live:true,instant:Date.now()};
+const defaults={showWork:false,showDst:true,animateSky:true,profiles:{},home:homeDefault,others:["new-york","london","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:false,dockCollapsed:false,live:true,instant:Date.now()};
 let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
 const validInstant=x=>typeof x==="number"&&Number.isFinite(x)&&x>=Date.UTC(1899,11,30)&&x<=Date.UTC(2101,0,2);
 const state={home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact===true,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
 function clean(){state.others=[...new Set(state.others)].filter(id=>typeof id==="string"&&byId.has(id)&&id!==state.home);}
 clean();
-Object.assign(state,{showWork:false,showDst:false,animateSky:false,profiles:{}});
+Object.assign(state,{showWork:false,showDst:true,animateSky:true,profiles:{}});
 try{Object.assign(state,G.validateGroups(saved,id=>byId.has(id)));G.applyGroup(state,state.activeGroup);}catch{Object.assign(state,G.migrate(state));}
+// The old release defaulted both features to off. Apply the new defaults once,
+// then respect any explicit choices made in this release or later.
+G.applyVisualDefaults(state,saved.visualDefaultsVersion);
 let sharedView=false,receivedDuration=null;
 const shareParam=new URLSearchParams(location.search).get("atlas");
 if(shareParam!==null){
@@ -321,7 +324,7 @@ function setSortMode(on){
  cardGrid.classList.toggle("atlas-sort-mode",on);
  $("sort-label").textContent=on?t("Done","完成"):t("Sort","排序");
  $("sort").classList.toggle("primary",on);$("sort").setAttribute("aria-pressed",String(on));
- for(const id of ["settings","compact","share","add","group-select","group-manage","profiles-open","meeting-open"])$(id).disabled=on;
+ for(const id of ["settings","compact","share","add","groups-toggle","group-select","group-manage","profiles-open","meeting-open"])$(id).disabled=on;
  for(const card of cardGrid.children){
   const movable=card.dataset.cityId!==state.home;
   card.classList.toggle("atlas-movable",on&&movable);
@@ -591,7 +594,7 @@ function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","�
 function syncSettings(){
  syncCompactView();syncDock();localizeOptions();syncGroups();syncSky();$("show-work").checked=state.showWork;$("show-dst").checked=state.showDst;$("animate-sky").checked=state.animateSky; $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
-function openSettings(){finishMotion();syncSettings();$("settings-dialog").showModal();$("settings-title").focus({preventScroll:true});
+function openSettings(){finishMotion();syncSettings();$("backup-section").open=false;$("offline-section").open=false;$("settings-dialog").showModal();$("settings-title").focus({preventScroll:true});
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
 for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value],["show-work","showWork",el=>el.checked],["show-dst","showDst",el=>el.checked],["animate-sky","animateSky",el=>el.checked]])$(id).onchange=()=>{state[prop]=read($(id));syncSky();persist();update();};
@@ -690,40 +693,78 @@ $("meeting-run").onclick=async()=>{
  }catch{if(job===meetingGeneration)status.textContent=t("Unable to calculate this date.","无法计算该日期。");}
  finally{if(job===meetingGeneration)$("meeting-run").disabled=false;}
 };
+let groupBarOpen=false,renamingGroup=null;
+function syncGroupBar(){
+ $("group-bar").hidden=!groupBarOpen;
+ $("groups-toggle").setAttribute("aria-expanded",String(groupBarOpen));
+ const label=groupBarOpen?t("Hide groups","隐藏分组"):t("Show groups","显示分组");
+ $("groups-toggle").title=label;$("groups-toggle").setAttribute("aria-label",label);
+ for(const [id,en,cn] of [["profiles-open","City details","城市设置"],["meeting-open","Find meeting","会议时间"]]){
+  $(id).title=t(en,cn);$(id).setAttribute("aria-label",t(en,cn));
+ }
+}
+$("groups-toggle").onclick=()=>{groupBarOpen=!groupBarOpen;syncGroupBar();};
 function syncGroups(){
  const select=$("group-select");select.replaceChildren();
  for(const g of state.groups){const o=document.createElement("option");o.value=g.id;o.textContent=g.name;select.append(o);}
- select.value=state.activeGroup;select.setAttribute("aria-label",t("City group","城市分组"));
+ select.value=state.activeGroup;select.setAttribute("aria-label",t("City group","城市分组"));syncGroupBar();
 }
 function switchGroup(id){
  if(id===state.activeGroup)return;
  finishMotion();finishCardRemovals();G.syncGroup(state);G.applyGroup(state,id);persist();syncSettings();renderCards();update();
 }
 $("group-select").onchange=()=>switchGroup($("group-select").value);
-function groupName(){return $("group-name").value.trim();}
 function groupError(message){$("group-status").textContent=message;}
+function groupButton(parent,label,action,{danger=false,disabled=false,primary=false}={}){
+ const b=document.createElement("button");b.type="button";b.className="atlas-btn"+(danger?" atlas-danger":"")+(primary?" primary":"");b.textContent=label;b.disabled=disabled;b.onclick=action;parent.append(b);return b;
+}
 function groupForm(){
- $("group-name").value=state.groups.find(g=>g.id===state.activeGroup).name;
- $("group-delete").disabled=state.groups.length<2;$("group-new").disabled=$("group-duplicate").disabled=state.groups.length>=30;
- groupError("");
+ G.syncGroup(state);const list=$("group-list");list.replaceChildren();
+ $("group-new").disabled=state.groups.length>=30;
+ for(const g of state.groups){
+  const active=g.id===state.activeGroup,row=document.createElement("article"),head=document.createElement("div"),actions=document.createElement("div");
+  row.className="atlas-group-row";row.classList.toggle("is-active",active);head.className="atlas-group-row-head";actions.className="atlas-group-row-actions";
+  if(renamingGroup===g.id){
+   const input=document.createElement("input");input.type="text";input.maxLength=60;input.value=g.name;input.setAttribute("aria-label",t("Group name","分组名称"));head.append(input);
+   const save=()=>{const label=input.value.trim();if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}g.name=label;renamingGroup=null;persist();syncGroups();groupError("");groupForm();};
+   groupButton(actions,t("Save","保存"),save,{primary:true});
+   groupButton(actions,t("Cancel","取消"),()=>{renamingGroup=null;groupError("");groupForm();});
+   input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();save();}});
+  }else{
+   const label=document.createElement("div");label.className="atlas-group-row-name";
+   const title=document.createElement("strong");title.textContent=g.name;
+   const count=document.createElement("small");count.textContent=(1+g.config.others.length)+t(1+g.config.others.length===1?" city":" cities"," 个城市");
+   label.append(title,count);head.append(label);
+   if(active){const current=document.createElement("span");current.className="atlas-group-current";current.textContent=t("Current","当前");head.append(current);}
+   else groupButton(head,t("Switch","切换"),()=>{switchGroup(g.id);renamingGroup=null;groupError("");groupForm();});
+   groupButton(actions,t("Rename","重命名"),()=>{renamingGroup=g.id;groupError("");groupForm();list.querySelector("input")?.focus();});
+   groupButton(actions,t("Duplicate","复制"),()=>addGroup(g),{disabled:state.groups.length>=30});
+   groupButton(actions,t("Delete","删除"),()=>deleteGroup(g),{danger:true,disabled:state.groups.length<2});
+  }
+  row.append(head,actions);list.append(row);
+ }
 }
-$("group-manage").onclick=()=>{finishMotion();groupForm();$("group-dialog").showModal();};
+$("group-manage").onclick=()=>{finishMotion();renamingGroup=null;$("group-name").value="";groupError("");groupForm();$("group-dialog").showModal();};
 $("group-close").onclick=()=>$("group-dialog").close();
-function addGroup(duplicate){
+function addGroup(source=null){
  if(state.groups.length>=30)return;
- const label=groupName();if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}
- const config=G.snapshot(state);
- if(!duplicate){config.others=[];config.profiles={};}
+ const suffix=t(" copy"," 副本"),label=source?source.name.slice(0,60-suffix.length)+suffix:$("group-name").value.trim();
+ if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}
+ G.syncGroup(state);
+ const config=source?G.snapshot(source.config):G.snapshot(state);
+ if(!source){config.others=[];config.profiles={};config.showDst=true;config.animateSky=true;}
  const id="g-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);
- state.groups.push({id,name:label,config});switchGroup(id);groupForm();
+ state.groups.push({id,name:label,config});switchGroup(id);renamingGroup=null;$("group-name").value="";groupError("");groupForm();
 }
-$("group-new").onclick=()=>addGroup(false);
-$("group-duplicate").onclick=()=>addGroup(true);
-$("group-rename").onclick=()=>{const label=groupName();if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}state.groups.find(g=>g.id===state.activeGroup).name=label;persist();syncGroups();groupForm();};
-$("group-delete").onclick=()=>{
- if(state.groups.length<2||!window.confirm(t("Delete this group and its city settings?","删除此分组及其城市设置？")))return;
- finishMotion();state.groups=state.groups.filter(g=>g.id!==state.activeGroup);G.applyGroup(state,state.groups[0].id);persist();syncSettings();renderCards();update();groupForm();
-};
+$("group-new").onclick=()=>addGroup();
+$("group-name").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addGroup();}});
+function deleteGroup(g){
+ if(state.groups.length<2||!window.confirm(t("Delete group "+g.name+" and its city settings?","删除分组「"+g.name+"」及其城市设置？")))return;
+ finishMotion();G.syncGroup(state);
+ state.groups=state.groups.filter(item=>item.id!==g.id);
+ if(state.activeGroup===g.id)G.applyGroup(state,state.groups[0].id);
+ persist();syncSettings();renderCards();update();renamingGroup=null;groupError("");groupForm();
+}
 const timeField=n=>pad(Math.floor(n/60))+":"+pad(n%60);
 function parseMinute(s){return /^\d{2}:\d{2}$/.test(s)?Number(s.slice(0,2))*60+Number(s.slice(3)):NaN;}
 const lines=s=>s.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
@@ -748,20 +789,27 @@ $("profile-save").onclick=()=>{
   state.profiles[$("profile-city").value]=pr;persist();renderCards();update();$("profile-dialog").close();
  }catch{$("profile-status").textContent=t("Check the time ranges, contact lengths and dates.","请检查时间范围、联系人长度和日期格式。");}
 };
-function syncReset(){ $("reset-confirm").disabled=!$("reset-settings-choice").checked&&!$("reset-cities-choice").checked; }
+const resetInputs=()=>Array.from($("reset-options").querySelectorAll('input[type="checkbox"]'));
+function syncReset(){$("reset-confirm").disabled=!resetInputs().some(b=>b.checked);}
 $("reset-cities").onclick=()=>{
- $("reset-settings-choice").checked=false;$("reset-cities-choice").checked=false;syncReset();$("reset-dialog").showModal();
+ for(const b of resetInputs())b.checked=false;
+ $("reset-groups-choice").disabled=state.groups.length<2;
+ syncReset();$("reset-dialog").showModal();
 };
-$("reset-settings-choice").onchange=syncReset;
-$("reset-cities-choice").onchange=syncReset;
+$("reset-options").addEventListener("change",syncReset);
+$("reset-select-all").onclick=()=>{
+ const boxes=resetInputs().filter(b=>b.value!=="groups"&&!b.disabled),all=boxes.every(b=>b.checked);
+ for(const b of boxes)b.checked=!all;syncReset();
+};
 $("reset-cancel").onclick=()=>$("reset-dialog").close();
 $("reset-confirm").onclick=()=>{
- const settings=$("reset-settings-choice").checked,cities=$("reset-cities-choice").checked;
- if(!settings&&!cities)return;
- finishMotion();
- if(settings)for(const prop of ["step","format","dst","offsetMode","compact","dockCollapsed","showWork","showDst","animateSky"])state[prop]=defaults[prop];
- if(cities){state.home=defaults.home;state.others=[...defaults.others];state.profiles={};clean();}
- persist();syncSettings();if(cities)renderCards();update();$("reset-dialog").close();
+ const selected=new Set(resetInputs().filter(b=>b.checked&&!b.disabled).map(b=>b.value));
+ if(!selected.size)return;
+ if(selected.has("groups")&&!window.confirm(t("Permanently delete every other group?","永久删除当前分组以外的所有分组？")))return;
+ finishMotion();finishCardRemovals();
+ G.resetItems(state,defaults,selected,Date.now());clean();
+ if(selected.has("time")){receivedDuration=null;lastTap=null;}
+ persist();syncSettings();renderCards();update();$("reset-dialog").close();
 };
 let cityMode="add",draftCities=[];
 function openCity(mode){

@@ -34,6 +34,34 @@ function validateGroups(data,hasCity){
 function migrate(s){return {groups:[{id:"default",name:"Default",config:snapshot(s)}],activeGroup:"default"};}
 function syncGroup(s){const g=s.groups.find(g=>g.id===s.activeGroup);if(g)g.config=snapshot(s);}
 function applyGroup(s,id){const g=s.groups.find(g=>g.id===id);if(!g)throw Error("unknown group");Object.assign(s,clone(g.config));s.activeGroup=id;}
+function applyVisualDefaults(s,version){
+ if(version!==1){
+  for(const g of s.groups){g.config.showDst=true;g.config.animateSky=true;}
+  s.showDst=true;s.animateSky=true;
+ }
+ s.visualDefaultsVersion=1;
+}
+function resetItems(s,d,selected,now=Date.now()){
+ const copy=keys=>{for(const k of keys)s[k]=clone(d[k]);};
+ if(selected.has("clock"))copy(["format","dst","offsetMode"]);
+ if(selected.has("ruler"))copy(["step","dockCollapsed"]);
+ if(selected.has("appearance"))copy(["compact","showWork","showDst","animateSky"]);
+ if(selected.has("home"))copy(["home"]);
+ if(selected.has("cities"))copy(["others"]);
+ if(selected.has("home")||selected.has("cities"))s.others=[...new Set(s.others)].filter(id=>id!==s.home);
+ if(selected.has("notes")||selected.has("schedule")){
+  const profiles=Object.create(null);
+  for(const [id,old] of Object.entries(s.profiles)){
+   const p=selected.has("schedule")?defaultProfile():clone(old);
+   if(!selected.has("notes")){p.note=old.note;p.contacts=[...old.contacts];}
+   else{p.note="";p.contacts=[];}
+   profiles[id]=p;
+  }
+  s.profiles=profiles;
+ }
+ if(selected.has("time")){s.live=true;s.instant=now;}
+ if(selected.has("groups"))s.groups=s.groups.filter(g=>g.id===s.activeGroup);
+}
 function profile(s,id){return own(s.profiles,id)?s.profiles[id]:defaultProfile();}
 const dateKey=p=>String(p.year).padStart(4,"0")+"-"+String(p.month).padStart(2,"0")+"-"+String(p.day).padStart(2,"0");
 function dayAllowed(p,profile){
@@ -47,5 +75,5 @@ function status(p,pr){
  if(!workingDay)return "off";
  return inside(m,pr.contactStart,pr.contactEnd)?"contact":"rest";
 }
-root.TimeAtlasPlanner={groupKeys,defaultProfile,validateProfile,snapshot,validateConfig,validateGroups,migrate,syncGroup,applyGroup,profile,dateKey,status,inside};
+root.TimeAtlasPlanner={groupKeys,defaultProfile,validateProfile,snapshot,validateConfig,validateGroups,migrate,syncGroup,applyGroup,applyVisualDefaults,resetItems,profile,dateKey,status,inside};
 })(globalThis);
