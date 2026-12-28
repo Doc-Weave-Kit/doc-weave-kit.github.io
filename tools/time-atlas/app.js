@@ -1,6 +1,17 @@
 (()=>{"use strict";
 const E=globalThis.TimeAtlasEngine, cities=globalThis.TimeAtlasCities.filter(c=>E.canonical(c.zone)), M=E.MIN, key="dwk-time-atlas-v1";
 const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang==="zh-CN", t=(a,b)=>zh()?b:a, byId=new Map(cities.map(c=>[c.id,c]));
+// Keep the original controls and the language/theme listeners installed by site.js.
+const standaloneMode=window.matchMedia("(display-mode: standalone)");
+function syncWindowLayout(){
+ const standalone=navigator.standalone===true||
+  (standaloneMode.matches&&navigator.vendor==="Apple Computer, Inc.");
+ document.body.classList.toggle("atlas-standalone",standalone);
+ const target=standalone?$("atlas-preferences"):document.querySelector("header .navlinks");
+ if($("lang").parentElement!==target)target.append($("lang"),$("theme"));
+}
+syncWindowLayout();
+standaloneMode.addEventListener("change",syncWindowLayout);
 const browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC", canon=E.canonical(browserZone)||"UTC";
 const zoneTail=browserZone.split("/").pop().replace(/_/g," ");
 const detected=cities.find(c=>E.canonical(c.zone)===canon&&c.en.toLowerCase()===zoneTail.toLowerCase())||cities.find(c=>E.canonical(c.zone)===canon);
@@ -422,6 +433,6 @@ function refreshDate(){
 }
 $("date-value").oninput=refreshDate;$("date-close").onclick=()=>$("date-dialog").close();$("date-apply").onclick=()=>{if(!dateChoices.length)return;const ms=dateChoices.length===1?dateChoices[0]:Number($("overlap-choice").value);if(!dateChoices.includes(ms))return;selectTime(ms);$("date-dialog").close();};
 window.addEventListener("dwk-language",()=>{localizeOptions();renderCards();update();showStorage();if($("city-dialog").open){$("city-title").textContent=cityMode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");renderCities();}if($("date-dialog").open&&dateCity){$("date-title").textContent=name(dateCity);refreshDate();}});
-window.addEventListener("pageshow",()=>{update();});window.addEventListener("resize",()=>update());document.addEventListener("visibilitychange",()=>{if(document.hidden){stopCardDrag();finishMotion();}else update();});window.addEventListener("pagehide",finishMotion);
+window.addEventListener("pageshow",()=>{syncWindowLayout();update();});window.addEventListener("resize",()=>update());document.addEventListener("visibilitychange",()=>{if(document.hidden){stopCardDrag();finishMotion();}else update();});window.addEventListener("pagehide",finishMotion);
 syncSettings();renderCards();persist();update();let lastMinute=Math.floor(Date.now()/M);setInterval(()=>{const minute=Math.floor(Date.now()/M);if(state.live&&!drag&&!document.hidden&&minute!==lastMinute){lastMinute=minute;update()}},1000);
 })();

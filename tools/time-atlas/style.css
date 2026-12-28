@@ -136,3 +136,26 @@
  .atlas-sky{transition:opacity var(--view-motion),bottom var(--view-motion)}
  #compact{transition:color 160ms,background-color 160ms,border-color 160ms}
 }
+
+/* Safari web app windows use a single title row inside the safe area. */
+.atlas-standalone > header,.atlas-standalone .atlas-back{display:none}
+.atlas-standalone .atlas-main{
+ padding-top:calc(18px + env(safe-area-inset-top,0px));
+ padding-left:max(28px,env(safe-area-inset-left,0px));
+ padding-right:max(28px,env(safe-area-inset-right,0px))
+}
+.atlas-standalone .atlas-head{margin-top:0;align-items:stretch}
+.atlas-standalone .atlas-title-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+.atlas-standalone .atlas-title-row h1{margin:0}
+.atlas-standalone #atlas-preferences{display:flex;align-items:center;flex:none;gap:8px;font-size:14px}
+.atlas-standalone .control{height:40px;min-width:40px;padding:0 10px}
+@media(min-width:701px){
+ .atlas-standalone .atlas-head{display:grid;grid-template-columns:auto 1fr;align-items:center;row-gap:0}
+ .atlas-standalone .atlas-intro{display:contents}
+ .atlas-standalone .eyebrow,.atlas-standalone .atlas-title-row{grid-column:1/-1}
+ .atlas-standalone .atlas-actions{justify-content:flex-end}
+}
+@media(max-width:700px){
+ .atlas-standalone .atlas-main{padding-left:max(15px,env(safe-area-inset-left,0px));padding-right:max(15px,env(safe-area-inset-right,0px))}
+ .atlas-standalone .atlas-title-row h1{font-size:clamp(28px,9vw,36px)}
+}
