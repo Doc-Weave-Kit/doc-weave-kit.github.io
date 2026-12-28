@@ -355,7 +355,7 @@ $("compact").onclick=()=>{
  finishCardRemovals();finishMotion();
  state.compact=!state.compact;
  syncCompactView();
- persist();
+ persist();update();
 };
 function setSortMode(on){
  if(lockedShare)on=false;
@@ -455,7 +455,7 @@ function renderCards(){
   const c=byId.get(id), isHome=id===state.home, a=document.createElement("article");
   a.className="atlas-card";a.dataset.cityId=id;a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-clock-line"><div class="atlas-time"><span></span><small></small></div></div><div class="atlas-home"></div><div class="atlas-work-status" hidden></div><div class="atlas-meeting-end" hidden></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"><span class="atlas-date-text"></span><span class="atlas-day-relation" hidden></span></div><div class="atlas-offset"></div><div class="atlas-city-note"></div><div class="atlas-city-contacts"></div><div class="atlas-clock-change" hidden></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
   a.append(sky(c));const q=s=>a.querySelector(s);
-  q("h2").textContent=name(c);const pr=G.profile(state,id);q(".atlas-city-note").textContent=pr.note;q(".atlas-city-contacts").textContent=pr.contacts.join(" · ");if(isHome){const mark=q(".atlas-home"),house=svg("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true",class:"atlas-home-icon"}),label=document.createElement("span");house.append(svg("path",{d:"M3 10.5 12 3l9 7.5M5.5 9v11h13V9M10 20v-6h4v6"}));label.textContent=t("HOME CITY","当前城市");mark.append(house,label);}const homeOffset=isHome?document.createElement("span"):null;if(homeOffset){homeOffset.className="atlas-home-time-offset";homeOffset.hidden=true;q(".atlas-clock-line").append(homeOffset);}const landmark=q(".atlas-landmark"),landmarkText=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
+  q("h2").textContent=name(c);const pr=G.profile(state,id);q(".atlas-city-note").textContent=pr.note;q(".atlas-city-contacts").textContent=pr.contacts.join(" · ");if(isHome){const mark=q(".atlas-home"),house=svg("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true",class:"atlas-home-icon"}),label=document.createElement("span");house.append(svg("path",{d:"M3 10.5 12 3l9 7.5M5.5 9v11h13V9M10 20v-6h4v6"}));label.textContent=t("HOME CITY","当前城市");mark.append(house,label);}const homeOffset=isHome?document.createElement("span"):null;if(homeOffset){homeOffset.className="atlas-home-time-offset";homeOffset.hidden=true;const amount=document.createElement("span"),caption=document.createElement("small");amount.className="atlas-home-offset-amount";caption.className="atlas-home-offset-caption";homeOffset.append(amount,caption);q(".atlas-clock-line").append(homeOffset);}const landmark=q(".atlas-landmark"),landmarkText=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
   const parts=landmarkText.split(/\s*[·•]\s*|\s+\.\s+/).map(v=>v.trim()).filter(Boolean);
   landmark.title=landmarkText;
   if(parts.length>1){landmark.classList.add("has-parts");for(const part of parts.slice(0,2)){const line=document.createElement("span");line.className="atlas-landmark-part";line.textContent=part;landmark.append(line);}}
@@ -477,13 +477,18 @@ function syncTimeOffset(ms=instant()){
  const homeOffset=cardRefs.find(ref=>ref.homeOffset)?.homeOffset;
  if(homeOffset)homeOffset.hidden=hide;
  if(hide)return;
- const delta=Q.elapsedOffset(ms,Date.now()),parts=[];
- if(delta.days)parts.push(delta.days+t("d","天"));
- if(delta.hours)parts.push(delta.hours+t("h","小时"));
- if(delta.remainder||!parts.length)parts.push(delta.remainder+t("m","分钟"));
+ const delta=Q.elapsedOffset(ms,Date.now()),parts=[],compactParts=[];
+ if(delta.days){parts.push(delta.days+t("d","天"));compactParts.push(delta.days+t("d","天"));}
+ if(delta.hours){parts.push(delta.hours+t("h","小时"));compactParts.push(delta.hours+t("h","时"));}
+ if(delta.remainder||!parts.length){parts.push(delta.remainder+t("m","分钟"));compactParts.push(delta.remainder+t("m","分"));}
  const short=delta.minutes===0?t("0m","0分钟"):(delta.minutes<0?"−":"+")+parts.join(" ");
- const value=delta.minutes===0?t("Current minute","当前分钟"):short+t(" from now","（相对现在）");
- if(homeOffset){homeOffset.textContent=value;homeOffset.title=value;homeOffset.setAttribute("aria-label",value);}
+ const value=delta.minutes===0?t("Current minute","当前分钟"):short+t(" from now","（距离现在）");
+ if(homeOffset){
+  const amount=delta.minutes===0?t("0m","0分"):(delta.minutes<0?"−":"+")+compactParts.join(t(" ",""));
+  homeOffset.querySelector(".atlas-home-offset-amount").textContent=amount;
+  homeOffset.querySelector(".atlas-home-offset-caption").textContent=t("From now","距离现在");
+  homeOffset.title=value;homeOffset.setAttribute("aria-label",value);
+ }
  for(const label of [el,collapsed]){
   label.textContent=value;label.title=value;
   label.dataset.direction=delta.minutes<0?"past":delta.minutes>0?"future":"same";
@@ -495,10 +500,10 @@ function update(force=true){
  const ms=instant(), minute=Math.floor(ms/M);
  if(force||minute!==lastDisplayMinute){
   lastDisplayMinute=minute;
-  const base=E.effective(ms,home(),state.dst), homeParts=E.local(ms,home(),state.dst);
+  const base=E.effective(ms,home(),state.dst), homeParts=E.local(ms,home(),state.dst),now=Date.now();
   for(const {c,a,time,ampm,date,relation,offset,work,meetingEnd} of cardRefs){
    const p=E.local(ms,c,state.dst), o=E.effective(ms,c,state.dst);
-   time.textContent=clockText(p);ampm.textContent=state.format===12?meridiem(p):"";date.textContent=dateText(p);
+   time.textContent=clockText(p);ampm.textContent=state.format===12?meridiem(p):"";date.textContent=state.compact?P.compactDateText(p,E.local(now,c,state.dst).year,zh()):dateText(p);date.title=dateText(p);
    meetingEnd.hidden=!lockedShare?.duration;
    if(lockedShare?.duration){const end=E.local(ms+lockedShare.duration*M,c,state.dst);meetingEnd.textContent=t("Ends ","结束 ")+clockText(end)+(state.format===12?" "+meridiem(end):"")+(dayDelta(end,p)?" · "+dateText(end,true):"");}
    const delta=dayDelta(p,homeParts);relation.textContent=dayRelation(delta);relation.hidden=delta===0;relation.title=relation.hidden?"":t("Calendar date relative to home city","相对于当前城市的日期");
