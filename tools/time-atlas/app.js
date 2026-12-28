@@ -133,7 +133,7 @@ const cardGrid=$("cards");
 function setSortMode(on){
  stopCardDrag(true);sortMode=on;
  cardGrid.classList.toggle("atlas-sort-mode",on);
- $("sort").textContent=on?t("Done","完成"):t("Sort","排序");
+ $("sort-label").textContent=on?t("Done","完成"):t("Sort","排序");
  $("sort").classList.toggle("primary",on);$("sort").setAttribute("aria-pressed",String(on));
  $("settings").disabled=on;$("add").disabled=on;
  for(const card of cardGrid.children){
@@ -351,7 +351,7 @@ function localizeOptions(){for(const option of document.querySelectorAll("#setti
 function syncSettings(){
  localizeOptions(); $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
-function openSettings(){finishMotion();syncSettings();$("settings-dialog").showModal();
+function openSettings(){finishMotion();syncSettings();$("settings-dialog").showModal();$("settings-title").focus({preventScroll:true});
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
 for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value]])$(id).onchange=()=>{state[prop]=read($(id));persist();update();};
