@@ -1,6 +1,15 @@
 (()=>{"use strict";
 const E=globalThis.TimeAtlasEngine, cities=globalThis.TimeAtlasCities.filter(c=>E.canonical(c.zone)), M=E.MIN, key="dwk-time-atlas-v1";
 const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang==="zh-CN", t=(a,b)=>zh()?b:a, byId=new Map(cities.map(c=>[c.id,c]));
+
+/* Focus the static heading before any native input can receive modal autofocus. */
+function openDialog(id){
+ const dialog=$(id);if(dialog.open)return;
+ const heading=dialog.querySelector("h2");
+ dialog.showModal();dialog.scrollTop=0;
+ heading.focus({preventScroll:true});
+}
+
 // Preserve the site identity for tabs when returning from the standalone view.
 const favicon=$("atlas-icon"),siteIcon=favicon.href;
 const appIcon=document.querySelector('link[rel="apple-touch-icon"]').href;
@@ -51,7 +60,7 @@ async function copyOrShow(value,status){
 }
 function openShare(ms,ids,kind="tool",duration=null){
  finishMotion();shareInstant=Math.floor(ms/M)*M;shareIds=[...ids];sharedDuration=duration;
- $("share-kind").value=kind;$("share-duration").value=String(duration??60);refreshShare();$("share-dialog").showModal();
+ $("share-kind").value=kind;$("share-duration").value=String(duration??60);refreshShare();openDialog("share-dialog");
 }
 $("share").onclick=()=>openShare(instant(),[state.home,...state.others],"tool",receivedDuration);
 $("share-kind").onchange=refreshShare;
@@ -311,7 +320,7 @@ function removeCityCard(id,card){
 function syncCompactView(){
  cardGrid.classList.toggle("atlas-compact",state.compact);
  $("compact").setAttribute("aria-pressed",String(state.compact));
- $("compact").title=state.compact?t("Expand cards","展开卡片"):t("Compress cards","压缩卡片");
+ $("compact").title=state.compact?t("Expand Cards","展开卡片"):t("Compress Cards","压缩卡片");
 }
 $("compact").onclick=()=>{
  finishCardRemovals();finishMotion();
@@ -413,7 +422,7 @@ function renderCards(){
  const frag=document.createDocumentFragment();cardRefs=[];
  for(const id of [state.home,...state.others]){
   const c=byId.get(id), isHome=id===state.home, a=document.createElement("article");
-  a.className="atlas-card";a.dataset.cityId=id;a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-time"><span></span><small></small></div><div class="atlas-home"></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"><span class="atlas-date-text"></span><span class="atlas-day-relation" hidden></span></div><div class="atlas-offset"></div><div class="atlas-city-note"></div><div class="atlas-city-contacts"></div><div class="atlas-work-status" hidden></div><div class="atlas-clock-change" hidden></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
+  a.className="atlas-card";a.dataset.cityId=id;a.innerHTML='<div class="atlas-card-top"><div><div class="atlas-time"><span></span><small></small></div><div class="atlas-home"></div><div class="atlas-work-status" hidden></div></div><div class="atlas-city"><h2></h2><div class="atlas-date"><span class="atlas-date-text"></span><span class="atlas-day-relation" hidden></span></div><div class="atlas-offset"></div><div class="atlas-city-note"></div><div class="atlas-city-contacts"></div><div class="atlas-clock-change" hidden></div></div></div><div class="atlas-card-actions"><span class="atlas-landmark"></span><div class="atlas-action-group"><button type="button" class="edit"></button><button type="button" class="modify"></button></div></div>';
   a.append(sky(c));const q=s=>a.querySelector(s);
   q("h2").textContent=name(c);const pr=G.profile(state,id);q(".atlas-city-note").textContent=pr.note;q(".atlas-city-contacts").textContent=pr.contacts.join(" · ");if(isHome)q(".atlas-home").textContent=t("⌂ HOME CITY","⌂ 当前城市");const landmark=q(".atlas-landmark"),landmarkText=zh()?(c.landmarkZh||"当地城市景观"):c.landmark;
   const parts=landmarkText.split(/\s*[·•]\s*|\s+\.\s+/).map(v=>v.trim()).filter(Boolean);
@@ -421,8 +430,8 @@ function renderCards(){
   if(parts.length>1){landmark.classList.add("has-parts");for(const part of parts.slice(0,2)){const line=document.createElement("span");line.className="atlas-landmark-part";line.textContent=part;landmark.append(line);}}
   else landmark.textContent=landmarkText;
   const edit=q(".edit"),modify=q(".modify"),city=name(c);
-  setCardIcon(edit,"calendar",t("Set date and time for "+city,"设置"+city+"的日期时间"));
-  setCardIcon(modify,isHome?"pencil":"remove",isHome?t("Change home city","修改当前城市"):t("Remove "+city,"移除"+city));
+  setCardIcon(edit,"calendar",t("Set Date And Time For "+city,"设置"+city+"的日期时间"));
+  setCardIcon(modify,isHome?"pencil":"remove",isHome?t("Change Home City","修改当前城市"):t("Remove "+city,"移除"+city));
   edit.onclick=()=>openDate(c);
   modify.onclick=()=>{if(isHome)openCity("home");else removeCityCard(id,a);};
   cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status"),changeLabel:q(".atlas-clock-change")});frag.append(a);
@@ -442,7 +451,7 @@ function update(force=true){
    time.textContent=clockText(p);ampm.textContent=state.format===12?meridiem(p):"";date.textContent=dateText(p);
    const delta=dayDelta(p,homeParts);relation.textContent=dayRelation(delta);relation.hidden=delta===0;relation.title=relation.hidden?"":t("Calendar date relative to home city","相对于当前城市的日期");
    offset.textContent=(state.offsetMode==="utc"?"UTC":t("Home ","当前城市 "))+E.offsetLabel(state.offsetMode==="utc"?o:o-base);a.dataset.period=period(p);
-   work.hidden=!state.showWork;if(state.showWork){const status=G.status(p,G.profile(state,c.id));work.dataset.status=status;work.textContent=({work:t("Working","工作中"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day off","休息日")})[status];}
+   work.hidden=!state.showWork;if(state.showWork){const status=G.status(p,G.profile(state,c.id));work.dataset.status=status;work.textContent=({work:t("Working","工作中"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日")})[status];}
   }
   if(force||state.live)updateClockChanges();
   $("dock-date").textContent=dateText(homeParts,!state.dockCollapsed);
@@ -461,7 +470,7 @@ let tickCache=null;
 const dock=ruler.closest(".atlas-dock"),dockPanel=$("dock-panel"),dockToggle=$("dock-toggle");
 function syncDock(){
  dock.classList.toggle("atlas-dock-collapsed",state.dockCollapsed);dockPanel.inert=state.dockCollapsed;dockPanel.setAttribute("aria-hidden",String(state.dockCollapsed));$("collapsed-time").hidden=!state.dockCollapsed;
- dockToggle.setAttribute("aria-expanded",String(!state.dockCollapsed));const label=state.dockCollapsed?t("Expand time ruler","展开时间刻度"):t("Collapse time ruler","折叠时间刻度");dockToggle.title=label;dockToggle.setAttribute("aria-label",label);
+ dockToggle.setAttribute("aria-expanded",String(!state.dockCollapsed));const label=state.dockCollapsed?t("Expand Time Ruler","展开时间刻度"):t("Collapse Time Ruler","折叠时间刻度");dockToggle.title=label;dockToggle.setAttribute("aria-label",label);
  tickCache=null;measureDock();
 }
 function measureDock(){document.body.style.setProperty("--atlas-dock-height",Math.ceil(dock.getBoundingClientRect().height)+"px");}
@@ -594,7 +603,7 @@ function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","�
 function syncSettings(){
  syncCompactView();syncDock();localizeOptions();syncGroups();syncSky();$("show-work").checked=state.showWork;$("show-dst").checked=state.showDst;$("animate-sky").checked=state.animateSky; $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
-function openSettings(){finishMotion();syncSettings();$("backup-section").open=false;$("offline-section").open=false;$("settings-dialog").showModal();$("settings-title").focus({preventScroll:true});
+function openSettings(){finishMotion();syncSettings();$("backup-section").open=false;$("offline-section").open=false;openDialog("settings-dialog");
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
 for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value],["show-work","showWork",el=>el.checked],["show-dst","showDst",el=>el.checked],["animate-sky","animateSky",el=>el.checked]])$(id).onchange=()=>{state[prop]=read($(id));syncSky();persist();update();};
@@ -622,7 +631,7 @@ $("backup-file").onchange=async()=>{
   const validated=G.validateGroups(raw,has);
   pendingBackup=validated;
   $("backup-summary").textContent=t("Groups: ","分组：")+validated.groups.length+t(" · Active: "," · 当前：")+validated.groups.find(g=>g.id===validated.activeGroup).name;
-  $("backup-dialog").showModal();
+  openDialog("backup-dialog");
  }catch{backupStatus.textContent=t("Invalid or unsupported TimeAtlas backup. Existing settings were not changed.","无效或不受支持的 TimeAtlas 备份，现有设置未改变。");}
 };
 $("backup-cancel").onclick=()=>$("backup-dialog").close();
@@ -645,7 +654,7 @@ $("meeting-open").onclick=()=>{
  $("meeting-basis").textContent=t("Uses each city's local work schedule. Default: Mon–Fri, 09:00–17:00. The home city date defines the search range.","使用各城市当地工作安排。默认周一至周五 09:00–17:00。搜索范围以当前城市日期为准。");
  const box=$("meeting-cities");box.replaceChildren();
  for(const id of [state.home,...state.others]){const l=document.createElement("label"),b=document.createElement("input");b.type="checkbox";b.value=id;b.checked=true;b.disabled=id===state.home;l.append(b,document.createTextNode(name(byId.get(id))));box.append(l);}
- $("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;$("meeting-dialog").showModal();
+ $("meeting-results").replaceChildren();$("meeting-status").textContent="";$("meeting-run").disabled=false;openDialog("meeting-dialog");
 };
 $("meeting-close").onclick=()=>$("meeting-dialog").close();
 $("meeting-dialog").addEventListener("close",()=>{meetingGeneration++;$("meeting-run").disabled=false;});
@@ -674,7 +683,7 @@ $("meeting-run").onclick=async()=>{
   }
   for(const s of ranked.slots){
    const card=document.createElement("article");card.className="atlas-meeting-slot";
-   addResultText(card,"h3",s.total===0?t("Within work hours","工作时间内"):t("Alternative","备选时段"));
+   addResultText(card,"h3",s.total===0?t("Within Work Hours","工作时间内"):t("Alternative","备选时段"));
    addResultText(card,"p",localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home));
    for(let i=0;i<ids.length;i++){
     const p=s.per[i],id=ids[i];
@@ -697,9 +706,9 @@ let groupBarOpen=false,renamingGroup=null;
 function syncGroupBar(){
  $("group-bar").hidden=!groupBarOpen;
  $("groups-toggle").setAttribute("aria-expanded",String(groupBarOpen));
- const label=groupBarOpen?t("Hide groups","隐藏分组"):t("Show groups","显示分组");
+ const label=groupBarOpen?t("Hide Groups","隐藏分组"):t("Show Groups","显示分组");
  $("groups-toggle").title=label;$("groups-toggle").setAttribute("aria-label",label);
- for(const [id,en,cn] of [["profiles-open","City details","城市设置"],["meeting-open","Find meeting","会议时间"]]){
+ for(const [id,en,cn] of [["profiles-open","City Details","城市设置"],["meeting-open","Find Meeting","会议时间"]]){
   $(id).title=t(en,cn);$(id).setAttribute("aria-label",t(en,cn));
  }
 }
@@ -707,7 +716,7 @@ $("groups-toggle").onclick=()=>{groupBarOpen=!groupBarOpen;syncGroupBar();};
 function syncGroups(){
  const select=$("group-select");select.replaceChildren();
  for(const g of state.groups){const o=document.createElement("option");o.value=g.id;o.textContent=g.name;select.append(o);}
- select.value=state.activeGroup;select.setAttribute("aria-label",t("City group","城市分组"));syncGroupBar();
+ select.value=state.activeGroup;select.setAttribute("aria-label",t("City Group","城市分组"));syncGroupBar();
 }
 function switchGroup(id){
  if(id===state.activeGroup)return;
@@ -725,7 +734,7 @@ function groupForm(){
   const active=g.id===state.activeGroup,row=document.createElement("article"),head=document.createElement("div"),actions=document.createElement("div");
   row.className="atlas-group-row";row.classList.toggle("is-active",active);head.className="atlas-group-row-head";actions.className="atlas-group-row-actions";
   if(renamingGroup===g.id){
-   const input=document.createElement("input");input.type="text";input.maxLength=60;input.value=g.name;input.setAttribute("aria-label",t("Group name","分组名称"));head.append(input);
+   const input=document.createElement("input");input.type="text";input.maxLength=60;input.value=g.name;input.setAttribute("aria-label",t("Group Name","分组名称"));head.append(input);
    const save=()=>{const label=input.value.trim();if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}g.name=label;renamingGroup=null;persist();syncGroups();groupError("");groupForm();};
    groupButton(actions,t("Save","保存"),save,{primary:true});
    groupButton(actions,t("Cancel","取消"),()=>{renamingGroup=null;groupError("");groupForm();});
@@ -744,7 +753,7 @@ function groupForm(){
   row.append(head,actions);list.append(row);
  }
 }
-$("group-manage").onclick=()=>{finishMotion();renamingGroup=null;$("group-name").value="";groupError("");groupForm();$("group-dialog").showModal();};
+$("group-manage").onclick=()=>{finishMotion();renamingGroup=null;$("group-name").value="";groupError("");groupForm();openDialog("group-dialog");};
 $("group-close").onclick=()=>$("group-dialog").close();
 function addGroup(source=null){
  if(state.groups.length>=30)return;
@@ -779,7 +788,7 @@ function fillProfile(){
 $("profiles-open").onclick=()=>{
  finishMotion();const select=$("profile-city");select.replaceChildren();
  for(const id of [state.home,...state.others]){const o=document.createElement("option");o.value=id;o.textContent=name(byId.get(id));select.append(o);}
- fillProfile();$("profile-dialog").showModal();
+ fillProfile();openDialog("profile-dialog");
 };
 $("profile-city").onchange=fillProfile;
 $("profile-cancel").onclick=()=>$("profile-dialog").close();
@@ -794,7 +803,7 @@ function syncReset(){$("reset-confirm").disabled=!resetInputs().some(b=>b.checke
 $("reset-cities").onclick=()=>{
  for(const b of resetInputs())b.checked=false;
  $("reset-groups-choice").disabled=state.groups.length<2;
- syncReset();$("reset-dialog").showModal();
+ syncReset();openDialog("reset-dialog");
 };
 $("reset-options").addEventListener("change",syncReset);
 $("reset-select-all").onclick=()=>{
@@ -815,7 +824,7 @@ let cityMode="add",draftCities=[];
 function openCity(mode){
  finishMotion();cityMode=mode;draftCities=[...state.others];
  $("city-title").textContent=mode==="home"?t("Choose Home City","选择当前城市"):t("Add Cities","添加城市");
- $("city-save").hidden=mode==="home";$("city-search").value="";renderCities();$("city-dialog").showModal();$("city-search").focus();
+ $("city-save").hidden=mode==="home";$("city-search").value="";renderCities();openDialog("city-dialog");
 }
 function renderCities(){
  const query=$("city-search").value.trim().toLowerCase(),list=$("city-results"),ms=instant(),scroll=list.scrollTop;list.replaceChildren();
@@ -841,9 +850,9 @@ function renderCities(){
 }
 $("city-save").onclick=()=>{if(cityMode!=="add")return;state.others=[...draftCities];clean();persist();$("city-dialog").close();renderCards();update();};
 $("city-dialog").addEventListener("close",()=>{draftCities=[];});
-$("add").onclick=()=>openCity("add");$("change-home").onclick=()=>{$("settings-dialog").close();openCity("home")};$("city-close").onclick=()=>$("city-dialog").close();$("city-search").oninput=renderCities;
+$("add").onclick=()=>openCity("add");$("city-close").onclick=()=>$("city-dialog").close();$("city-search").oninput=renderCities;
 let dateCity=null,dateChoices=[];
-function openDate(c){finishMotion();dateCity=c;$("date-title").textContent=name(c);$("date-value").value=E.inputValue(E.local(instant(),c,state.dst));refreshDate();$("date-dialog").showModal();}
+function openDate(c){finishMotion();dateCity=c;$("date-title").textContent=name(c);$("date-value").value=E.inputValue(E.local(instant(),c,state.dst));refreshDate();openDialog("date-dialog");}
 function refreshDate(){
  const p=E.parseInput($("date-value").value);dateChoices=p?E.fromWall(p,dateCity,state.dst):[];const error=$("date-error"),overlap=$("overlap-field"),select=$("overlap-choice");
  error.hidden=dateChoices.length>0;error.textContent=p?t("This local time does not exist due to a timezone transition. Choose another time.","该当地时间因时区切换而不存在，请选择其他时间。"):t("Enter a valid date and time between 1900 and 2100.","请输入 1900 至 2100 年间的有效日期时间。");

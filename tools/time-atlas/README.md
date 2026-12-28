@@ -22,3 +22,6 @@ Enable Upcoming DST / clock changes in Settings to show IANA UTC-offset changes 
 
 ## Compact controls and reset
 Groups are hidden on load and can be shown from the toolbar; City details and Find meeting have dedicated toolbar buttons. Manage groups lists every group, with independent switch, rename, duplicate and delete actions. Backup and Offline & updates start collapsed when Settings opens. Reset is scoped to the selected items of the active group; deleting other groups is separately confirmed and excluded from Select all. Clock-change alerts and skyline motion default to on, including a one-time opt-in migration of pre-release groups; later explicit settings and imported configurations are preserved. Cloud motion is 16 seconds per leg, and stars twinkle over 3.6–6 seconds.
+
+## Dialog and mobile controls
+All modal dialogs have a static autofocus heading and share the same open helper, avoiding automatic input focus and native picker popups. Date, time and datetime-local inputs use constrained intrinsic widths and WebKit editor styles. Toolbar buttons are square; work status appears below the clock on the left. Change Home City is available from the home card's pencil action, not Settings.
