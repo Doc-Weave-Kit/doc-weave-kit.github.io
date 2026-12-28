@@ -241,14 +241,27 @@ function finishMotion(){
 function goNow(){cancelMotion();state.live=true;state.instant=Date.now();persist();update();}
 $("now").onclick=goNow;$("prev-step").onclick=()=>stepBy(-1);$("next-step").onclick=()=>stepBy(1);$("prev-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,-1));$("next-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,1));$("dock-date").onclick=()=>openDate(home());
 function localizeOptions(){for(const option of document.querySelectorAll("#settings-dialog option[data-en]"))option.textContent=zh()?option.dataset.zh:option.dataset.en;}
-function openSettings(){
- finishMotion();localizeOptions(); $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;$("settings-dialog").showModal();
+function syncSettings(){
+ localizeOptions(); $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
+}
+function openSettings(){finishMotion();syncSettings();$("settings-dialog").showModal();
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
 for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value]])$(id).onchange=()=>{state[prop]=read($(id));persist();update();};
+function syncReset(){ $("reset-confirm").disabled=!$("reset-settings-choice").checked&&!$("reset-cities-choice").checked; }
 $("reset-cities").onclick=()=>{
- if(!window.confirm(t("Reset all cities to the browser's home city and the default New York, London and Hong Kong list? Your other settings will be kept.","将全部城市恢复为浏览器识别的当前城市及默认纽约、伦敦、香港？其他设置将保留。")))return;
- finishMotion();state.home=defaults.home;state.others=[...defaults.others];clean();persist();renderCards();update();
+ $("reset-settings-choice").checked=false;$("reset-cities-choice").checked=false;syncReset();$("reset-dialog").showModal();
+};
+$("reset-settings-choice").onchange=syncReset;
+$("reset-cities-choice").onchange=syncReset;
+$("reset-cancel").onclick=()=>$("reset-dialog").close();
+$("reset-confirm").onclick=()=>{
+ const settings=$("reset-settings-choice").checked,cities=$("reset-cities-choice").checked;
+ if(!settings&&!cities)return;
+ finishMotion();
+ if(settings)for(const prop of ["step","format","dst","offsetMode"])state[prop]=defaults[prop];
+ if(cities){state.home=defaults.home;state.others=[...defaults.others];clean();}
+ persist();syncSettings();if(cities)renderCards();update();$("reset-dialog").close();
 };
 let cityMode="add";
 function openCity(mode){finishMotion();cityMode=mode;$("city-title").textContent=mode==="home"?t("Choose home city","选择当前城市"):t("Add a city","添加城市");$("city-search").value="";renderCities();$("city-dialog").showModal();$("city-search").focus();}
