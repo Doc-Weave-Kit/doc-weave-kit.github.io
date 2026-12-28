@@ -4,7 +4,10 @@ const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang===
 // Keep the original controls and the language/theme listeners installed by site.js.
 const standaloneMode=window.matchMedia("(display-mode: standalone)");
 function syncWindowLayout(){
- const standalone=new URLSearchParams(location.search).get("share")==="1"||navigator.standalone===true||
+ const params=new URLSearchParams(location.search);
+ // Keep previously shared links working. An explicit view takes precedence.
+ const sharedView=params.has("view")?params.get("view")==="standalone":params.get("share")==="1";
+ const standalone=sharedView||navigator.standalone===true||
   (standaloneMode.matches&&navigator.vendor==="Apple Computer, Inc.");
  document.body.classList.toggle("atlas-standalone",standalone);
  const target=standalone?$("atlas-preferences"):document.querySelector("header .navlinks");
@@ -17,7 +20,7 @@ window.addEventListener("popstate",syncWindowLayout);
 // Share only the public tool URL, without forwarding the current query or hash.
 let shareTimer;
 $("share").onclick=async()=>{
- const url=new URL("?share=1",location.href).href;
+ const url=new URL("?view=standalone",location.href).href;
  const status=$("share-status");
  clearTimeout(shareTimer);
  status.textContent="";
@@ -333,7 +336,9 @@ function cancelMotion(){
  if(motionFrame)cancelAnimationFrame(motionFrame);
  if(dragFrame)cancelAnimationFrame(dragFrame);
  if(wheelTimer)clearTimeout(wheelTimer);
- motionFrame=dragFrame=wheelTimer=0;drag=null;
+ motionFrame=dragFrame=wheelTimer=0;
+ const previous=drag;drag=null;
+ if(previous&&ruler.hasPointerCapture?.(previous.id))ruler.releasePointerCapture(previous.id);
 }
 function previewTime(ms){state.instant=clampTime(ms);state.live=false;update(false);}
 function selectTime(ms,save=true){if(!validInstant(ms))return;cancelMotion();state.instant=ms;state.live=false;if(save)persist();update();}
@@ -373,16 +378,19 @@ function moveDrag(d,x,ts){
  });
 }
 ruler.addEventListener("pointerdown",ev=>{
- if(ev.button!==0||ev.isPrimary===false||drag)return;
- ev.preventDefault();cancelMotion();ruler.setPointerCapture(ev.pointerId);
+ if(ev.button!==0||ev.isPrimary===false)return;
+ // A new primary press supersedes a gesture whose final event never arrived.
+ ev.preventDefault();cancelMotion();
  drag={id:ev.pointerId,x:ev.clientX,latest:ev.clientX,ms:instant(),moved:false,samples:[{x:ev.clientX,ts:ev.timeStamp}]};
+ try{ruler.setPointerCapture(ev.pointerId)}catch{/* Window listeners also handle uncaptured drags. */}
 });
-ruler.addEventListener("pointermove",ev=>{
+window.addEventListener("pointermove",ev=>{
  if(!drag||ev.pointerId!==drag.id)return;
+ if(ev.pointerType==="mouse"&&!(ev.buttons&1)){endDrag(ev,true);return;}
  const coalesced=ev.getCoalescedEvents?.()||[];
  for(const e of coalesced)moveDrag(drag,e.clientX,e.timeStamp);
  moveDrag(drag,ev.clientX,ev.timeStamp);
-});
+},true);
 function endDrag(ev,cancel){
  if(!drag||ev.pointerId!==drag.id)return;
  const d=drag;drag=null;
@@ -399,7 +407,10 @@ function endDrag(ev,cancel){
  const v=!cancel&&age<80&&dt>=8?-(last.x-first.x)/dt:0;
  settle(v);
 }
-ruler.addEventListener("pointerup",ev=>endDrag(ev,false));ruler.addEventListener("pointercancel",ev=>endDrag(ev,true));ruler.addEventListener("lostpointercapture",ev=>endDrag(ev,true));
+window.addEventListener("pointerup",ev=>endDrag(ev,false),true);
+window.addEventListener("pointercancel",ev=>endDrag(ev,true),true);
+ruler.addEventListener("lostpointercapture",ev=>endDrag(ev,true));
+window.addEventListener("blur",finishMotion);
 ruler.addEventListener("keydown",ev=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","PageUp","PageDown","Home"].includes(ev.key)){ev.preventDefault();if(ev.key==="Home")goNow();else if(ev.key==="PageUp"||ev.key==="PageDown")selectTime(E.shiftDay(instant(),home(),state.dst,ev.key==="PageUp"?-1:1));else stepBy(ev.key==="ArrowLeft"||ev.key==="ArrowDown"?-1:1);}});
 ruler.addEventListener("wheel",ev=>{
  if(drag||(!ev.shiftKey&&Math.abs(ev.deltaX)<=Math.abs(ev.deltaY)))return;
