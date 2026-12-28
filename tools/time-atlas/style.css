@@ -89,17 +89,31 @@
  .atlas-actions .atlas-btn>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 
-/* Leave room for a 44px touch target around each 32px icon button. */
-.atlas-action-group{display:flex;flex:none;gap:12px}
+/* Size the pair with the same tabular numerals and font as the UTC label. */
+.atlas-action-group{
+ display:grid;grid-template-columns:1fr 1fr;position:relative;flex:none;
+ font-size:13px;font-weight:550;font-variant-numeric:tabular-nums
+}
+.atlas-action-group::before{
+ content:"UTC+08:00";visibility:hidden;white-space:nowrap;grid-area:1/1/2/3
+}
 .atlas-action-group button{
- position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;
- -webkit-appearance:none;appearance:none;border:1px solid currentColor;border-radius:8px;
+ grid-area:1/1;justify-self:start;display:grid;place-items:center;width:26px;height:26px;padding:0;
+ -webkit-appearance:none;appearance:none;border:1px solid currentColor;border-radius:7px;
+ border-color:color-mix(in srgb,currentColor 55%,transparent);
  background:rgba(var(--atlas-card-rgb),.9);color:inherit
 }
-.atlas-action-group svg{display:block;width:18px;height:18px;pointer-events:none}
-.atlas-action-group button::after{content:"";position:absolute;inset:-7px}
+.atlas-action-group .modify{grid-column:2;justify-self:end}
+.atlas-action-group svg{display:block;width:16px;height:16px;pointer-events:none}
+/* Split the expanded hit areas at the center, so neighboring actions never overlap. */
+.atlas-action-group button::after{
+ content:"";position:absolute;top:50%;right:50%;width:44px;height:44px;transform:translateY(-50%)
+}
+.atlas-action-group .modify::after{right:auto;left:50%}
+.atlas-compact .atlas-action-group button::after{top:calc(50% - 1px)}
 .atlas-action-group button:focus-visible{outline-color:currentColor;outline-offset:2px}
 .atlas-action-group button:active{background:rgb(var(--atlas-card-rgb))}
+.atlas-compact .atlas-action-group{font-size:12px}
 
 /* Compact cards share the landmark outline and keep the skyline behind both rows. */
 .atlas-compact{row-gap:10px}
@@ -138,6 +152,7 @@
  .atlas-cards{--view-motion:260ms cubic-bezier(.32,.1,.2,1);transition:row-gap var(--view-motion)}
  .atlas-card{transition:min-height var(--view-motion),padding-top var(--view-motion),padding-bottom var(--view-motion),border-radius var(--view-motion),row-gap var(--view-motion)}
  .atlas-card-top{transition:column-gap var(--view-motion)}
+ .atlas-action-group{transition:font-size var(--view-motion)}
  .atlas-card-actions{transition:margin-top var(--view-motion),column-gap var(--view-motion)}
  .atlas-time,.atlas-city h2,.atlas-home,.atlas-date,.atlas-offset{
   transition:font-size var(--view-motion),line-height var(--view-motion),margin-top var(--view-motion),opacity var(--view-motion)
