@@ -38,11 +38,11 @@ window.addEventListener("popstate",syncWindowLayout);
 window.addEventListener("dwk-language",syncWindowLayout);
 
 const Q=globalThis.TimeAtlasMeeting,C=globalThis.TimeAtlasClockChange;
-let shareInstant=0,shareIds=[],sharedDuration=null;
+let shareInstant=0,shareIds=[],sharedDuration=null,sharedMetadata={},selectedMeeting=null;
 function publicURL(kind){
  const url=new URL("?view=standalone",location.href);url.hash="";
  if(lockedShare){url.searchParams.set("atlas",shareParam);return url.href;}
- if(kind!=="tool")url.searchParams.set("atlas",JSON.stringify(Q.sharePayload(state,shareInstant,byId.get("browser-local"),kind,shareIds,kind==="time"?sharedDuration:null)));
+ if(kind!=="tool")url.searchParams.set("atlas",JSON.stringify(Q.sharePayload(state,shareInstant,byId.get("browser-local"),kind,shareIds,kind==="time"?sharedDuration:null,sharedMetadata)));
  return url.href;
 }
 function refreshShare(){
@@ -56,8 +56,9 @@ function localLabel(ms,id){
 function selectedCityText(ms,ids,end=null){
  return ids.map(id=>name(byId.get(id))+": "+localLabel(ms,id)+(end===null?"":" – "+localLabel(end,id))).join("\n");
 }
-function downloadCalendar(start,end,ids){
- const data=Q.calendar({start,end,title:"TimeAtlas meeting",description:selectedCityText(start,ids,end),uid:(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random())+"@timeatlas",now:Date.now()});
+function downloadCalendar(start,end,ids,metadata={}){
+ const meta=Q.meetingMetadata(metadata);
+ const data=Q.calendar({start,end,title:meta.title||"TimeAtlas Meeting",description:[meta.description,selectedCityText(start,ids,end)].filter(Boolean).join("\n\n"),uid:(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random())+"@timeatlas",now:Date.now()});
  const url=URL.createObjectURL(new Blob([data],{type:"text/calendar;charset=utf-8"})),a=document.createElement("a");
  a.href=url;a.download="TimeAtlas-meeting.ics";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
@@ -65,30 +66,34 @@ async function copyOrShow(value,status){
  try{await navigator.clipboard.writeText(value);status.textContent=t("Copied","已复制");}
  catch{const field=$("share-url");field.value=value;field.focus();field.select();status.textContent=t("Select and copy the text above.","请选择并复制上方文字。");}
 }
-function openShare(ms,ids,kind="tool",duration=null){
- finishMotion();if(lockedShare){ms=lockedShare.instant;ids=lockedShare.ids;kind="time";duration=lockedShare.duration;}
- shareInstant=lockedShare?ms:Math.floor(ms/M)*M;shareIds=[...ids];sharedDuration=duration;
+function openShare(ms,ids,kind="tool",duration=null,metadata={}){
+ finishMotion();if(lockedShare){ms=lockedShare.instant;ids=lockedShare.ids;kind="time";duration=lockedShare.duration;metadata=lockedShare;}
+ shareInstant=lockedShare?ms:Math.floor(ms/M)*M;shareIds=[...ids];sharedDuration=duration;sharedMetadata=Q.meetingMetadata(metadata);
  $("share-kind").disabled=!!lockedShare;$("share-duration").disabled=!!lockedShare;
  $("share-duration").closest(".field").hidden=!!lockedShare&&duration===null;
  $("share-calendar").hidden=!!lockedShare&&duration===null;
  $("share-kind").value=kind;$("share-duration").value=String(duration??60);refreshShare();openDialog("share-dialog");
 }
-$("share").onclick=()=>openShare(instant(),[state.home,...state.others],"tool",receivedDuration);
+$("share").onclick=()=>{
+ const current=instant(),selection=selectedMeeting;
+ if(selection&&selection.start===current&&selection.home===state.home&&selection.ids.every(id=>id===state.home||state.others.includes(id)))openShare(current,selection.ids,"time",selection.duration,selection.meta);
+ else openShare(current,[state.home,...state.others],"tool",null);
+};
 $("share-kind").onchange=refreshShare;
 $("share-duration").oninput=()=>{if(lockedShare)return;const d=Number($("share-duration").value);if(Number.isInteger(d)&&d>=1&&d<=720){sharedDuration=d;refreshShare();}};
 $("share-send").onclick=async()=>{
  refreshShare();const url=$("share-url").value;if(!url)return;
- if(navigator.share){try{await navigator.share({title:"TimeAtlas",url});return;}catch(error){if(error.name==="AbortError")return;}}
+ if(navigator.share){try{await navigator.share({title:$("share-kind").value==="time"?(sharedMetadata.title||"TimeAtlas"):"TimeAtlas",url});return;}catch(error){if(error.name==="AbortError")return;}}
  await copyOrShow(url,$("share-dialog-status"));
 };
 $("share-copy-times").onclick=()=>copyOrShow(selectedCityText(shareInstant,shareIds,lockedShare?.duration?shareInstant+lockedShare.duration*M:null),$("share-dialog-status"));
 $("share-calendar").onclick=()=>{
  const duration=lockedShare?lockedShare.duration:Number($("share-duration").value);
  if(!Number.isInteger(duration)||duration<1||duration>720){$("share-dialog-status").textContent=t("Enter 1–720 minutes.","请输入 1–720 分钟。");return;}
- downloadCalendar(shareInstant,shareInstant+duration*M,shareIds);
+ downloadCalendar(shareInstant,shareInstant+duration*M,shareIds,sharedMetadata);
 };
 $("share-close").onclick=()=>$("share-dialog").close();
-$("shared-calendar").onclick=()=>{if(lockedShare?.duration)downloadCalendar(lockedShare.instant,lockedShare.instant+lockedShare.duration*M,lockedShare.ids);};
+$("shared-calendar").onclick=()=>{if(lockedShare?.duration)downloadCalendar(lockedShare.instant,lockedShare.instant+lockedShare.duration*M,lockedShare.ids,lockedShare);};
 $("shared-reshare").onclick=()=>{if(lockedShare)openShare(lockedShare.instant,lockedShare.ids,"time",lockedShare.duration);};
 
 const browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC", canon=E.canonical(browserZone)||"UTC";
@@ -122,7 +127,7 @@ if(shareParam!==null){
   }
   const cfg={...G.snapshot(defaults),home:x.home,others:x.others,dst:x.dst,format:x.format,profiles:{}};
   Object.assign(state,cfg,{groups:[{id:"shared",name:"Shared",config:G.snapshot(cfg)}],activeGroup:"shared",live:x.instant===undefined,instant:x.instant??Date.now()});sharedView=true;receivedDuration=x.duration??null;
-  if(x.instant!==undefined)lockedShare=Object.freeze({instant:x.instant,duration:x.duration??null,ids:Object.freeze([x.home,...x.others])});
+  if(x.instant!==undefined)lockedShare=Object.freeze({instant:x.instant,duration:x.duration??null,ids:Object.freeze([x.home,...x.others]),title:x.title,description:x.description});
  }catch{sharedView=false;}
 }
 $("shared-notice").hidden=shareParam===null;
@@ -493,7 +498,8 @@ function renderLockedShare(){
  $("shared-meeting").hidden=false;
  $("shared-notice").querySelector(".en").textContent="Read-Only Shared View · Your settings are unchanged.";
  $("shared-notice").querySelector(".zh").textContent="只读分享视图 · 不会更改你的设置。";
- $("shared-meeting-title").textContent=lockedShare.duration?t("Shared Meeting","共享会议"):t("Shared Time","共享时间");
+ $("shared-meeting-title").textContent=lockedShare.title||(lockedShare.duration?t("Shared Meeting","共享会议"):t("Shared Time","共享时间"));
+ $("shared-meeting-description").textContent=lockedShare.description||"";$("shared-meeting-description").hidden=!lockedShare.description;
  $("shared-meeting-time").textContent=localLabel(lockedShare.instant,state.home)+(lockedShare.duration?" – "+localLabel(lockedShare.instant+lockedShare.duration*M,state.home)+" · "+lockedShare.duration+t(" Mins"," 分钟"):"");
  $("shared-calendar").hidden=!lockedShare.duration;
 }
@@ -689,6 +695,10 @@ function refreshMeetingChoices(preferred=null){
  $("meeting-overlap-field").hidden=meetingChoices.length<2;
 }
 const meetingDuration=()=>Number($("meeting-duration").querySelector('input:checked')?.value);
+const meetingMeta=()=>Q.meetingMetadata({title:$("meeting-name").value,description:$("meeting-description").value});
+function syncMeetingMeta(){for(const id of ["meeting-name","meeting-description"]){const el=$(id);const v=Q.singleLine(el.value).slice(0,el.maxLength);if(el.value!==v)el.value=v;$(id+"-count").textContent=v.length+" / "+el.maxLength;}}
+for(const id of ["meeting-name","meeting-description"])$(id).addEventListener("input",syncMeetingMeta);
+const meetingAligned=()=> $("meeting-align").checked;
 const meetingIds=()=>Array.from($("meeting-cities").querySelectorAll("input:checked"),b=>b.value);
 function meetingTarget(){return meetingChoices.length===1?meetingChoices[0]:Number($("meeting-overlap").value);}
 function cancelMeetingPreview(){if(meetingPreviewFrame)cancelAnimationFrame(meetingPreviewFrame);meetingPreviewFrame=0;}
@@ -710,19 +720,46 @@ function syncMeetingSlider(target,recenter=false){
  slider.min="-720";slider.max="720";slider.value=String(Math.round((target-anchor)/M));slider.disabled=false;
  $("meeting-slider-value").textContent=clockText(local)+(state.format===12?" "+meridiem(local):"")+(G.dateKey(local)!==G.dateKey(E.local(anchor,home(),state.dst))?" · "+dateText(local,true):"");
  slider.setAttribute("aria-valuetext",localLabel(target,state.home));
+ for(const button of $("meeting-quick").querySelectorAll("[data-minutes]"))button.disabled=meetingAligned()&&Number(button.dataset.minutes)<0&&target<=Q.earliest(Date.now());
 }
-$("meeting-date").oninput=()=>{refreshMeetingChoices();syncMeetingSlider(meetingTarget(),true);invalidateMeeting();};
-$("meeting-overlap").onchange=()=>{syncMeetingSlider(meetingTarget(),true);invalidateMeeting();};
-$("meeting-duration").onchange=invalidateMeeting;
+function setMeetingStart(target,{recenter=false,within=false,direction=0}={}){
+ if(!Number.isFinite(target)||!meetingChoices.length&&!recenter)return false;
+ const current=meetingTarget(),window=meetingSliderBounds,now=Date.now(),duration=meetingDuration();
+ let min=within&&window?window.anchor-720*M:-Infinity,max=within&&window?window.anchor+720*M:Infinity;
+ if(meetingAligned()){
+  // The direction of quick buttons is honored even when the step is smaller than duration.
+  if(direction>0&&Number.isFinite(current))min=Math.max(min,current+M);
+  if(direction<0&&Number.isFinite(current))max=Math.min(max,current-M);
+  target=Q.alignStart(target,home(),state.dst,duration,now,min,max);
+  if(target===null){syncMeetingSlider(current);return false;}
+ }else target=Math.max(min,Math.min(max,Math.round(target/M)*M));
+ const value=E.inputValue(E.local(target,home(),state.dst));
+ if(!E.parseInput(value)||value>"2100-12-30T23:59"){syncMeetingSlider(current);return false;}
+ $("meeting-date").value=value;refreshMeetingChoices(target);
+ const outside=window&&Math.abs(target-window.anchor)>720*M;
+ syncMeetingSlider(target,recenter||outside);invalidateMeeting();return true;
+}
+function applyMeetingDate(){
+ refreshMeetingChoices();const target=meetingTarget();
+ if(meetingChoices.includes(target))setMeetingStart(target,{recenter:true});
+ else{syncMeetingSlider(target,true);invalidateMeeting();}
+}
+$("meeting-date").onchange=applyMeetingDate;
+$("meeting-overlap").onchange=()=>setMeetingStart(meetingTarget(),{recenter:true});
+$("meeting-duration").onchange=()=>{
+ const target=meetingTarget();if(!meetingChoices.includes(target)||!setMeetingStart(target))invalidateMeeting();
+};
+$("meeting-align").onchange=()=>{
+ const target=meetingTarget();if(!meetingChoices.includes(target)||!setMeetingStart(target,{recenter:true}))invalidateMeeting();
+};
 $("meeting-cities").onchange=invalidateMeeting;
 $("meeting-slider").oninput=()=>{
  if(!meetingSliderBounds)return;
- const target=meetingSliderBounds.anchor+Number($("meeting-slider").value)*M;
- const value=E.inputValue(E.local(target,home(),state.dst)),p=E.parseInput(value);
- // At the supported calendar limits, keep the last valid position.
- if(!p||value>"2100-12-30T23:59"){syncMeetingSlider(meetingTarget());return;}
- $("meeting-date").value=value;
- refreshMeetingChoices(target);syncMeetingSlider(target);invalidateMeeting();
+ setMeetingStart(meetingSliderBounds.anchor+Number($("meeting-slider").value)*M,{within:true});
+};
+for(const button of $("meeting-quick").querySelectorAll("[data-minutes]"))button.onclick=()=>{
+ const target=meetingTarget(),delta=Number(button.dataset.minutes);
+ if(meetingChoices.includes(target))setMeetingStart(target+delta*M,{direction:Math.sign(delta)});
 };
 function updatePreferredAvailability(){
  const card=$("meeting-preview").querySelector("[data-meeting-start]");
@@ -756,9 +793,11 @@ $("meeting-open").onclick=()=>{
  if(lockedShare)return;
  finishMotion();meetingGeneration++;cancelMeetingPreview();
  meetingPreviewCache=new Map();meetingTrackCache=new Map();meetingSliderBounds=null;
- const now=Date.now(),target=Math.max(Math.ceil(instant()/M)*M,Math.ceil(Q.earliest(now)/(15*M))*15*M);
+ const now=Date.now(),requested=Math.max(Math.ceil(instant()/M)*M,Q.earliest(now));
+ $("meeting-duration").querySelector('input[value="30"]').checked=true;$("meeting-align").checked=true;
+ $("meeting-name").value="";$("meeting-description").value="";syncMeetingMeta();
+ const target=Q.alignStart(requested,home(),state.dst,30,now)??requested;
  $("meeting-date").value=E.inputValue(E.local(target,home(),state.dst));refreshMeetingChoices(target);
- $("meeting-duration").querySelector('input[value="30"]').checked=true;
  $("meeting-basis").textContent=t("Choose a time in "+name(home())+". Drag the slider up to 12 hours earlier or later to preview schedules. Select Suggest Alternatives to find nearby options starting at least 30 minutes from now.","选择"+name(home())+"的期望时间，向前或向后拖动滑块最多12小时，预览各城市安排。点击建议方案，查找距离实际当前时间至少30分钟的备选时段。");
  const box=$("meeting-cities");box.replaceChildren();
  for(const id of [state.home,...state.others]){const l=document.createElement("label"),b=document.createElement("input");b.type="checkbox";b.value=id;b.checked=true;b.disabled=id===state.home;l.append(b,document.createTextNode(name(byId.get(id))));box.append(l);}
@@ -833,9 +872,9 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCa
  }
  const actions=document.createElement("div");actions.className="atlas-settings-buttons";card.append(actions);
  const fresh=action=>()=>{if(!Q.isFuture(s.start,Date.now())){pruneMeetingResults();updatePreferredAvailability();return;}action();};
- meetingButton(actions,t("Select","选中"),fresh(()=>{receivedDuration=duration;selectTime(s.start);$("meeting-dialog").close();}));
- meetingButton(actions,t("Share","分享"),fresh(()=>{$("meeting-dialog").close();openShare(s.start,ids,"time",duration);}));
- meetingButton(actions,t("Calendar","日历"),fresh(()=>downloadCalendar(s.start,s.end,ids)));parent.append(card);
+ meetingButton(actions,t("Select","选中"),fresh(()=>{receivedDuration=duration;selectedMeeting={start:s.start,duration,ids:[...ids],home:state.home,meta:meetingMeta()};selectTime(s.start);$("meeting-dialog").close();}));
+ meetingButton(actions,t("Share","分享"),fresh(()=>{const meta=meetingMeta();$("meeting-dialog").close();openShare(s.start,ids,"time",duration,meta);}));
+ meetingButton(actions,t("Calendar","日历"),fresh(()=>downloadCalendar(s.start,s.end,ids,meetingMeta())));parent.append(card);
 }
 function pruneMeetingResults(){
  if(!$("meeting-dialog").open)return;
@@ -862,7 +901,7 @@ $("meeting-run").onclick=async()=>{
    await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(job!==meetingGeneration)return;
-  const ranked=Q.recommend(bounds,tracks,target,duration,Date.now()),graphicCache=meetingPreviewCache;
+  const ranked=Q.recommend(bounds,tracks,target,duration,Date.now(),meetingAligned()?at=>Q.alignedStart(at,home(),state.dst,duration):null),graphicCache=meetingPreviewCache;
   status.textContent=t("Nearby alternatives starting at least 30 minutes from now.","距离实际当前时间至少30分钟的备选方案。");
   for(const [slots,earlier] of [[ranked.earlier,true],[ranked.later,false]]){
    if(!slots.length)continue;
@@ -989,7 +1028,7 @@ $("reset-confirm").onclick=()=>{
  if(selected.has("groups")&&!window.confirm(t("Permanently delete every other group?","永久删除当前分组以外的所有分组？")))return;
  finishMotion();finishCardRemovals();
  G.resetItems(state,defaults,selected,Date.now());clean();
- if(selected.has("time")){receivedDuration=null;lastTap=null;}
+ if(selected.has("time")){receivedDuration=null;selectedMeeting=null;lastTap=null;}
  persist();syncSettings();renderCards();update();$("reset-dialog").close();
 };
 let cityMode="add",draftCities=[];

@@ -64,16 +64,40 @@ function scoreSlot(bounds,tracks,start,duration){
  });
  return {start,end:start+duration*M,total,worst,off,per};
 }
-function recommend(bounds,tracks,target,duration,now){
+const TITLE_MAX=80,DESCRIPTION_MAX=240;
+const singleLine=s=>s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g," ");
+function meetingMetadata(value={}){
+ const title=value.title??"",description=value.description??"";
+ if(typeof title!=="string"||typeof description!=="string"||title.length>TITLE_MAX||description.length>DESCRIPTION_MAX||singleLine(title)!==title||singleLine(description)!==description)throw Error("meeting metadata");
+ return {title:title.trim(),description:description.trim()};
+}
+function alignedStart(at,city,dst,duration){
+ const local=E.local(at,city,dst);return (local.hour*60+local.minute)%duration===0;
+}
+// Search actual UTC minutes, not nominal wall times: repeated and skipped
+// civil hours are naturally handled. Prefer later on equal distance.
+function alignStart(target,city,dst,duration,now,min=-Infinity,max=Infinity){
+ if(![15,30,60,120].includes(duration)||!Number.isFinite(target))throw Error("alignment");
+ const lo=Math.max(earliest(now),Math.ceil(min/M)*M),hi=Math.floor(max/M)*M;
+ if(lo>hi)return null;
+ const center=Math.max(lo,Math.min(hi,Math.round(target/M)*M));
+ for(let d=0;d<=duration*2;d++){
+  const later=center+d*M,earlier=center-d*M;
+  if(later<=hi&&alignedStart(later,city,dst,duration))return later;
+  if(d&&earlier>=lo&&alignedStart(earlier,city,dst,duration))return earlier;
+ }
+ return null;
+}
+function recommend(bounds,tracks,target,duration,now,accept=null){
  if(!Number.isInteger(duration)||duration<1||duration>720||!tracks.length)throw Error("duration");
  if(!bounds)return {preferred:null,earlier:[],later:[]};
  function slot(start){
-  if(!isFuture(start,now))return null;
+  if(!isFuture(start,now)||(accept&&!accept(start)))return null;
   const scored=scoreSlot(bounds,tracks,start,duration);
   return scored?{...scored,delta:(start-target)/M}:null;
  }
  const preferred=slot(target),before=[],after=[];
- for(let d=15;d<=360;d+=15){
+ for(let d=accept?1:15;d<=360;d+=accept?1:15){
   const a=slot(target-d*M),b=slot(target+d*M);
   if(a)before.push(a);if(b)after.push(b);
  }
@@ -121,11 +145,11 @@ function centeredGraphicBounds(anchor,duration){
  const b=centeredBounds(anchor,duration),ticks=Array.from({length:5},(_,i)=>b.start+Math.round((b.end-b.start)/M*i/4)*M);
  return {...b,ticks};
 }
-function sharePayload(s,ms,localCity,kind,ids=[s.home,...s.others],duration=null){
+function sharePayload(s,ms,localCity,kind,ids=[s.home,...s.others],duration=null,metadata={}){
  if(!["group","time"].includes(kind)||!ids.includes(s.home))throw Error("share");
  const out={home:s.home,others:ids.filter(id=>id!==s.home),dst:s.dst,format:s.format};
  if(ids.includes("browser-local"))out.localZone=localCity.zone;
- if(kind==="time"){out.instant=Math.floor(ms/M)*M;if(duration!==null)out.duration=duration;}
+ if(kind==="time"){out.instant=Math.floor(ms/M)*M;if(duration!==null){out.duration=duration;const meta=meetingMetadata(metadata);if(meta.title)out.title=meta.title;if(meta.description)out.description=meta.description;}}
  return out;
 }
 function validateShare(x,hasCity){
@@ -134,7 +158,9 @@ function validateShare(x,hasCity){
  if(ids.includes("browser-local")&&(typeof x.localZone!=="string"||x.localZone.length>100||!E.canonical(x.localZone)))throw Error("zone");
  if(x.instant!==undefined&&(!Number.isInteger(x.instant)||x.instant<Date.UTC(1899,11,30)||x.instant>Date.UTC(2101,0,2)))throw Error("instant");
  if(x.duration!==undefined&&(!Number.isInteger(x.duration)||x.duration<1||x.duration>720||x.instant===undefined))throw Error("duration");
- return {home:x.home,others:[...x.others],dst:x.dst,format:x.format,localZone:x.localZone,instant:x.instant,duration:x.duration};
+ if((x.title!==undefined||x.description!==undefined)&&x.duration===undefined)throw Error("meeting metadata without duration");
+ const meta=meetingMetadata(x);
+ return {home:x.home,others:[...x.others],dst:x.dst,format:x.format,localZone:x.localZone,instant:x.instant,duration:x.duration,...meta};
 }
 const icsDate=ms=>new Date(ms).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
 const esc=s=>String(s).replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
@@ -147,5 +173,5 @@ function calendar({start,end,title,description,uid,now}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error("event");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Doc Weave Kit//TimeAtlas//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+esc(uid),"DTSTAMP:"+icsDate(now),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),"SUMMARY:"+esc(title),"DESCRIPTION:"+esc(description),"END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
 }
-root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,scheduleRuns,graphicBounds,centeredBounds,centeredGraphicBounds,sharePayload,validateShare,calendar};
+root.TimeAtlasMeeting={dayBounds,timeline,rank,earliest,isFuture,nearbyBounds,scoreSlot,recommend,meetingMetadata,singleLine,alignedStart,alignStart,scheduleRuns,graphicBounds,centeredBounds,centeredGraphicBounds,sharePayload,validateShare,calendar};
 })(globalThis);
