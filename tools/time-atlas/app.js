@@ -223,17 +223,8 @@ function outlineSky(c){
  s.append(defs,skyLayer,buildings);return s;
 }
 const genericCityArt={"outline":true,"path":"M8 85H352M15 85V65H34V49H51V85M51 85V62H65V35H89V85M89 85V70H105V52H120V85M120 85V32H137V21H153V32H170V85M170 85V61H186V44H202V85M202 85V57H218V85M218 85V38H232V25H250V38H264V85M264 85V63H280V48H298V85M298 85V66H314V55H332V85M137 21V13H153V21M145 13V5","detailPath":"M70 48H84M70 61H84M126 43H164M126 58H164M126 73H164M145 33V85M225 50H257M225 65H257M240 39V85M10 96Q90 91 170 96T350 96","maskPath":"M15 85V65H34V49H51V62H65V35H89V70H105V52H120V32H137V21H153V32H170V61H186V44H202V57H218V38H232V25H250V38H264V63H280V48H298V66H314V55H332V85Z M137 21V13H153V21Z","sky":{"sun":[190,16],"dawn":[25,31],"dusk":[322,34],"moon":[190,16],"stars":[[18,11],[57,13],[108,10],[275,12],[338,10]]}};
-function zoneSky(c){
- const s=svg("svg",{class:"atlas-sky atlas-zone-sky",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});
- // Schematic globe, not a geographical timezone boundary map.
- const g=svg("g",{transform:"translate(240 61)",fill:"none",stroke:"currentColor","stroke-width":"1.2",opacity:".6"});
- g.append(svg("ellipse",{rx:54,ry:42}),svg("ellipse",{rx:32,ry:42}),svg("ellipse",{rx:12,ry:42}),svg("path",{d:"M-54 0H54M-47 -20Q0 -8 47 -20M-47 20Q0 8 47 20"}));
- const x=Math.max(-44,Math.min(44,c.standard/840*44));
- g.append(svg("path",{d:"M"+x+" -36V36","stroke-width":9,"stroke-linecap":"round",opacity:".27"}));
- s.append(g,svg("path",{d:"M15 83Q76 68 137 83T259 83T355 83",fill:"none",stroke:"currentColor",opacity:".23","stroke-width":"1"}));return s;
-}
 function sky(c){
- if(c.type==="zone"||c.type==="fixed")return zoneSky(c);
+ if(c.type==="zone"||c.type==="fixed")return globalThis.TimeAtlasZoneArt.render(c,svg);
  if(c.generic)return outlineSky(genericCityArt);
  if(c.outline)return outlineSky(c);
  const s=svg("svg",{class:"atlas-sky",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});

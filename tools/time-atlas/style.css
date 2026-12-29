@@ -578,3 +578,10 @@ html:not([lang=zh-CN]) .atlas-share-duration-options .zh{display:none}
 .atlas-compact .atlas-card[data-clock-type=zone] .atlas-city h2{font-size:clamp(15px,4.6cqi,20px)}
 .atlas-card[data-clock-type=zone] .atlas-offset,.atlas-card[data-clock-type=zone] .atlas-date-text{white-space:normal}
 .atlas-zone-sky{opacity:.75}
+.atlas-zone-paper{fill:rgb(var(--atlas-card-rgb))}
+/* Keep clock artwork clear of the header and fade under edge controls. */
+.atlas-card .atlas-zone-sky{
+ mask-image:linear-gradient(to right,transparent,#000 26%,#000 74%,transparent);
+ -webkit-mask-image:linear-gradient(to right,transparent,#000 26%,#000 74%,transparent)
+}
+.atlas-zone-sky .atlas-day-art,.atlas-card:is([data-period=dawn],[data-period=dusk]) .atlas-zone-sky :is(.atlas-dawn-art,.atlas-dusk-art){color:inherit}
