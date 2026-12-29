@@ -687,3 +687,6 @@ html[lang=zh-CN] :is(.atlas-head h1,.atlas-city h2,.atlas-typography-city strong
 /* Meeting graphs align to the same content edges as the summary. */
 .atlas-meeting-graph-head,.atlas-meeting-graphic figcaption,.atlas-meeting-legend{padding-inline:0}
 .atlas-meeting-drag-track{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+
+/* Local midnight marks a civil-day boundary, extending beyond the colored bar. */
+.atlas-schedule-midnight{stroke:currentColor;stroke-opacity:.65;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}

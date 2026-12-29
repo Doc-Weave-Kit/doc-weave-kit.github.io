@@ -941,6 +941,22 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
  const basis=Q.centeredGraphicBounds(anchor,Math.round((s.end-s.start)/M));
  const start=basis.start,end=basis.end,L=1,R=339,x=at=>L+(at-start)/(end-start)*(R-L);
  const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst);
+ // Civil-time ticks, resolved through the same DST-aware wall-clock engine.
+ const civilTicks=(city,hours)=>{
+  const first=E.local(start,city,state.dst),last=E.local(end,city,state.dst);
+  const from=E.utc({year:first.year,month:first.month,day:first.day})-E.DAY;
+  const until=E.utc({year:last.year,month:last.month,day:last.day})+E.DAY;
+  const ticks=new Set();
+  for(let day=from;day<=until;day+=E.DAY){
+   for(const hour of hours){
+    const wall=E.parts(day+hour*60*M,"UTC");
+    for(const at of E.fromWall(wall,city,state.dst))if(at>=start&&at<=end)ticks.add(at);
+   }
+  }
+  return [...ticks].sort((a,b)=>a-b);
+ };
+ const ticks=civilTicks(home(),[0,6,12,18]);
+ const midnightTicks=city=>civilTicks(city,[0]);
  const clock=p=>pad(p.hour)+":"+pad(p.minute);
  const localRange=(a,b)=>clockLabel(a)+" – "+clockLabel(b);
  const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -955,10 +971,10 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
  // Retain the complete axis date range as a tooltip, not an extra visible row.
  figure.title=name(home())+" · "+dateText(homeStart,true)+(G.dateKey(homeStart)!==G.dateKey(homeEnd)?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
  const axis=svg("svg",{viewBox:"0 0 340 18",class:"atlas-meeting-axis","aria-hidden":"true"});
- for(const [i,at] of basis.ticks.entries()){
-  const part=E.local(at,home(),state.dst),last=i===basis.ticks.length-1;
+ for(const at of ticks){
+  const part=E.local(at,home(),state.dst);
   const display=clock(part);
-  const label=svg("text",{x:x(at),y:12,"text-anchor":i===0?"start":last?"end":"middle",class:"atlas-schedule-label"});label.textContent=display;axis.append(label);
+  const label=svg("text",{x:x(at),y:12,"text-anchor":x(at)<16?"start":x(at)>324?"end":"middle",class:"atlas-schedule-label"});label.textContent=display;axis.append(label);
  }
  if(preferred)axis.classList.add("atlas-meeting-drag-track");
  figure.append(axis);
@@ -984,7 +1000,8 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
    const tip=svg("title");tip.textContent=clock(E.local(run.start,home(),state.dst))+" – "+clock(E.local(run.end,home(),state.dst))+" · "+run[code]+"/"+ids.length+" "+labels[code];rect.append(tip);aggregateGraph.append(rect);y+=height;
   }
  }
- for(const at of basis.ticks)aggregateGraph.append(svg("line",{x1:x(at),y1:1,x2:x(at),y2:33,class:"atlas-schedule-grid"}));
+ for(const at of ticks)aggregateGraph.append(svg("line",{x1:x(at),y1:5,x2:x(at),y2:29,class:"atlas-schedule-grid"}));
+ for(const at of midnightTicks(home()))aggregateGraph.append(svg("line",{x1:x(at),y1:0,x2:x(at),y2:34,class:"atlas-schedule-midnight"}));
  aggregateGraph.append(svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:30,rx:2,class:"atlas-schedule-meeting"}));
  if(preferred)aggregateGraph.classList.add("atlas-meeting-drag-track");
  aggregate.append(aggregateGraph);figure.append(aggregate);
@@ -1006,7 +1023,8 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
    const tip=svg("title");tip.textContent=labels[run.code]+": "+dateText(local(run.start),true)+" "+clock(local(run.start))+" – "+dateText(local(run.end),true)+" "+clock(local(run.end));
    rect.append(tip);graph.append(rect);
   }
-  for(const at of basis.ticks)graph.append(svg("line",{x1:x(at),y1:1,x2:x(at),y2:25,class:"atlas-schedule-grid"}));
+  for(const at of ticks)graph.append(svg("line",{x1:x(at),y1:5,x2:x(at),y2:21,class:"atlas-schedule-grid"}));
+  for(const at of midnightTicks(city))graph.append(svg("line",{x1:x(at),y1:0,x2:x(at),y2:26,class:"atlas-schedule-midnight"}));
   const outline=svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:22,rx:2,class:"atlas-schedule-meeting"});
   const tip=svg("title");tip.textContent=labels.meeting+": "+range.title;outline.append(tip);graph.append(outline);
   if(preferred)graph.classList.add("atlas-meeting-drag-track");
