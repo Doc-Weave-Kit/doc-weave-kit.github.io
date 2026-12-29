@@ -6,13 +6,14 @@ const units={s:1000,m:60000,h:3600000,d:DAY};
 const zoneDefault=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
 function validZone(z){try{new Intl.DateTimeFormat("en",{timeZone:z});return true}catch{return false}}
 let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch{}
+const timelinePrefs={concurrency:stored.timeline?.concurrency!==false,overview:stored.timeline?.overview!==false,grid:stored.timeline?.grid!==false,row:[32,48,64].includes(stored.timeline?.row)?stored.timeline.row:48};
 let seq=0;
 function newJob(expr="",mode="auto",i=0){return {id:"j"+Date.now().toString(36)+"-"+(++seq),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",collapsed:false};}
 const initial=[newJob("0 0 8 * * MON-FRI","spring",0),newJob("*/30 * * * *","linux",1),newJob("0 15 8 ? * MON-FRI","quartz",2)];
 initial[0].name="Morning report";initial[2].name="Data sync";
 let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:newJob().id,expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",collapsed:j.collapsed===true})):initial;
 let zone=typeof stored.zone==="string"&&validZone(stored.zone)?stored.zone:zoneDefault;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,timeline:timelinePrefs}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
 const parsed=new Map();function validate(j){
  const k=j.mode+"\n"+j.expr+"\n"+j.duration+"\n"+j.unit,old=parsed.get(j.id);if(old?.key===k)return old;
  let p={key:k};try{if(j.expr.length>512)throw Object.assign(Error("Expression too long."),{zh:"表达式过长。"});p.cron=E.parse(j.expr,j.mode);const duration=j.duration*units[j.unit];if(!Number.isFinite(duration)||duration<0||duration>365*DAY)throw Object.assign(Error("Duration must be between 0 and 365 days."),{zh:"持续时长必须介于 0 与 365 天之间。"});p.duration=duration;}catch(e){p.error=e;p.cron=null;}
@@ -107,7 +108,7 @@ try{worker=new Worker("./worker.js");worker.onmessage=({data:m})=>{const p=pendi
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#d64c5255";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
-const ROW=48,HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},from:0,to:0},rangeVersion=0,fitVersion=0;
+let ROW=timelinePrefs.row;const HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},from:0,to:0},rangeVersion=0,fitVersion=0;
 let motion=0,panFrame=0,wheelTimer=0,pointers=new Map(),gesture=null;
 const spans=[10000,30000,60000,300000,900000,1800000,3600000,7200000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,MAX_SPAN];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -115,7 +116,7 @@ function setView(start,span){span=clamp(span,MIN_SPAN,MAX_SPAN);view={start:clam
 function durationText(ms){const pairs=[[DAY,"d","天"],[3600000,"h","小时"],[60000,"min","分钟"],[1000,"s","秒"]];for(const [u,a,b] of pairs)if(ms>=u)return (+((ms/u).toFixed(1)))+" "+t(a,b);return "0 "+t("s","秒")}
 const dateFormatters=new Map();function dateFmt(ms,seconds=true,z=zone){const key=[loc(),z,seconds].join("|");let f=dateFormatters.get(key);if(!f){f=new Intl.DateTimeFormat(loc(),{timeZone:z,year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{}),hourCycle:"h23"});dateFormatters.set(key,f);}return f.format(ms)}
 function localInput(ms){const p=E.parts(ms,zone),pad=n=>String(n).padStart(2,"0");return p.year+"-"+pad(p.month)+"-"+pad(p.day)+"T"+pad(p.hour)+":"+pad(p.minute)}
-function renderZoom(){const z=$("zoom");const options=[...new Set([...spans,Math.round(view.span)])].sort((a,b)=>a-b);z.replaceChildren(...options.map(s=>{const o=el("option","",durationText(s));o.value=String(s);return o}));z.value=String(Math.round(view.span));$("window-label").textContent=dateFmt(view.start,false)+" — "+dateFmt(view.start+view.span,false);$("range-start").value=localInput(view.start);}
+function renderZoom(){const z=$("zoom");const options=[...new Set([...spans,Math.round(view.span)])].sort((a,b)=>a-b);z.replaceChildren(...options.map(s=>{const o=el("option","",durationText(s));o.value=String(s);return o}));z.value=String(Math.round(view.span));renderWindowLabel();$("range-start").value=localInput(view.start);}
 function refreshTracks(){tracks=jobs.filter(j=>j.enabled&&validate(j).cron);const labels=tracks.map(j=>{const l=el("div","cl-track-label"),dot=el("span","cl-dot"),name=el("span","",label(j));dot.style.backgroundColor=j.color;l.title=j.expr;l.append(dot,name);return l});$("track-labels").replaceChildren(...labels);resize();}
 function resize(){const w=Math.max(1,wrap.clientWidth),h=HEAD+ROW*Math.max(1,tracks.length),dpr=Math.min(2,window.devicePixelRatio||1);canvas.style.height=h+"px";canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
 const tickSteps=[1000,2000,5000,10000,15000,30000,60000,120000,300000,600000,900000,1800000,3600000,7200000,10800000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY];
@@ -123,18 +124,18 @@ function tickText(ms,step){const p=E.parts(ms,zone),pad=n=>String(n).padStart(2,
 function draw(){
  if(!ctx)return;const w=Math.max(1,wrap.clientWidth),h=HEAD+ROW*Math.max(1,tracks.length),st=view.start,en=st+view.span,x=ms=>(ms-st)/view.span*w;
  const style=getComputedStyle(document.documentElement),muted=style.getPropertyValue("--muted").trim(),line=style.getPropertyValue("--line").trim(),ink=style.getPropertyValue("--ink").trim();
- ctx.clearRect(0,0,w,h);ctx.font="11px system-ui";ctx.textBaseline="middle";
+ drawAnalysis();ctx.clearRect(0,0,w,h);ctx.font="11px system-ui";ctx.textBaseline="middle";
  const step=tickSteps.find(s=>s>=view.span/Math.max(2,w/82))||90*DAY,off=E.offset(st,zone),first=Math.floor((st+off)/step)*step-off;
  ctx.strokeStyle=line;ctx.fillStyle=muted;ctx.lineWidth=1;
- for(let ms=first;ms<=en;ms+=step){const px=x(ms);if(px<0)continue;ctx.beginPath();ctx.moveTo(px,HEAD-7);ctx.lineTo(px,h);ctx.stroke();ctx.fillText(tickText(ms,step),px+3,14);}
- for(let i=0;i<=tracks.length;i++){ctx.beginPath();ctx.moveTo(0,HEAD+i*ROW);ctx.lineTo(w,HEAD+i*ROW);ctx.stroke();}
+ for(let ms=first;ms<=en;ms+=step){const px=x(ms);if(px<0)continue;ctx.beginPath();ctx.moveTo(px,HEAD-7);ctx.lineTo(px,timelinePrefs.grid?h:HEAD);ctx.stroke();ctx.fillText(tickText(ms,step),px+3,14);}
+ if(timelinePrefs.grid)for(let i=0;i<=tracks.length;i++){ctx.beginPath();ctx.moveTo(0,HEAD+i*ROW);ctx.lineTo(w,HEAD+i*ROW);ctx.stroke();}
  if(!tracks.length){ctx.fillStyle=muted;ctx.fillText(t("No enabled valid jobs","没有启用的有效任务"),10,HEAD+22);return;}
  ctx.save();ctx.beginPath();ctx.rect(0,HEAD,w,h-HEAD);ctx.clip();
  for(const q of data.overlap.regions){if(q.end<=st||q.start>=en)continue;const a=Math.max(0,x(q.start)),b=Math.min(w,x(q.end));ctx.fillStyle="#d64c5220";ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);ctx.fillStyle=ctx.createPattern(hatch,"repeat");ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);}
  for(const q of data.overlap.points){if(q.time<st||q.time>=en)continue;ctx.fillStyle="#d64c5290";ctx.fillRect(x(q.time)-1,HEAD,2,h-HEAD);}
  const index=new Map(tracks.map((j,i)=>[j.id,{i,color:j.color}]));
  for(const e of data.events){const row=index.get(e.id);if(!row||e.end<st||e.start>=en)continue;const y=HEAD+row.i*ROW+ROW/2,a=x(e.start);ctx.fillStyle=row.color;
-  if(e.end>e.start){const l=Math.max(0,a),r=Math.min(w,x(e.end));ctx.fillRect(l,y-7,Math.max(2,r-l),14);}
+  if(e.end>e.start){const l=Math.max(0,a),r=Math.min(w,x(e.end));if(r>l){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(l,y-7,Math.max(2,r-l),14,Math.min(3,(r-l)/2));else ctx.rect(l,y-7,Math.max(2,r-l),14);ctx.fill();}}
   else if(a>=0&&a<=w){ctx.beginPath();ctx.arc(a,y,3.6,0,Math.PI*2);ctx.fill();}
  }
  const now=Date.now();if(now>=st&&now<en){ctx.strokeStyle=ink;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x(now),HEAD);ctx.lineTo(x(now),h);ctx.stroke();ctx.setLineDash([])}
@@ -143,25 +144,30 @@ function draw(){
  ctx.fillStyle="#8291a51a";if(st<data.from)ctx.fillRect(0,HEAD,Math.min(w,x(data.from)),h-HEAD);if(en>data.to){const a=Math.max(0,x(data.to));ctx.fillRect(a,HEAD,w-a,h-HEAD);}
 }
 function updateSummary(){
- const o=data.overlap,conflicts=o.regions.length+o.points.length;
- $("summary").replaceChildren(el("span","",t("Triggers in view: ","可见触发数：")+data.events.filter(e=>e.start>=data.from&&e.start<data.to).length),el("span",conflicts?"warn":"",t("Conflict regions / instants: ","冲突区间 / 时点：")+conflicts),el("span","",t("Peak concurrent runs: ","最大同时执行数：")+o.max));
- const all=[...o.regions.map(q=>({...q,point:false})),...o.points.map(q=>({start:q.time,end:q.time,count:q.count,point:true}))].sort((a,b)=>a.start-b.start);const div=$("conflicts");div.replaceChildren();if(!all.length)return;
- const outer=el("div","cl-conflicts"),table=el("table"),head=el("thead"),tr=el("tr");for(const v of [t("Overlap / collision","重叠 / 冲突"),t("Runs","执行数"),t("Jobs","任务")])tr.append(el("th","",v));head.append(tr);table.append(head);
- const body=el("tbody");for(const q of all.slice(0,50)){const row=el("tr"),involved=[...new Set(data.events.filter(e=>e.end>e.start?e.start<=q.start&&e.end>q.start:e.start===q.start).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));row.append(el("td","",dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end))),el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row)}table.append(body);outer.append(table);div.append(outer);if(all.length>50)div.append(el("p","cl-hint",t("First 50 conflict entries shown. Zoom in for details.","仅展示前 50 条冲突，放大查看详情。")));
+ const o=data.overlap,overlaps=o.regions.length+o.points.length,lower=data.truncated.length>0;
+ const metrics=[[t("Triggers","触发次数"),data.events.filter(e=>e.start>=data.from&&e.start<data.to).length],[t("Overlaps","重叠区间 / 时点"),overlaps],[t("Peak runs","并发峰值"),o.max]];
+ $("summary").replaceChildren(...metrics.map(([caption,value],i)=>{const box=el("div","cl-metric"+(i===1&&value?" warn":""));box.append(el("span","cl-metric-label",caption),el("strong","cl-metric-value",(lower?"≥ ":"")+value));return box}));
+ $("overlap-heading").textContent=t("Execution overlaps","执行重叠")+" ("+(lower?"≥ ":"")+overlaps+")";
+ const all=[...o.regions.map(q=>({...q,point:false})),...o.points.map(q=>({start:q.time,end:q.time,count:q.count,point:true}))].sort((a,b)=>a.start-b.start),div=$("conflicts");div.replaceChildren();
+ if(!all.length){div.append(el("p","cl-hint",lower?t("No overlap found in the sampled data.","已计算数据中未发现重叠。"):t("No overlapping executions in this window.","当前窗口内没有执行重叠。")));return;}
+ const outer=el("div","cl-conflicts"),table=el("table"),head=el("thead"),tr=el("tr");for(const v of [t("Time range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])tr.append(el("th","",v));head.append(tr);table.append(head);
+ const body=el("tbody");for(const q of all.slice(0,50)){const row=el("tr"),involved=[...new Set(data.events.filter(e=>e.end>e.start?e.start<=q.start&&e.end>q.start:e.start===q.start).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
+ const cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row)}table.append(body);outer.append(table);div.append(outer);if(all.length>50)div.append(el("p","cl-hint",t("First 50 overlaps shown. Zoom in for details.","仅展示前 50 条重叠，放大查看详情。")));
 }
 function cancelMotion(){if(motion)cancelAnimationFrame(motion);if(panFrame)cancelAnimationFrame(panFrame);if(wheelTimer)clearTimeout(wheelTimer);motion=panFrame=wheelTimer=0;gesture=null;pointers.clear();}
 async function loadRange(){
  const version=++rangeVersion;const from=Math.floor(view.start),to=Math.ceil(view.start+view.span);renderZoom();$("timeline-status").textContent=t("Calculating schedule…","正在计算调度…");
- try{const result=await work("range",{jobs:activeJobs(),from,to,zone});if(version!==rangeVersion)return;data=result;updateSummary();draw();$("timeline-status").textContent=result.truncated.length?t("Dense schedule: up to 2,500 triggers per job per window, plus carry-in. Counts and conflicts are lower bounds; zoom in for complete results.","任务过密：每项任务每个窗口最多计算 2,500 次触发，另计跨入窗口的执行。次数及冲突为下限，请放大以查看完整结果。"):"";}
+ try{const result=await work("range",{jobs:activeJobs(),from,to,zone});if(version!==rangeVersion)return;data=result;mainSeries=CronLensTimeline.series(data.events,data.from,data.to);updateSummary();draw();refreshOverview();$("timeline-status").textContent=result.truncated.length?t("Dense schedule: up to 2,500 triggers per job per window, plus carry-in. Counts and conflicts are lower bounds; zoom in for complete results.","任务过密：每项任务每个窗口最多计算 2,500 次触发，另计跨入窗口的执行。次数及冲突为下限，请放大以查看完整结果。"):"";}
  catch(e){if(version===rangeVersion){$("timeline-status").textContent=zh()?e.zh||e.message:e.message;}}
 }
 async function fit(){autoMode=true;cancelMotion();const ver=++fitVersion;++rangeVersion;const now=Date.now();$("timeline-status").textContent=t("Finding a useful range…","正在寻找合适的时间范围…");try{const r=await work("fit",{jobs:activeJobs(),now,zone});if(ver!==fitVersion)return;setView(r.start,r.span);await loadRange()}catch(e){if(ver===fitVersion)$("timeline-status").textContent=zh()?e.zh||e.message:e.message}}
 function zoomBy(factor,at=.5){const anchor=view.start+view.span*at,span=clamp(view.span*factor,MIN_SPAN,MAX_SPAN);setView(anchor-span*at,span);}
 function userView(){autoMode=false;++fitVersion;++rangeVersion;cancelMotion();}
+$("prev-window").onclick=()=>{userView();setView(view.start-view.span,view.span);loadRange()};$("next-window").onclick=()=>{userView();setView(view.start+view.span,view.span);loadRange()};
 $("auto-fit").onclick=fit;$("now").onclick=()=>{userView();setView(Date.now(),view.span);loadRange()};$("zoom-in").onclick=()=>{userView();zoomBy(.5);loadRange()};$("zoom-out").onclick=()=>{userView();zoomBy(2);loadRange()};
 $("zoom").onchange=()=>{userView();zoomBy(Number($("zoom").value)/view.span);loadRange()};
 $("jump").onclick=()=>{const v=$("range-start").value,m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(v);if(!m)return;const [y,mo,d,h,mi]=m.slice(1).map(Number),wall=Date.UTC(y,mo-1,d,h,mi),offsets=new Set([-2,-1,0,1,2].map(n=>E.offset(wall+n*DAY,zone)));const choices=[...offsets].map(o=>wall-o).filter(ms=>localInput(ms)===v).sort((a,b)=>a-b);if(!choices.length){$("timeline-status").textContent=t("This local time does not exist.","该当地时间不存在。");return;}userView();setView(choices[0],view.span);loadRange()};
-function preview(){if(!panFrame)panFrame=requestAnimationFrame(()=>{panFrame=0;draw();$("window-label").textContent=dateFmt(view.start,false)+" — "+dateFmt(view.start+view.span,false)})}
+function preview(){if(!panFrame)panFrame=requestAnimationFrame(()=>{panFrame=0;draw();renderWindowLabel()})}
 function startGesture(){const a=[...pointers.values()];gesture={start:view.start,span:view.span,x:a[0].x,samples:[{x:a[0].x,ts:a[0].ts}],distance:a.length===2?Math.abs(a[1].x-a[0].x):0,mid:a.length===2?(a[0].x+a[1].x)/2:0};}
 wrap.addEventListener("pointerdown",ev=>{if(ev.button!==0||pointers.size>=2)return;ev.preventDefault();if(!pointers.size){userView();$("timeline-status").textContent=t("Moving timeline…","正在移动时间轴…");}wrap.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{x:ev.clientX,ts:ev.timeStamp});startGesture();$("chart-tip").hidden=true;});
 wrap.addEventListener("pointermove",ev=>{if(!pointers.has(ev.pointerId)||!gesture)return;const rect=wrap.getBoundingClientRect(),width=Math.max(1,rect.width);pointers.set(ev.pointerId,{x:ev.clientX,ts:ev.timeStamp});const a=[...pointers.values()],g=gesture;
@@ -178,6 +184,72 @@ wrap.addEventListener("pointerup",ev=>finishPan(ev));wrap.addEventListener("poin
 wrap.addEventListener("wheel",ev=>{if(pointers.size||!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&Math.abs(ev.deltaX)<=Math.abs(ev.deltaY))return;ev.preventDefault();autoMode=false;++fitVersion;++rangeVersion;if(motion)cancelAnimationFrame(motion);motion=0;const rect=wrap.getBoundingClientRect();if(ev.ctrlKey||ev.metaKey)zoomBy(Math.exp(clamp(ev.deltaY,-100,100)*.005),clamp((ev.clientX-rect.left)/rect.width,0,1));else setView(view.start+(ev.deltaX||ev.deltaY)/rect.width*view.span,view.span);preview();if(wheelTimer)clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{wheelTimer=0;loadRange()},150);},{passive:false});
 wrap.addEventListener("keydown",ev=>{if(!["ArrowLeft","ArrowRight","+","=","-","Home"].includes(ev.key))return;ev.preventDefault();if(ev.key==="Home"){$("now").click();return;}userView();if(ev.key==="+"||ev.key==="=")zoomBy(.5);else if(ev.key==="-")zoomBy(2);else setView(view.start+(ev.key==="ArrowLeft"?-.25:.25)*view.span,view.span);loadRange()});
 wrap.addEventListener("pointermove",ev=>{if(pointers.size||motion||ev.pointerType==="touch")return;const rect=wrap.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top,j=tracks[Math.floor((y-HEAD)/ROW)],tip=$("chart-tip");if(!j){tip.hidden=true;return;}const ms=view.start+x/rect.width*view.span,tolerance=8/rect.width*view.span;let e=data.events.find(q=>q.id===j.id&&ms>=q.start-tolerance&&ms<=q.end+tolerance);if(!e){tip.hidden=true;return;}tip.textContent=label(j)+"\n"+dateFmt(e.start)+(e.end>e.start?"\n"+t("Ends: ","结束：")+dateFmt(e.end):"");tip.style.left=Math.min(Math.max(0,x+9),Math.max(0,rect.width-220))+"px";tip.style.top=Math.max(0,y-60)+"px";tip.hidden=false});wrap.addEventListener("pointerleave",()=>{$("chart-tip").hidden=true});
+// Timeline dashboard and navigator. Main and overview results use the same worker and limits.
+const TL=CronLensTimeline,overviewCanvas=$("overview-chart"),concurrencyCanvas=$("concurrency-chart");
+let mainSeries=null,overview=null,overviewPending=null,overviewVersion=0,navGesture=null,fullScreen=false;
+function renderWindowLabel(){const end=view.start+view.span;$("window-label").textContent=dateFmt(view.start,false)+" — "+dateFmt(end,false);$("timeline-zone").textContent=zone;}
+function canvasContext(c,h){const width=Math.max(1,c.clientWidth),dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(width*dpr),ph=Math.round(h*dpr);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,h);return {g,w:width,h};}
+function colors(){const s=getComputedStyle(document.documentElement);return {ink:s.getPropertyValue("--ink").trim(),muted:s.getPropertyValue("--muted").trim(),line:s.getPropertyValue("--line").trim(),brand:s.getPropertyValue("--brand").trim()};}
+function drawConcurrency(){
+ if(!timelinePrefs.concurrency||!concurrencyCanvas.clientWidth)return;
+ const {g,w,h}=canvasContext(concurrencyCanvas,108),c=colors(),st=view.start,en=st+view.span,n=Math.max(1,Math.floor(w)),bin=TL.bins(mainSeries,st,en,n),max=Math.max(1,bin.max),top=12,bottom=h-14,y=k=>bottom-(bottom-top)*k/max,x=i=>i*w/n;
+ g.font="10px system-ui";g.textBaseline="top";for(const k of [...new Set([0,Math.ceil(max/2),max])]){g.strokeStyle=c.line;g.beginPath();g.moveTo(0,y(k));g.lineTo(w,y(k));g.stroke();g.fillStyle=c.muted;g.fillText(String(k),3,Math.max(0,y(k)-11));}
+ g.fillStyle=c.brand;g.globalAlpha=.12;g.beginPath();g.moveTo(0,bottom);for(let i=0;i<n;i++){g.lineTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));}g.lineTo(w,bottom);g.closePath();g.fill();g.globalAlpha=1;
+ g.strokeStyle=c.brand;g.lineWidth=1.5;g.beginPath();for(let i=0;i<n;i++){if(i===0)g.moveTo(0,y(bin.active[i]));else g.lineTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));}g.stroke();
+ for(let i=0;i<n;i++){if(bin.active[i]>=2){g.strokeStyle="#d64c52";g.beginPath();g.moveTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));g.stroke();}if(bin.points[i]){g.fillStyle=bin.points[i]>=2?"#d64c52":c.brand;g.beginPath();g.arc(x(i)+.5,y(bin.points[i]),2,0,Math.PI*2);g.fill();}}
+ g.fillStyle="#8291a525";if(!mainSeries)g.fillRect(0,0,w,h);else{if(st<mainSeries.from)g.fillRect(0,0,clamp((mainSeries.from-st)/view.span*w,0,w),h);if(en>mainSeries.to){const px=clamp((mainSeries.to-st)/view.span*w,0,w);g.fillRect(px,0,w-px,h);}}
+}
+function overviewKey(){return JSON.stringify([zone,activeJobs()]);}
+function overviewBounds(){if(navGesture)return navGesture.bounds;const st=view.start,en=st+view.span;if(overview&&st>=overview.from&&en<=overview.to)return overview;const span=Math.min(MAX_DATE-MIN_DATE,view.span*4),from=clamp(st-(span-view.span)/2,MIN_DATE,MAX_DATE-span);return {from:Math.floor(from),to:Math.ceil(from+span)};}
+async function refreshOverview(){
+ if(!timelinePrefs.overview)return;const key=overviewKey(),bounds=overviewBounds(),span=bounds.to-bounds.from;
+ if(overview?.key===key&&view.start>=overview.from&&view.start+view.span<=overview.to&&span/view.span>=1.5&&span/view.span<=16){drawOverview();return;}
+ const wantedSpan=Math.min(MAX_DATE-MIN_DATE,view.span*4),from=Math.floor(clamp(view.start-(wantedSpan-view.span)/2,MIN_DATE,MAX_DATE-wantedSpan)),to=Math.ceil(from+wantedSpan),pendingKey=JSON.stringify([key,from,to]);
+ if(overviewPending===pendingKey)return;
+ overviewPending=pendingKey;const token=++overviewVersion;$("overview-status").textContent=t("Loading overview…","正在计算导航范围…");drawOverview();
+ try{const r=await work("range",{jobs:activeJobs(),from,to,zone});if(token!==overviewVersion)return;overviewPending=null;if(key!==overviewKey())return;overview={key,from,to,series:TL.series(r.events,from,to),truncated:r.truncated.length>0};$("overview-status").textContent=overview.truncated?t("Dense overview: sampled lower bounds.","导航范围内任务过密，图中数值为下限。"):"";drawOverview();}
+ catch(e){if(token===overviewVersion){overviewPending=null;$("overview-status").textContent=t("Overview unavailable; timeline still works.","导航数据暂不可用，时间轴仍可使用。");}}
+}
+function drawOverview(){
+ if(!timelinePrefs.overview||!overviewCanvas.clientWidth)return;
+ const {g,w,h}=canvasContext(overviewCanvas,54),c=colors(),bounds=overviewBounds(),span=bounds.to-bounds.from,x=ms=>(ms-bounds.from)/span*w;
+ const valid=overview&&overview.key===overviewKey()&&overview.from===bounds.from&&overview.to===bounds.to;
+ const bin=TL.bins(valid?overview.series:null,bounds.from,bounds.to,Math.max(1,Math.floor(w))),max=Math.max(1,bin.max);
+ g.fillStyle=c.brand;g.globalAlpha=.38;for(let i=0;i<bin.active.length;i++){const v=Math.max(bin.active[i],bin.points[i]);if(v)g.fillRect(i,h-3-v/max*(h-6),1,v/max*(h-6));}g.globalAlpha=1;
+ const l=clamp(x(view.start),0,w),r=clamp(x(view.start+view.span),0,w);g.fillStyle="#8291a52a";g.fillRect(0,0,l,h);g.fillRect(r,0,w-r,h);
+ g.strokeStyle=c.brand;g.lineWidth=1.5;g.strokeRect(l+.75,.75,Math.max(1,r-l-1.5),h-1.5);g.fillStyle=c.brand;g.globalAlpha=.8;g.fillRect(l, h/2-9, Math.min(4,r-l),18);g.fillRect(Math.max(l,r-4),h/2-9,Math.min(4,r-l),18);g.globalAlpha=1;
+ $("overview-label").textContent=dateFmt(bounds.from,false)+" — "+dateFmt(bounds.to,false);
+ overviewCanvas.setAttribute("aria-valuenow",String(Math.round((view.start-bounds.from)/span*100)));overviewCanvas.setAttribute("aria-valuetext",dateFmt(view.start,false)+" — "+dateFmt(view.start+view.span,false));
+}
+function drawAnalysis(){drawConcurrency();drawOverview();}
+function navPosition(ev){const r=overviewCanvas.getBoundingClientRect();return clamp((ev.clientX-r.left)/Math.max(1,r.width),0,1);}
+overviewCanvas.addEventListener("pointerdown",ev=>{
+ if(ev.button!==0||navGesture)return;ev.preventDefault();const bounds=overviewBounds(),span=bounds.to-bounds.from,p=navPosition(ev),at=bounds.from+p*span,l=(view.start-bounds.from)/span,r=(view.start+view.span-bounds.from)/span,tol=Math.min(10/Math.max(1,overviewCanvas.clientWidth),(r-l)/3);
+ userView();let kind=Math.abs(p-l)<=tol?"left":Math.abs(p-r)<=tol?"right":"move";if(p<l-tol||p>r+tol){setView(clamp(at-view.span/2,bounds.from,bounds.to-view.span),view.span);kind="move";}
+ navGesture={id:ev.pointerId,bounds,at,start:view.start,end:view.start+view.span,kind};overviewCanvas.setPointerCapture(ev.pointerId);preview();
+});
+overviewCanvas.addEventListener("pointermove",ev=>{const n=navGesture;if(!n||n.id!==ev.pointerId)return;const at=n.bounds.from+navPosition(ev)*(n.bounds.to-n.bounds.from),delta=at-n.at;
+ if(n.kind==="left"){const st=clamp(n.start+delta,Math.max(n.bounds.from,n.end-MAX_SPAN),n.end-MIN_SPAN);setView(st,n.end-st);}
+ else if(n.kind==="right"){const en=clamp(n.end+delta,n.start+MIN_SPAN,Math.min(n.bounds.to,n.start+MAX_SPAN));setView(n.start,en-n.start);}
+ else setView(clamp(n.start+delta,n.bounds.from,n.bounds.to-(n.end-n.start)),n.end-n.start);preview();
+});
+function finishNavigator(ev){if(navGesture?.id!==ev.pointerId)return;navGesture=null;loadRange();}
+overviewCanvas.addEventListener("pointerup",finishNavigator);overviewCanvas.addEventListener("pointercancel",finishNavigator);overviewCanvas.addEventListener("lostpointercapture",finishNavigator);
+overviewCanvas.addEventListener("keydown",ev=>{if(!["ArrowLeft","ArrowRight","+","=","-"].includes(ev.key))return;ev.preventDefault();userView();if(ev.key==="+"||ev.key==="=")zoomBy(.5);else if(ev.key==="-")zoomBy(2);else setView(view.start+(ev.key==="ArrowLeft"?-.25:.25)*view.span,view.span);loadRange();});
+function renderTimelineOptions(){
+ $("show-concurrency").checked=timelinePrefs.concurrency;$("concurrency-pane").hidden=!timelinePrefs.concurrency;$("show-overview").checked=timelinePrefs.overview;$("overview-pane").hidden=!timelinePrefs.overview;$("show-grid").checked=timelinePrefs.grid;
+ $("row-density").replaceChildren(...[[32,t("Compact","紧凑")],[48,t("Normal","标准")],[64,t("Spacious","宽松")]].map(([v,name])=>{const o=el("option","",name);o.value=String(v);return o}));$("row-density").value=String(ROW);$("timeline-panel").style.setProperty("--cl-track-height",ROW+"px");
+ setLabel($("prev-window"),"Previous window","上一时间窗口");setLabel($("next-window"),"Next window","下一时间窗口");setLabel($("zoom"),"Window","时间窗口");setLabel($("zoom-in"),"Zoom in","放大");setLabel($("zoom-out"),"Zoom out","缩小");setLabel(concurrencyCanvas,"Concurrent executions","同时执行数");setLabel(overviewCanvas,"Visible time range","可见时间范围");
+ $("timeline-fullscreen").textContent=fullScreen?t("Exit full screen","退出全屏"):t("Full screen","全屏");
+}
+$("show-concurrency").onchange=()=>{timelinePrefs.concurrency=$("show-concurrency").checked;renderTimelineOptions();save();draw()};
+$("show-overview").onchange=()=>{timelinePrefs.overview=$("show-overview").checked;renderTimelineOptions();save();if(timelinePrefs.overview)refreshOverview();draw()};
+$("show-grid").onchange=()=>{timelinePrefs.grid=$("show-grid").checked;save();draw()};
+$("row-density").onchange=()=>{ROW=Number($("row-density").value);timelinePrefs.row=ROW;renderTimelineOptions();save();resize()};
+function toggleFullscreen(value){fullScreen=value;$("timeline-panel").classList.toggle("cl-fullscreen",value);document.body.classList.toggle("cl-timeline-fullscreen",value);$("timeline-fullscreen").setAttribute("aria-pressed",String(value));renderTimelineOptions();requestAnimationFrame(resize);}
+$("timeline-fullscreen").onclick=()=>toggleFullscreen(!fullScreen);
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&fullScreen)toggleFullscreen(false)});
+new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 let schedule=null,scheduleVersion=0;
 function openSchedule(j){schedule={job:{...j},pages:[],index:0,after:Date.now(),zone};$("schedule-expr").textContent=j.expr;$("schedule-zone").textContent=zone+" · "+dialectName(validate(j).cron.mode);$("schedule-dialog").showModal();loadSchedule(0);}
 async function loadSchedule(i){
@@ -205,7 +277,7 @@ function describe(f,c){
 let explainJob=null;
 function renderExplain(){const j=explainJob,c=j&&validate(j).cron;if(!c)return;$("explain-dialect").textContent=dialectName(c.mode)+(c.macro?" · "+c.macro+" → "+c.expression:"");const grid=el("div","cl-field-grid");grid.style.setProperty("--fields",String(c.fields.length));for(const f of c.fields){const card=el("div","cl-field-card");card.append(el("div","cl-field-token",f.raw),el("div","cl-connector"),el("div","cl-field-name",E.names[f.key][zh()?1:0]),el("div","cl-field-desc",describe(f,c)));grid.append(card)}$("explain-fields").replaceChildren(grid);$("explain-note").textContent=c.mode==="linux"?t("Linux uses OR when both day fields are restricted; otherwise both applicable conditions must match. Seconds = 0.","Linux 的两个日期字段均受限时按 OR 匹配；否则满足适用的两个条件。秒固定为 0。"):c.mode==="quartz"?t("Quartz weekdays: 1 = Sunday, 7 = Saturday. Exactly one day field is '?'. Year range: 1970–2099.","Quartz 星期编号：1 为周日，7 为周六。恰好一个日期字段使用 ?。年份范围 1970–2099。"):t("Spring weekdays: 0 or 7 = Sunday; 1 = Monday. Day fields both match.","Spring 星期编号：0 或 7 为周日，1 为周一。两个日期字段同时匹配。");}
 function openExplain(j){explainJob=j;renderExplain();$("explain-dialog").showModal()}$("explain-close").onclick=()=>$("explain-dialog").close();
-window.addEventListener("dwk-language",()=>{renderJobs();refreshTracks();renderZoom();updateSummary();if($("schedule-dialog").open&&schedule?.pages[schedule.index])renderSchedule();if($("explain-dialog").open)renderExplain();});
+window.addEventListener("dwk-language",()=>{renderTimelineOptions();renderJobs();refreshTracks();renderZoom();updateSummary();if($("schedule-dialog").open&&schedule?.pages[schedule.index])renderSchedule();if($("explain-dialog").open)renderExplain();});
 new ResizeObserver(resize).observe(wrap);
-renderZones();renderJobs();refreshTracks();renderZoom();fit();
+renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();fit();
 })();
