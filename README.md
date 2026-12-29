@@ -23,7 +23,7 @@ All available tools run in the browser without uploading input data to a service
 | --- | --- | --- |
 | DateTime Pattern Inferrer | Infer Java date and timestamp formats from samples; inspect ambiguity and candidate patterns. | [Open tool](https://doc-weave-kit.github.io/tools/datetime-pattern-inferrer/) · [Source](https://github.com/Doc-Weave-Kit/datetime-pattern-inferrer) |
 | RowBind Mapping Generator | Generate Java column mappings from SQL Server table DDL and Excel headers. | [Open tool](https://doc-weave-kit.github.io/tools/rowbind-mapping-generator/) |
-| TimeAtlas | Compare world clocks, time zones and daylight-saving offsets with a draggable time ruler. | [Open tool](https://doc-weave-kit.github.io/tools/time-atlas/) |
+| TimeAtlas | Compare world clocks, time zones and daylight-saving offsets with a draggable time ruler. | [Open tool](https://everyday-kit.github.io/TimeAtlas/) · [Migration notice](https://doc-weave-kit.github.io/tools/time-atlas/) |
 | CronLens | Compare Linux, Spring and Quartz cron schedules, visualize durations and detect overlapping executions. | [Open tool](https://doc-weave-kit.github.io/tools/cron-lens/) |
 | ExecutionPlanLens | Visualize SQL Server ShowPlan XML, inspect operators and diagnostics, compare plans and export diagrams. | [Open tool](https://doc-weave-kit.github.io/tools/execution-plan-lens/) · [Implementation notes](tools/execution-plan-lens/README.md) |
 
