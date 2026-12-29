@@ -3,9 +3,6 @@
 /* Sky layers follow the selected city's local clock period. */
 .atlas-clouds{opacity:.48}.atlas-day-art{opacity:.85;color:#a16e27}.atlas-night-art,.atlas-dusk-art{display:none}.atlas-card[data-period=night] .atlas-day-art{display:none}.atlas-card[data-period=night] .atlas-night-art{display:inline;color:#deedff;opacity:.92}.atlas-card[data-period=night] .atlas-clouds{opacity:.18}.atlas-card[data-period=dusk] .atlas-dusk-art{display:inline;opacity:.64}.atlas-card[data-period=dusk] .atlas-day-art{color:#b56d37}.atlas-card[data-period=dusk] .atlas-clouds{opacity:.67}.atlas-dialog .atlas-danger{color:#b03a36}:root[data-theme=dark] .atlas-dialog .atlas-danger{color:#ffaca6}@media(prefers-color-scheme:dark){:root:not([data-theme]) .atlas-dialog .atlas-danger{color:#ffaca6}}
 
-
-#reset-dialog .check{margin:14px 0}
-
 /* Landmark separators are preferred line breaks, never visible punctuation. */
 .atlas-landmark-part{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .atlas-landmark.has-parts{display:block;overflow:visible}
@@ -349,8 +346,9 @@ body{-webkit-user-select:none;user-select:none}
 .atlas-group-row .atlas-btn{font-size:12px;padding:6px 9px}
 .atlas-group-create{flex-wrap:nowrap}
 .atlas-group-create input{flex:1;min-width:0}
-.atlas-reset-options{display:grid;gap:9px;margin-top:14px}
-.atlas-reset-options .check:last-child{border-top:1px solid var(--line);padding-top:11px;margin-top:3px}
+.atlas-reset-options{display:grid;margin-top:8px}
+.atlas-reset-options .check{min-height:40px}
+.atlas-reset-options .check:last-child{border-top:1px solid var(--line);margin-top:6px;min-height:44px}
 @media(prefers-reduced-motion:no-preference){.atlas-settings-fold>summary:after{transition:transform 160ms ease}}
 
 /* Constrain native inputs and their internal WebKit editors across all dialogs. */
