@@ -70,7 +70,7 @@
 .cl-analysis-plot{margin-left:135px;min-width:0}
 .cl-analysis-plot canvas{display:block;width:100%;border-radius:6px;background:var(--bg)}
 #concurrency-chart{height:108px}
-#overview-chart{height:54px;cursor:ew-resize;touch-action:none}
+#overview-chart{height:88px;cursor:ew-resize;touch-action:none}
 .cl-analysis-note{margin:4px 0 0;font-size:12px}
 #overview-status:empty{display:none}
 .cl-track-label{height:var(--cl-track-height)}

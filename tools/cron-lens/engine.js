@@ -5,7 +5,7 @@
 (function(root){"use strict";
 const SEC=1000,DAY=86400000,MONTHS="JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" "),DAYS="SUN MON TUE WED THU FRI SAT".split(" ");
 const MACROS={"@yearly":"0 0 1 1 *","@annually":"0 0 1 1 *","@monthly":"0 0 1 * *","@weekly":"0 0 * * 0","@daily":"0 0 * * *","@midnight":"0 0 * * *","@hourly":"0 * * * *"};
-const names={second:["Second","秒"],minute:["Minute","分钟"],hour:["Hour","小时"],dom:["Day of month","月内日期"],month:["Month","月份"],dow:["Day of week","星期"],year:["Year","年份"]};
+const names={second:["Second","秒"],minute:["Minute","分钟"],hour:["Hour","小时"],dom:["Day of Month","月内日期"],month:["Month","月份"],dow:["Day of Week","星期"],year:["Year","年份"]};
 const fail=(en,zh,field=null)=>{const e=new Error(en);e.zh=zh;e.field=field;throw e;};
 function dialect(input,choice="auto"){
  if(choice!=="auto")return choice;

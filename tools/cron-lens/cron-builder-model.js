@@ -53,14 +53,14 @@ function setRule(s,key,r){s.rules[key]=r;s.dirty=true;s.raw=null;
 function yearEnabled(s,on){s.year=on;s.dirty=true;if(on&&!s.rules.year)s.rules.year=rule("every");}
 function presets(mode){
  const rows=[
- ["minute","Every minute","每分钟","* * * * *"],
- ["five","Every 5 minutes","每 5 分钟","*/5 * * * *"],
- ["hour","Every hour","每小时","0 * * * *"],
- ["midnight","Every day at midnight","每天午夜","0 0 * * *"],
+ ["minute","Every Minute","每分钟","* * * * *"],
+ ["five","Every 5 Minutes","每 5 分钟","*/5 * * * *"],
+ ["hour","Every Hour","每小时","0 * * * *"],
+ ["midnight","Every Day at Midnight","每天午夜","0 0 * * *"],
  ["weekday","Weekdays at 9 AM","工作日上午 9 点","0 9 * * MON-FRI"],
  ["monday","Every Monday","每周一","0 0 * * MON"],
- ["first","First day of every month","每月第一天","0 0 1 * *"],
- ["last","Last day of every month","每月最后一天","0 0 L * *"]];
+ ["first","First Day of Every Month","每月第一天","0 0 1 * *"],
+ ["last","Last Day of Every Month","每月最后一天","0 0 L * *"]];
  return rows.filter(r=>mode!=="linux"||r[0]!=="last").map(([id,en,zh,expr])=>{const f=expr.split(" ");if(mode==="quartz"){if(f[4]!=="*")f[2]="?";else f[4]="?";}return {id,en,zh,expr:(mode==="linux"?"":"0 ")+f.join(" ")};});
 }
 function choices(key,mode){if(key==="dow")return days.map((v,i)=>({value:v,en:v,zh:"日一二三四五六"[i]}));if(key==="month")return months.map((v,i)=>({value:v,en:v,zh:(i+1)+"月"}));if(key==="dom")return Array.from({length:31},(_,i)=>({value:String(i+1),en:String(i+1),zh:String(i+1)}));return [];}

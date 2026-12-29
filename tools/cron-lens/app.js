@@ -59,8 +59,8 @@ function field(j,key,caption,control,extra=""){
 function updateCardSummary(j){
  const a=refs.get(j.id);if(!a)return;const p=validate(j);
  a.title.textContent=label(j);
- a.previewExpr.textContent=j.expr||t("No expression","未填写表达式");
- a.previewMeta.textContent=dialectName(p.cron?.mode||j.mode)+" · "+j.duration+" "+({s:t("sec","秒"),m:t("min","分钟"),h:t("hour","小时"),d:t("day","天")}[j.unit])+" · "+(j.reentrant!==false?t("Reentrant","可重入"):t("Non-Reentrant","不可重入"));
+ a.previewExpr.textContent=j.expr||t("No Expression","未填写表达式");
+ a.previewMeta.textContent=dialectName(p.cron?.mode||j.mode)+" · "+j.duration+" "+({s:t("Sec","秒"),m:t("Min","分钟"),h:t("Hour","小时"),d:t("Day","天")}[j.unit])+" · "+(j.reentrant!==false?t("Reentrant","可重入"):t("Non-Reentrant","不可重入"));
 }
 function applyFold(j){
  const a=refs.get(j.id);if(!a)return;
@@ -82,7 +82,7 @@ function renderJobs(){
  const frag=document.createDocumentFragment();refs.clear();
  jobs.forEach(j=>{
   const row=el("article","cl-row"),top=el("div","cl-row-top"),enabled=button("",()=>{j.enabled=!j.enabled;syncEnabled();changed(j,true);renderMutexGroups()},"cl-btn cl-icon-btn cl-job-enabled"),color=input("color",j.color),name=input("text",j.name,"cl-name"),title=el("h3","cl-job-title",label(j));
-  enabled.setAttribute("role","switch");setLabel(enabled,"Enable Job","启用任务");function syncEnabled(){enabled.setAttribute("aria-checked",String(j.enabled));enabled.replaceChildren(icon(j.enabled?"play":"stop"));enabled.title=j.enabled?t("Disable Job","禁用任务"):t("Enable Job","启用任务");}syncEnabled();setLabel(color,"Job color","任务颜色");setLabel(name,"Job name","任务名称");name.placeholder=t("Optional job name","可选任务名称");name.maxLength=100;
+  enabled.setAttribute("role","switch");setLabel(enabled,"Enable Job","启用任务");function syncEnabled(){enabled.setAttribute("aria-checked",String(j.enabled));enabled.replaceChildren(icon(j.enabled?"play":"stop"));enabled.title=j.enabled?t("Disable Job","禁用任务"):t("Enable Job","启用任务");}syncEnabled();setLabel(color,"Job Color","任务颜色");setLabel(name,"Job Name","任务名称");name.placeholder=t("Optional Job Name","可选任务名称");name.maxLength=100;
   color.oninput=()=>{j.color=color.value;updateLegendShapes(j);save();refreshTracks();draw()};color.onchange=renderMutexGroups;name.oninput=()=>{j.name=name.value;updateCardSummary(j);save();refreshTracks();updateSummary();draw()};name.onchange=renderMutexGroups;
   const fold=button("",()=>{j.collapsed=!j.collapsed;applyFold(j);updateFoldButtons();save()},"cl-btn cl-icon-btn cl-fold");
   fold.append(icon("fold"));fold.setAttribute("aria-controls",j.id+"-body");
@@ -92,13 +92,13 @@ function renderJobs(){
   const preview=el("div","cl-card-preview"),previewExpr=el("code","cl-preview-expr"),previewMeta=el("span","cl-preview-meta");preview.append(previewExpr,previewMeta);
   const body=el("div","cl-card-body");body.id=j.id+"-body";
   const expr=input("text",j.expr,"cl-expression"),mode=select(["auto","linux","spring","quartz"].map(v=>[v,dialectName(v)]),j.mode);
-  expr.spellcheck=false;expr.autocomplete="off";expr.maxLength=512;expr.placeholder="*/15 * * * *";setLabel(expr,"Cron expression","Cron 表达式");setLabel(mode,"Cron dialect","Cron 方言");
+  expr.spellcheck=false;expr.autocomplete="off";expr.maxLength=512;expr.placeholder="*/15 * * * *";setLabel(expr,"Cron Expression","Cron 表达式");setLabel(mode,"Cron Dialect","Cron 方言");
   expr.oninput=()=>{j.expr=expr.value;changed(j)};mode.onchange=()=>{j.mode=mode.value;changed(j,true)};
-  const duration=el("div","cl-duration"),dur=input("number",j.duration),unit=select([["s",t("sec","秒")],["m",t("min","分钟")],["h",t("hour","小时")],["d",t("day","天")]],j.unit);dur.min="0";dur.step="any";dur.placeholder="0";setLabel(dur,"Duration","持续时长");setLabel(unit,"Duration unit","时长单位");
+  const duration=el("div","cl-duration"),dur=input("number",j.duration),unit=select([["s",t("Sec","秒")],["m",t("Min","分钟")],["h",t("Hour","小时")],["d",t("Day","天")]],j.unit);dur.min="0";dur.step="any";dur.placeholder="0";setLabel(dur,"Duration","持续时长");setLabel(unit,"Duration Unit","时长单位");
   dur.oninput=()=>{j.duration=dur.value===""?0:Number(dur.value);changed(j)};unit.onchange=()=>{j.unit=unit.value;changed(j,true)};
   const durField=el("div","cl-field"),durLabel=el("label","cl-label",t("Duration","持续时长"));dur.id=j.id+"-duration";durLabel.htmlFor=dur.id;duration.append(dur,unit);durField.append(durLabel,duration);
   const form=el("div","cl-card-fields");
-  const exprField=field(j,"expr",t("Cron expression","Cron 表达式"),expr,"cl-field-wide"),exprWrap=el("div","cb-expression-entry");
+  const exprField=field(j,"expr",t("Cron Expression","Cron 表达式"),expr,"cl-field-wide"),exprWrap=el("div","cb-expression-entry");
   const builderButton=button("",()=>CronLensBuilder.open({expression:j.expr,mode:j.mode,zone,preview:async(expression,dialect)=>{const r=await work("next",{job:{expr:expression,mode:dialect},after:Date.now(),zone});return r.times.slice(0,5)},format:ms=>dateFmt(ms),apply:(expression,dialect)=>{j.expr=expression;j.mode=dialect;expr.value=expression;mode.value=dialect;changed(j,true)}}),"cl-btn cl-icon-btn cb-launch");
   builderButton.append(CronLensBuilder.icon());setLabel(builderButton,"Configure Cron Expression","配置 Cron 表达式");builderButton.title=t("Cron Builder","Cron 构建器");
   exprField.append(exprWrap);exprWrap.append(expr,builderButton);
@@ -107,7 +107,7 @@ function renderJobs(){
   function syncReentrant(){reentrant.setAttribute("aria-checked",String(j.reentrant!==false));reentrant.textContent=j.reentrant!==false?t("Yes","是"):t("No","否");reentrant.title=j.reentrant!==false?t("Allow overlapping runs of this job","允许同一任务重复并发执行"):t("Do not allow overlapping runs of this job","禁止同一任务重复并发执行");}
   syncReentrant();
   const settingsRow=el("div","cl-job-settings-row cl-field-wide");settingsRow.append(field(j,"dialect",t("Dialect","方言"),mode),durField,field(j,"reentrant",t("Reentrant","可重入"),reentrant,"cl-reentrant-field"));
-  form.append(field(j,"name",t("Job name","任务名称"),name,"cl-field-wide"),exprField,settingsRow);
+  form.append(field(j,"name",t("Job Name","任务名称"),name,"cl-field-wide"),exprField,settingsRow);
   const schedule=button(t("Schedule","触发表"),()=>openSchedule(j),"cl-text-link"),explain=button(t("Explain","解释"),()=>openExplain(j),"cl-text-link");
   body.append(form);
   const footer=el("div","cl-card-footer"),msg=el("div","cl-message"),links=el("div","cb-footer-links");msg.setAttribute("role","status");links.append(explain,schedule);footer.append(msg,links);row.append(top,preview,body,footer);
@@ -128,7 +128,7 @@ function renderMutexGroups(){
   const fold=button("",()=>{g.collapsed=!g.collapsed;body.hidden=g.collapsed;fold.setAttribute("aria-expanded",String(!g.collapsed));setLabel(fold,g.collapsed?"Expand Group":"Collapse Group",g.collapsed?"展开互斥组":"折叠互斥组");save()},"cl-btn cl-icon-btn cl-fold");fold.append(icon("fold"));fold.setAttribute("aria-expanded",String(!g.collapsed));fold.setAttribute("aria-controls",body.id);setLabel(fold,g.collapsed?"Expand Group":"Collapse Group",g.collapsed?"展开互斥组":"折叠互斥组");
   const remove=button("",()=>{mutexGroups=mutexGroups.filter(x=>x!==g);renderMutexGroups();refreshMutexRules()},"cl-btn cl-icon-btn cl-remove");remove.append(icon("remove"));setLabel(remove,"Remove Group","删除互斥组");remove.title=t("Remove Group","删除互斥组");
   header.append(title,count,fold,remove);
-  const name=input("text",g.name);name.maxLength=100;name.placeholder=t("Group name","互斥组名称");name.oninput=()=>{g.name=name.value;title.textContent=mutexLabel(g);save();updateSummary()};body.append(field(g,"name",t("Group name","互斥组名称"),name));
+  const name=input("text",g.name);name.maxLength=100;name.placeholder=t("Group Name","互斥组名称");name.oninput=()=>{g.name=name.value;title.textContent=mutexLabel(g);save();updateSummary()};body.append(field(g,"name",t("Group Name","互斥组名称"),name));
   const members=el("div","cl-mutex-members"),list=el("div","cl-mutex-list"),memberHead=el("div","cl-member-head"),controls=el("div","cl-member-actions");
   const all=button(t("All","全选"),()=>{g.members=jobs.map(j=>j.id);updateCount();renderList();refreshMutexRules()},"cl-btn cl-member-btn"),clear=button(t("Clear","清空"),()=>{g.members=[];updateCount();renderList();refreshMutexRules()},"cl-btn cl-member-btn");
   const updateCount=()=>{count.textContent=g.members.length+t(" jobs"," 个任务");all.disabled=!jobs.length||jobs.every(j=>g.members.includes(j.id));clear.disabled=!g.members.length;};
@@ -200,7 +200,7 @@ function renderZones(){
 }
 $("zone").onchange=()=>{const o=$("zone").selectedOptions[0];if(!o)return;zone=o.dataset.zone;cityChoice=o.value.startsWith("city:")||o.value.startsWith("saved:")?o.value:"";save();fit()};
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-19");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-20");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
@@ -209,7 +209,7 @@ let motion=0,panFrame=0,wheelTimer=0,pointers=new Map(),gesture=null;
 const spans=[10000,30000,60000,300000,900000,1800000,3600000,7200000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,MAX_SPAN];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function setView(start,span){span=clamp(span,MIN_SPAN,MAX_SPAN);view={start:clamp(start,MIN_DATE,MAX_DATE-span),span};}
-function durationText(ms){const pairs=[[DAY,"d","天"],[3600000,"h","小时"],[60000,"min","分钟"],[1000,"s","秒"]];for(const [u,a,b] of pairs)if(ms>=u)return (+((ms/u).toFixed(1)))+" "+t(a,b);return "0 "+t("s","秒")}
+function durationText(ms){const pairs=[[DAY,"d","天"],[3600000,"h","小时"],[60000,"Min","分钟"],[1000,"s","秒"]];for(const [u,a,b] of pairs)if(ms>=u)return (+((ms/u).toFixed(1)))+" "+t(a,b);return "0 "+t("s","秒")}
 const dateFormatters=new Map();function dateFmt(ms,seconds=true,z=zone){const fixed=E.fixedOffset(z),formatZone=fixed===null?z:"UTC";const key=[loc(),formatZone,seconds].join("|");let f=dateFormatters.get(key);if(!f){f=new Intl.DateTimeFormat(loc(),{timeZone:formatZone,year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{}),hourCycle:"h23"});dateFormatters.set(key,f);}return f.format(ms+(fixed??0))}
 function localInput(ms){const p=E.parts(ms,zone),pad=n=>String(n).padStart(2,"0");return p.year+"-"+pad(p.month)+"-"+pad(p.day)+"T"+pad(p.hour)+":"+pad(p.minute)}
 function renderZoom(){const z=$("zoom");const options=[...new Set([...spans,Math.round(view.span)])].sort((a,b)=>a-b);z.replaceChildren(...options.map(s=>{const o=el("option","",durationText(s));o.value=String(s);return o}));z.value=String(Math.round(view.span));renderWindowLabel();$("range-start").value=localInput(view.start);}
@@ -217,15 +217,49 @@ function legend(j){const n=el("span","cl-dot");n.dataset.jobId=j.id;n.dataset.du
 function updateLegendShapes(j){const hasDuration=String(Number(j.duration)*units[j.unit]>0);for(const n of document.querySelectorAll(".cl-dot[data-job-id]"))if(n.dataset.jobId===j.id){n.dataset.duration=hasDuration;n.style.backgroundColor=j.color;}const a=refs.get(j.id);if(a)a.row.dataset.duration=hasDuration;}
 function refreshTracks(){tracks=jobs.filter(j=>j.enabled&&validate(j).cron);const labels=tracks.map(j=>{const l=el("div","cl-track-label"),dot=legend(j),name=el("span","",label(j));l.title=j.expr;l.append(dot,name);return l});$("track-labels").replaceChildren(...labels);resize();}
 function resize(){const w=Math.max(1,wrap.clientWidth),h=HEAD+ROW*Math.max(1,tracks.length),dpr=Math.min(2,window.devicePixelRatio||1);canvas.style.height=h+"px";canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
-const tickSteps=[1000,2000,5000,10000,15000,30000,60000,120000,300000,600000,900000,1800000,3600000,7200000,10800000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY];
-function tickText(ms,step){const p=E.parts(ms,zone),pad=n=>String(n).padStart(2,"0");return step>=DAY?(p.month+"/"+p.day):pad(p.hour)+":"+pad(p.minute)+(step<60000?":"+pad(p.second):"");}
+const axisSteps=[1000,2000,5000,10000,15000,30000,60000,120000,300000,600000,900000,1800000,3600000,7200000,10800000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,365*DAY,730*DAY];
+function timelineTicks(st,en,width,z=zone){
+ const span=en-st;if(!(span>0&&width>0))return {major:[],minor:[],step:60000};
+ const target=span/Math.max(1,width/76),step=axisSteps.find(s=>s>=target)||axisSteps[axisSteps.length-1];
+ const small=axisSteps.filter(s=>s<step&&step%s===0&&s/step>=1/8&&s/span*width>=9).sort((a,b)=>a-b)[0]||step;
+ // Anchor to local wall-clock boundaries and check actual offsets across DST changes.
+ const offsets=new Set();const samples=Math.min(16,Math.max(1,Math.ceil(span/(14*DAY))));
+ for(let i=0;i<=samples;i++)offsets.add(E.offset(st+span*i/samples,z));
+ const major=new Set(),minor=new Set();
+ for(const off of offsets){
+  const first=Math.ceil((st+off)/small)*small;
+  for(let wall=first;wall<=en+off;wall+=small){
+   const ms=wall-off;if(ms<st||ms>en||E.offset(ms,z)!==off)continue;
+   (wall%step===0?major:minor).add(ms);
+  }
+ }
+ return {major:[...major].sort((a,b)=>a-b),minor:[...minor].sort((a,b)=>a-b),step};
+}
+function axisLabel(ms,step,z=zone,chinese=zh()){
+ const p=E.parts(ms,z),pad=n=>String(n).padStart(2,"0"),months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+ return {date:chinese?pad(p.month)+"月"+pad(p.day)+"日":pad(p.day)+months[p.month-1],time:pad(p.hour)+":"+pad(p.minute)+(step<60000?":"+pad(p.second):"")};
+}
+function drawTimeAxis(g,st,en,w,baseY,gridBottom,side="top"){
+ const c=colors(),ticks=timelineTicks(st,en,w),x=ms=>(ms-st)/(en-st)*w,top=side==="top";
+ g.save();g.lineWidth=1;g.strokeStyle=c.line;g.fillStyle=c.muted;g.font="10px system-ui";g.textBaseline="top";
+ for(const ms of ticks.minor){const px=x(ms);g.beginPath();g.moveTo(px,baseY+(top?-4:0));g.lineTo(px,baseY+(top?0:4));g.stroke();}
+ let lastRight=-Infinity;
+ for(const ms of ticks.major){
+  const px=x(ms);g.beginPath();g.moveTo(px,baseY+(top?-7:0));g.lineTo(px,top?gridBottom:baseY+7);g.stroke();
+  const label=axisLabel(ms,ticks.step),lw=Math.max(g.measureText(label.date).width,g.measureText(label.time).width);
+  if(lw+4>w)continue;
+  const left=clamp(px-lw/2,2,w-lw-2);
+  if(left<lastRight+7)continue;
+  g.textAlign="center";g.fillText(label.date,left+lw/2,top?baseY-33:baseY+8);g.fillText(label.time,left+lw/2,top?baseY-21:baseY+20);lastRight=left+lw;
+ }
+ g.restore();
+}
 function draw(){
  if(!ctx)return;const w=Math.max(1,wrap.clientWidth),h=HEAD+ROW*Math.max(1,tracks.length),st=view.start,en=st+view.span,x=ms=>(ms-st)/view.span*w;
  const style=getComputedStyle(document.documentElement),muted=style.getPropertyValue("--muted").trim(),line=style.getPropertyValue("--line").trim(),ink=style.getPropertyValue("--ink").trim();
  drawAnalysis();ctx.clearRect(0,0,w,h);ctx.font="11px system-ui";ctx.textBaseline="middle";
- const step=tickSteps.find(s=>s>=view.span/Math.max(2,w/82))||90*DAY,off=E.offset(st,zone),first=Math.floor((st+off)/step)*step-off;
  ctx.strokeStyle=line;ctx.fillStyle=muted;ctx.lineWidth=1;
- for(let ms=first;ms<=en;ms+=step){const px=x(ms);if(px<0)continue;ctx.beginPath();ctx.moveTo(px,HEAD-7);ctx.lineTo(px,timelinePrefs.grid?h:HEAD);ctx.stroke();ctx.fillText(tickText(ms,step),px+3,14);}
+ drawTimeAxis(ctx,st,en,w,HEAD,timelinePrefs.grid?h:HEAD);
  if(timelinePrefs.grid)for(let i=0;i<=tracks.length;i++){ctx.beginPath();ctx.moveTo(0,HEAD+i*ROW);ctx.lineTo(w,HEAD+i*ROW);ctx.stroke();}
  if(!tracks.length){ctx.fillStyle=muted;ctx.fillText(t("No enabled valid jobs","没有启用的有效任务"),10,HEAD+22);return;}
  ctx.save();ctx.beginPath();ctx.rect(0,HEAD,w,h-HEAD);ctx.clip();
@@ -246,7 +280,7 @@ function renderMutexConflicts(count,lower){
  const target=$("mutex-conflicts");target.replaceChildren();$("mutex-conflict-heading").textContent=t("Execution Conflicts","执行冲突")+" ("+(lower?"≥ ":"")+count+")";
  const all=(data.mutexConflicts||[]).flatMap(g=>[...g.regions.map(q=>({...q,groupId:g.id,kind:g.kind,point:false})),...g.points.map(q=>({start:q.time,end:q.time,count:q.count,groupId:g.id,kind:g.kind,point:true}))]).sort((a,b)=>a.start-b.start);
  if(!all.length){target.append(el("p","cl-hint",!mutexGroups.some(g=>g.members.length)&&!jobs.some(j=>j.reentrant===false)?t("No conflict rules configured.","尚未配置冲突规则。"):lower?t("No violation found in sampled data.","已计算数据中未发现互斥冲突。"):t("No conflicts in this window.","当前窗口没有执行冲突。")));return;}
- const outer=el("div","cl-conflicts"),table=el("table"),thead=el("thead"),header=el("tr");for(const s of [t("Rule","规则"),t("Time range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])header.append(el("th","",s));thead.append(header);table.append(thead);
+ const outer=el("div","cl-conflicts"),table=el("table"),thead=el("thead"),header=el("tr");for(const s of [t("Rule","规则"),t("Time Range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])header.append(el("th","",s));thead.append(header);table.append(thead);
  const body=el("tbody");for(const q of all.slice(0,50)){const group=q.kind==="reentry"?null:mutexGroups.find(g=>g.id===q.groupId),job=q.kind==="reentry"?jobs.find(j=>j.id===q.groupId):null;if(!group&&!job)continue;const ruleName=job?t("Non-Reentrant: ","不可重入：")+label(job):mutexLabel(group),ids=new Set(job?[job.id]:group.members),involved=[...new Set(data.events.filter(e=>ids.has(e.id)&&(e.end>e.start?e.start<=(q.point?q.start:q.end-1)&&e.end>q.start:q.point&&e.start===q.start)).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
  const row=el("tr"),cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(el("td","",ruleName),cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row);}
  table.append(body);outer.append(table);target.append(outer);if(all.length>50)target.append(el("p","cl-hint",t("First 50 conflicts shown. Zoom in for details.","仅展示前 50 条执行冲突，放大查看详情。")));
@@ -256,10 +290,10 @@ function updateSummary(){
  const metrics=[[t("Triggers","触发次数"),data.events.filter(e=>e.start>=data.from&&e.start<data.to).length],[t("Overlaps","重叠"),overlaps],[t("Peak Runs","并发峰值"),o.max],[t("Conflicts","冲突"),violations]];
  $("summary").replaceChildren(...metrics.map(([caption,value],i)=>{const box=el("div","cl-metric"+(i===3&&value?" warn":i===1&&value?" cl-overlap-metric":""));box.append(el("strong","cl-metric-value",(lower?"≥ ":"")+value),el("span","cl-metric-label",caption));return box}));
  renderMutexConflicts(violations,lower);
- $("overlap-heading").textContent=t("Execution overlaps","执行重叠")+" ("+(lower?"≥ ":"")+overlaps+")";
+ $("overlap-heading").textContent=t("Execution Overlaps","执行重叠")+" ("+(lower?"≥ ":"")+overlaps+")";
  const all=[...o.regions.map(q=>({...q,point:false})),...o.points.map(q=>({start:q.time,end:q.time,count:q.count,point:true}))].sort((a,b)=>a.start-b.start),div=$("conflicts");div.replaceChildren();
  if(!all.length){div.append(el("p","cl-hint",lower?t("No overlap found in the sampled data.","已计算数据中未发现重叠。"):t("No overlapping executions in this window.","当前窗口内没有执行重叠。")));return;}
- const outer=el("div","cl-conflicts"),table=el("table"),head=el("thead"),tr=el("tr");for(const v of [t("Time range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])tr.append(el("th","",v));head.append(tr);table.append(head);
+ const outer=el("div","cl-conflicts"),table=el("table"),head=el("thead"),tr=el("tr");for(const v of [t("Time Range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])tr.append(el("th","",v));head.append(tr);table.append(head);
  const body=el("tbody");for(const q of all.slice(0,50)){const row=el("tr"),involved=[...new Set(data.events.filter(e=>e.end>e.start?e.start<=q.start&&e.end>q.start:e.start===q.start).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
  const cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row)}table.append(body);outer.append(table);div.append(outer);if(all.length>50)div.append(el("p","cl-hint",t("First 50 overlaps shown. Zoom in for details.","仅展示前 50 条重叠，放大查看详情。")));
 }
@@ -326,13 +360,14 @@ async function refreshOverview(){
 }
 function drawOverview(){
  if(!timelinePrefs.overview||!overviewCanvas.clientWidth)return;
- const {g,w,h}=canvasContext(overviewCanvas,54),c=colors(),bounds=overviewBounds(),span=bounds.to-bounds.from,x=ms=>(ms-bounds.from)/span*w;
+ const {g,w}=canvasContext(overviewCanvas,88),h=54,c=colors(),bounds=overviewBounds(),span=bounds.to-bounds.from,x=ms=>(ms-bounds.from)/span*w;
  const valid=overview&&overview.key===overviewKey()&&overview.from===bounds.from&&overview.to===bounds.to;
  const bin=TL.bins(valid?overview.series:null,bounds.from,bounds.to,Math.max(1,Math.floor(w))),max=Math.max(1,bin.max);
  g.fillStyle=c.brand;g.globalAlpha=.38;for(let i=0;i<bin.active.length;i++){const v=Math.max(bin.active[i],bin.points[i]);if(v)g.fillRect(i,h-3-v/max*(h-6),1,v/max*(h-6));}g.globalAlpha=1;
  const l=clamp(x(view.start),0,w),r=clamp(x(view.start+view.span),0,w);g.fillStyle="#8291a52a";g.fillRect(0,0,l,h);g.fillRect(r,0,w-r,h);
  g.strokeStyle=c.brand;g.lineWidth=1.5;g.strokeRect(l+.75,.75,Math.max(1,r-l-1.5),h-1.5);g.fillStyle=c.brand;g.globalAlpha=.8;g.fillRect(l, h/2-9, Math.min(4,r-l),18);g.fillRect(Math.max(l,r-4),h/2-9,Math.min(4,r-l),18);g.globalAlpha=1;
- $("overview-label").textContent=dateFmt(bounds.from,false)+" — "+dateFmt(bounds.to,false);
+ drawTimeAxis(g,bounds.from,bounds.to,w,h,h,"bottom");
+ $("overview-label").textContent=shortRange(bounds.from,bounds.to).text;
  overviewCanvas.setAttribute("aria-valuenow",String(Math.round((view.start-bounds.from)/span*100)));overviewCanvas.setAttribute("aria-valuetext",dateFmt(view.start,false)+" — "+dateFmt(view.start+view.span,false));
 }
 function drawAnalysis(){drawConcurrency();drawOverview();}
@@ -353,7 +388,7 @@ overviewCanvas.addEventListener("keydown",ev=>{if(!["ArrowLeft","ArrowRight","+"
 function renderTimelineOptions(){
  $("show-concurrency").checked=timelinePrefs.concurrency;$("concurrency-pane").hidden=!timelinePrefs.concurrency;$("show-overview").checked=timelinePrefs.overview;$("overview-pane").hidden=!timelinePrefs.overview;$("show-grid").checked=timelinePrefs.grid;
  $("row-density").replaceChildren(...[[32,t("Compact","紧凑")],[48,t("Normal","标准")],[64,t("Spacious","宽松")]].map(([v,name])=>{const o=el("option","",name);o.value=String(v);return o}));$("row-density").value=String(ROW);$("timeline-panel").style.setProperty("--cl-track-height",ROW+"px");
- setLabel($("prev-window"),"Previous Window","上一时间窗口");setLabel($("next-window"),"Next Window","下一时间窗口");setLabel($("zoom"),"Window","时间窗口");setLabel($("zoom-in"),"Zoom In","放大");setLabel($("zoom-out"),"Zoom Out","缩小");setLabel(concurrencyCanvas,"Concurrent executions","同时执行数");setLabel(overviewCanvas,"Visible time range","可见时间范围");
+ setLabel($("prev-window"),"Previous Window","上一时间窗口");setLabel($("next-window"),"Next Window","下一时间窗口");setLabel($("zoom"),"Window","时间窗口");setLabel($("zoom-in"),"Zoom In","放大");setLabel($("zoom-out"),"Zoom Out","缩小");setLabel(concurrencyCanvas,"Concurrent Executions","同时执行数");setLabel(overviewCanvas,"Visible Time Range","可见时间范围");
  const full=$("timeline-fullscreen"),title=fullScreen?t("Exit Full Screen","退出全屏"):t("Full Screen","全屏");full.setAttribute("aria-label",title);full.title=title;full.querySelector("path").setAttribute("d",fullScreen?"M4 8h4V4m12 4h-4V4M8 20v-4H4m12 4v-4h4":"M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4");setLabel($("timeline-settings"),"Timeline Settings","时间轴设置");$("timeline-settings").title=t("Timeline Settings","时间轴设置");
 }
 $("show-concurrency").onchange=()=>{timelinePrefs.concurrency=$("show-concurrency").checked;renderTimelineOptions();save();draw()};
