@@ -175,12 +175,14 @@
 .cl-job-settings-row .cl-duration input,.cl-job-settings-row .cl-duration select{padding-inline:5px;min-width:0}
 .cl-reentrant-field{width:max-content;align-items:stretch}
 .cl-reentrant-field .cl-label{white-space:nowrap;font-size:13px}
-.cl-reentrant-switch{width:100%;height:var(--cl-control-height);min-height:var(--cl-control-height);display:flex;align-items:stretch;justify-content:stretch;padding:0;border:0;border-radius:7px;background:var(--bg)}
-.cl-reentrant-switch .cl-job-toggle-track{width:100%;height:100%;border-radius:inherit;background:var(--bg);opacity:1}
-.cl-reentrant-switch .cl-job-toggle-track::after{width:22px;height:22px;top:50%;left:5px;transform:translateY(-50%);background:var(--muted);transition:left .12s ease,background .12s ease}
-.cl-reentrant-switch[aria-checked=true] .cl-job-toggle-track::after{left:calc(100% - 27px);background:var(--brand);transform:translateY(-50%)}
-.cl-reentrant-switch:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
-@media(prefers-reduced-motion:reduce){.cl-reentrant-switch .cl-job-toggle-track::after{transition:none}}
+.cl-reentrant-switch{position:relative;width:100%;height:var(--cl-control-height);min-height:var(--cl-control-height);padding:0;border:0;border-radius:7px;background:var(--bg);transition:background .15s ease;cursor:pointer}
+.cl-reentrant-switch[aria-checked=true]{background:#174bd1;box-shadow:none}
+.cl-reentrant-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 6px);border-radius:5px;background:var(--paper);box-shadow:0 1px 3px #0003;transition:left .15s ease;pointer-events:none}
+.cl-reentrant-switch[aria-checked=true] .cl-reentrant-thumb{left:calc(50% + 2px);background:#fff}
+.cl-reentrant-switch:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.cl-reentrant-switch,.cl-reentrant-thumb{transition:none}}
+.cl-zone .cl-zone-icon{display:flex;align-items:center;justify-content:center;width:20px;flex:none;color:var(--muted)}
+.cl-zone-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:720px){.cl-zone{width:100%}.cl-zone select{max-width:none}.cl-job-settings-row{gap:6px}}
 @media(max-width:380px){.cl-job-settings-row{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) max-content;gap:4px}.cl-job-settings-row input,.cl-job-settings-row select{font-size:14px}.cl-reentrant-field .cl-label{font-size:13px}}
 
