@@ -400,7 +400,7 @@ function setSortMode(on){
   const movable=card.dataset.cityId!==state.home;
   card.classList.toggle("atlas-movable",on&&movable);
   card.tabIndex=on&&movable?0:-1;
-  for(const b of card.querySelectorAll("button"))b.disabled=on||!!lockedShare&&!b.classList.contains("atlas-phase-slot");
+  for(const b of card.querySelectorAll("button"))b.disabled=on||!!lockedShare&&!b.matches(".atlas-phase-slot,.atlas-sky-details");
  }
 }
 function stopCardDrag(commit=false){
@@ -523,9 +523,13 @@ function phaseText(phase){
 function drawPhase(ref,ms,site){
  const phase=AtlasAstro.phase(ms),pos=AtlasAstro.hasPoint(site)?AtlasAstro.position(ms,site):null;
  const angle=pos?pos.limb:phase.angle>180?180:0;
- drawDisk(ref.phase.firstChild,phase,angle);
- ref.phase.title=phaseText(phase);
- ref.phase.setAttribute("aria-label",name(ref.c)+t(" · Sun & Moon · "," · 日月详情 · ")+ref.phase.title);
+ if(ref.phase){
+  drawDisk(ref.phase.firstChild,phase,angle);
+  ref.phase.lastChild.data=AtlasSky.phaseLabel(phase.angle,zh());
+  ref.phase.title=phaseText(phase);
+  ref.phase.setAttribute("aria-label",name(ref.c)+t(" · Sun & Moon · "," · 日月详情 · ")+ref.phase.title);
+  ref.solar.dataset.phaseReady="true";
+ }
  return {phase,pos};
 }
 function drawObjects(ref,pos,phase){
@@ -560,10 +564,11 @@ function solarTime(at,c){
 function civilTimeNote(){
  return t("These times use local civil time. With DST off, your card may differ.","这里显示当地实际民用时间，关闭夏令时后可能与卡片时间不同。");
 }
-function addSolarRows(slot){
- for(const arrow of ["M12 9V2m-3 3 3-3 3 3","M12 2v7m-3-3 3 3 3-3"]){
-  const row=document.createElement("span");
-  row.setAttribute("role","img");
+function addSolarRows(slot,c){
+ for(const [i,arrow] of ["M12 9V2m-3 3 3-3 3 3","M12 2v7m-3-3 3 3 3-3"].entries()){
+  const row=document.createElement(i===0?"span":"button");
+  if(i===0)row.setAttribute("role","img");
+  else{row.type="button";row.className="atlas-sky-details";row.onclick=()=>openSky(c);}
   const icon=svg("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":1.8,
    "stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});
   icon.append(svg("path",{d:arrow+" M2 18h20M6 18a6 6 0 0 1 12 0M5 21h14M2 14l1.5.5M22 14l-1.5.5M5 9l1.5 1.5M19 9l-1.5 1.5"}));
@@ -597,9 +602,9 @@ function paintSolar(ref,ms,site){
   row.title=label+" · "+(at===null?missing:time)+note;
   row.setAttribute("aria-label",row.title);
  }
- if(!solar.firstChild)addSolarRows(solar);
- fill(solar.firstChild,t("Sunrise","日出"),e.rise);
- fill(solar.lastChild,t("Sunset","日落"),e.set);
+ fill(solar.children[0],t("Sunrise","日出"),e.rise);
+ fill(solar.children[1],t("Sunset","日落"),e.set);
+ solar.children[1].setAttribute("aria-label",solar.children[1].title+t(" · Sun & Moon details"," · 日月详情"));
  solar.dataset.ready="true";
 }
 function paintSky(ref,ms,dark){
@@ -608,7 +613,7 @@ function paintSky(ref,ms,dark){
  const key=[ms,site.lat,site.lon,dark,state.dst].join("/");
  if(key===ref.skyKey)return;
  ref.skyKey=key;
- if(!AtlasAstro.valid(ms))return;
+ if(!AtlasAstro.valid(ms)){delete ref.solar.dataset.phaseReady;return;}
  const {phase,pos}=drawPhase(ref,ms,site);
  if(!pos)return;
  drawObjects(ref,pos,phase);
@@ -738,9 +743,9 @@ function renderCards(){
   if(lockedShare)q(".atlas-action-group").hidden=true;
   edit.onclick=()=>openDate(c);
   modify.onclick=()=>{if(lockedShare)return;if(isHome)openCity("home");else removeCityCard(id,a);};
-  const phase=document.createElement("button");phase.type="button";phase.onclick=()=>openSky(c);phase.setAttribute("aria-label",name(c)+t(" · Sun & Moon"," · 日月详情"));phase.className="atlas-phase-slot";phase.append(diskIcon());
-  landmark.before(phase);
-  const solar=document.createElement("div");solar.className="atlas-solar";q(".atlas-card-actions").before(solar);
+  const solar=document.createElement("div");solar.className="atlas-solar";addSolarRows(solar,c);q(".atlas-card-actions").before(solar);
+  const phase=isHome?document.createElement("button"):null;
+  if(phase){phase.type="button";phase.onclick=()=>openSky(c);phase.setAttribute("aria-label",name(c)+t(" · Sun & Moon"," · 日月详情"));phase.className="atlas-phase-slot";phase.append(diskIcon(),document.createTextNode(""));solar.append(phase);}
   cardRefs.push({c,a,phase,solar,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status"),changeLabel:q(".atlas-clock-change"),meetingEnd:q(".atlas-meeting-end"),homeOffset});frag.append(a);
  }
  $("cards").replaceChildren(frag);observeCards();loadSelected();syncSky();setSortMode(sortMode);
