@@ -7,3 +7,6 @@ Commit IDs refer to the preceding checkpoint. The current checkpoint is the comm
 
 - [x] 2. v1 participant sweep and independent global/rule paging. node --test tests/sweep.test.js passed, including multiplicity and points. Three legacy worker failures remain until integration.
   Previous SHA 7e07281681a094e209dd4e6d2b6dcdef99a106cb. Next: Connect bounded calendar streams, carry counts and periodic skipping to the sweep.
+
+- [x] 3. UTC slices, counted carry-in, compressed periodic sweeps with net-balance checks, bounded results and explicit budget failures. 10/10 Node tests pass. Exact 50 jobs/year = 1,576,800,000 starts and 180,000 peak. Five annual workload classes completed exactly in local probes.
+  Previous SHA 999d518049ddc1b4da1d102f076204a43e3a96af. Next: Replace worker range path, wire pages, task supersession and exact bins to UI.
