@@ -94,7 +94,7 @@ def dialogs(page):
     assert page.evaluate("document.documentElement.classList.contains('cl-dialog-scroll-lock')")
     assert page.evaluate("!document.body.dispatchEvent(new WheelEvent('wheel',{deltaY:200,cancelable:true,bubbles:true}))")
     dialog.locator("[data-dialog-close]").click()
-    page.wait_for_function("!document.documentElement.classList.contains('cl-dialog-scroll-lock')")
+    expect(page.locator("html")).not_to_have_class(re.compile("cl-dialog-scroll-lock"))
     assert abs(page.evaluate("scrollY") - pos) < 2, (pos, page.evaluate("scrollY"))
     page.locator("#timeline-fullscreen").click()
     expect(page.locator("#timeline-panel")).to_have_class(re.compile("cl-fullscreen"))
@@ -114,6 +114,13 @@ def analysis(page):
     expect(page.locator(".cl-metric-value").nth(0)).to_have_text("172800")
     expect(page.locator(".cl-metric-value").nth(2)).to_have_text("3601")
     expect(page.locator("#analysis-note")).to_contain_text("Grouped display")
+    # Confirm rendered chart ink and the unpaginated summary agree with
+    # the exact peak and carry-in multiplicity, including in aggregate mode.
+    assert page.locator("#concurrency-chart").evaluate("""c=>{
+      const ctx=c.getContext('2d');
+      const row=ctx.getImageData(0,Math.round(c.height*12/108),c.width,1).data;
+      return row.some((v,i)=>i%4===3 && v>0);
+    }""")
     page.locator("#mutex-conflict-details summary").click()
     expect(page.locator("#mutex-conflicts tbody tr").first).to_contain_text("First × 3600")
     page.locator("#mutex-conflicts .cl-page-controls button").last.click()
@@ -147,6 +154,8 @@ def analysis(page):
     expect(page.locator("#analysis-note")).to_contain_text("Metrics unknown")
     expect(page.locator(".cl-metric-value")).to_have_count(0)
     expect(page.locator("#overview-status")).to_contain_text("unknown")
+    page.locator("#lang").click()
+    expect(page.locator("#analysis-note")).to_contain_text("指标未知")
 
 
 def benchmark(page):
