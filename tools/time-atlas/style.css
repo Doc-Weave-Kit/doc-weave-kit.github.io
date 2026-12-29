@@ -146,15 +146,15 @@
 
 /* Let the rows resize in flow, so a second tap can reverse the transition. */
 @media (prefers-reduced-motion:no-preference){
- .atlas-cards{--view-motion:260ms cubic-bezier(.32,.1,.2,1);transition:row-gap var(--view-motion)}
- .atlas-card{transition:min-height var(--view-motion),padding-top var(--view-motion),padding-bottom var(--view-motion),border-radius var(--view-motion),row-gap var(--view-motion)}
- .atlas-card-top{transition:column-gap var(--view-motion)}
+ .atlas-cards{--view-motion:260ms cubic-bezier(.32,.1,.2,1);--period-motion:240ms ease-out;transition:row-gap var(--view-motion)}
+ .atlas-card{transition:min-height var(--view-motion),padding-top var(--view-motion),padding-bottom var(--view-motion),border-radius var(--view-motion),row-gap var(--view-motion),background-color var(--period-motion),color var(--period-motion),border-color var(--period-motion)}
+ .atlas-card-top{transition:column-gap var(--view-motion),text-shadow var(--period-motion)}
  .atlas-action-group{transition:font-size var(--view-motion)}
  .atlas-card-actions{transition:margin-top var(--view-motion),column-gap var(--view-motion)}
  .atlas-time,.atlas-city h2,.atlas-home,.atlas-date,.atlas-offset{
   transition:font-size var(--view-motion),line-height var(--view-motion),margin-top var(--view-motion),opacity var(--view-motion)
  }
- .atlas-sky{transition:opacity var(--view-motion),bottom var(--view-motion)}
+ .atlas-sky{transition:opacity var(--view-motion),bottom var(--view-motion),color var(--period-motion)}
  #compact{transition:color 160ms,background-color 160ms,border-color 160ms}
 }
 
@@ -663,3 +663,22 @@ html[lang=zh-CN] :is(.atlas-head h1,.atlas-city h2,.atlas-typography-city strong
 .atlas-typography-city{display:flex;flex-direction:column;text-align:right;margin-inline-start:auto}
 .atlas-typography-city strong{font-size:17px;font-weight:650}
 .atlas-typography-offset{font-size:12px;font-weight:450;font-variant-numeric:tabular-nums}
+
+/* Day-period changes retarget CSS transitions from their current value during
+   fast ruler scrubs. Clock digits and date values still update immediately. */
+@media (prefers-reduced-motion:no-preference){
+ .atlas-card .atlas-landmark{transition:text-shadow var(--period-motion)}
+ .atlas-card .atlas-action-group button{transition:background-color var(--period-motion)}
+ .atlas-card .atlas-zone-paper{transition:fill var(--period-motion)}
+ .atlas-card .atlas-clouds{transition:opacity var(--period-motion)}
+ /* Keep sky layers mounted so their opacity can crossfade instead of snapping
+    at display:none; the exact same final palette and visibility are retained. */
+ .atlas-card .atlas-sky :is(.atlas-day-art,.atlas-dawn-art,.atlas-dusk-art,.atlas-night-art){
+  display:inline;opacity:0;transition:opacity var(--period-motion),color var(--period-motion)
+ }
+ .atlas-card:is([data-period=day],:not([data-period])) .atlas-sky .atlas-day-art{opacity:.85}
+ .atlas-card[data-period=dusk] .atlas-outline .atlas-day-art{display:inline;opacity:0}
+ .atlas-card[data-period=dawn] .atlas-sky .atlas-dawn-art{opacity:.95}
+ .atlas-card[data-period=dusk] .atlas-sky .atlas-dusk-art{opacity:.95}
+ .atlas-card[data-period=night] .atlas-sky .atlas-night-art{opacity:.92}
+}
