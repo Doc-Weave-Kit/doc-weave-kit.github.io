@@ -788,3 +788,11 @@ dialog::backdrop{touch-action:none}
 #sky-solar-option{margin:4px 0 12px}.atlas-version-link{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.atlas-version-link:disabled{cursor:default;opacity:.65}#atlas-footer-update-status:not(:empty){margin-inline-start:6px}
 
 .atlas-city-details-trigger{display:inline;appearance:none;background:transparent;border:0;padding:0;margin:0;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;overflow-wrap:anywhere;cursor:pointer}.atlas-city-details-trigger:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+
+/* Keep the visual sky open above its illustration bounds; the card itself
+   still clips overflow. Mode offset is independent of live time scrubbing. */
+.atlas-card[data-solar] .atlas-outline{overflow:visible}
+.atlas-card[data-solar] .atlas-celestial-offset{transform:translateY(-21px);transition:transform var(--view-motion)}
+.atlas-compact .atlas-card[data-solar] .atlas-celestial-offset{transform:translateY(0px)}
+.atlas-card[data-solar] .atlas-static-moon{display:none!important}
+@media(prefers-reduced-motion:reduce){.atlas-card[data-solar] .atlas-celestial-offset{transition:none}}

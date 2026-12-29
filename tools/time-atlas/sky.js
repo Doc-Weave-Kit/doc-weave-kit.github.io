@@ -75,10 +75,10 @@ function project(body,kind="sun"){
  const angle=Math.PI/180,alt=body.apparent;
  // Keep a shared elevated sky band, with a narrower horizontal span
  // for the lunar disk. These are visual coordinates, not physical angles.
- const span=kind==="moon"?100:142;
+ const span=kind==="moon"?92:142;
  return {
   x:180-span*Math.sin(body.az*angle)*Math.cos(alt*angle),
-  y:43-27*Math.sin(Math.max(0,alt)*angle),
+  y:40-27*Math.sin(Math.max(0,alt)*angle),
   opacity:smooth((alt+.3)/1.2)
  };
 }

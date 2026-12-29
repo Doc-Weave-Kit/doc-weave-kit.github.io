@@ -197,13 +197,13 @@ function outlineSky(c){
  const dusk=group("atlas-dusk-art",{transform:"translate("+dx+" "+dy+")"});
  dusk.append(svg("path",{d:"M-9 0A9 9 0 0 1 9 0M-13 0H13M-10 4H10M-6 8H6"}));
  const night=group("atlas-night-art");
- night.append(svg("path",{d:"M3 -9A9 9 0 1 0 9 5A8 8 0 0 1 3 -9Z",transform:"translate("+mx+" "+my+")"}));
+ night.append(svg("path",{class:"atlas-static-moon",d:"M3 -9A9 9 0 1 0 9 5A8 8 0 0 1 3 -9Z",transform:"translate("+mx+" "+my+")"}));
  for(const [x,y] of stars)night.append(svg("path",{class:"atlas-star",d:"M0 -3L1 0 0 3 -1 0Z",transform:"translate("+x+" "+y+")"}));
  const buildings=group("atlas-outline-buildings",{"stroke-width":1.65});
  buildings.append(svg("path",{d:c.path}),svg("path",{d:c.detailPath,"stroke-width":1.1}));
  const maskId="atlas-outline-mask-"+(++skySequence);
- const defs=svg("defs"),mask=svg("mask",{id:maskId,maskUnits:"userSpaceOnUse",maskContentUnits:"userSpaceOnUse",x:0,y:0,width:360,height:105,"mask-type":"luminance"});
- mask.append(svg("rect",{x:0,y:0,width:360,height:105,fill:"white"}));
+ const defs=svg("defs"),mask=svg("mask",{id:maskId,maskUnits:"userSpaceOnUse",maskContentUnits:"userSpaceOnUse",x:0,y:-40,width:360,height:145,"mask-type":"luminance"});
+ mask.append(svg("rect",{x:0,y:-40,width:360,height:145,fill:"white"}));
  if(c.maskPath)mask.append(svg("path",{d:c.maskPath,fill:"black",stroke:"black","stroke-width":1.65,"stroke-linejoin":"round"}));
  for(const d of [c.path,c.detailPath])if(d)mask.append(svg("path",{d,fill:"none",stroke:"black","stroke-width":2.5,"stroke-linecap":"round","stroke-linejoin":"round"}));
  defs.append(mask);
@@ -542,17 +542,21 @@ function drawObjects(ref,pos,phase){
   ref.layer=layer;
   const sun=layer.querySelector(".atlas-day-art");
   const stars=layer.querySelector(".atlas-night-art");
-  const moon=diskIcon();
-  moon.setAttribute("x",-9);moon.setAttribute("y",-9);
-  moon.setAttribute("width",18);moon.setAttribute("height",18);
-  moon.setAttribute("class","atlas-sky-moon");
-  // A complete lunar phase is a readability cue: don't let the decorative
-  // building silhouette cut the disk in half. The sun remains masked.
-  const lunarLayer=svg("g",{class:"atlas-lunar-layer"});
+  // Separate the animated mode offset from the astronomical position.
+  // Use ordinary groups instead of transforming a nested SVG viewport
+  // (which can be positioned inconsistently in WebKit).
+  const solarOffset=svg("g",{class:"atlas-celestial-offset"});
+  sun.before(solarOffset);solarOffset.append(sun);
+  stars.querySelector(".atlas-static-moon")?.remove();
+  const moon=svg("g",{class:"atlas-sky-moon"});
+  const disk=svg("g",{transform:"scale(.75)"});
+  const icon=diskIcon();
+  disk.append(...icon.childNodes);moon.append(disk);
+  const lunarLayer=svg("g",{class:"atlas-lunar-layer atlas-celestial-offset"});
   lunarLayer.append(moon);layer.parentNode.append(lunarLayer);
-  ref.objects={sun,moon,stars};
+  ref.objects={sun,moon,disk,stars};
  }
- const {sun,moon,stars}=ref.objects;
+ const {sun,moon,disk,stars}=ref.objects;
  function place(node,body,weight,kind="sun"){
   const v=AtlasSky.project(body,kind);
   node.setAttribute("transform","translate("+v.x+" "+v.y+")");
@@ -560,7 +564,7 @@ function drawObjects(ref,pos,phase){
  }
  place(sun,pos.sun,.96);
  place(moon,pos.moon,(.55+.45*AtlasSky.smooth(-pos.sun.alt/8))*AtlasSky.smooth(phase.light/.035),"moon");
- drawDisk(moon,phase,pos.limb);
+ drawDisk(disk,phase,pos.limb);
  stars.style.opacity=String(.92*AtlasSky.smooth((-pos.sun.alt-3)/9));
 }
 function solarTime(at,c){
