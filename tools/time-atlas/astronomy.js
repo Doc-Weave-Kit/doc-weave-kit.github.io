@@ -20,7 +20,7 @@ function cache(limit){
   return value;
  };
 }
-const dates=cache(128),events=cache(256),phases=cache(180),positions=cache(512);
+const dates=cache(128),events=cache(256),lunarEvents=cache(256),phases=cache(180),positions=cache(512);
 function dateKey(ms,zone){
  const fmt=dates(zone,()=>new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}));
  const parts={};
@@ -97,5 +97,19 @@ function solar(date,c){
   return {start,end,...horizon,dawn:civil.rise,dusk:civil.set,civil:civil.state,noon:transit<end?transit:null};
  });
 }
-root.AtlasAstro={model,hasPoint,dateKey,bounds,position,phase,solar,valid,clear:()=>caches.forEach(c=>c.clear())};
+function lunar(date,c){
+ const key=[model,c.zone,c.lat,c.lon,date].join("/");
+ return lunarEvents(key,()=>{
+  const {start,end}=bounds(date,c.zone),o=observer(c);
+  const result={rise:null,set:null};
+  // SearchRiseSet accounts for refraction, the apparent lunar radius
+  // and topocentric position. Restrict results to this local civil day.
+  for(const [dir,name] of [[1,"rise"],[-1,"set"]]){
+   const hit=A.SearchRiseSet("Moon",o,dir,utcDate(start),(end-start)/day);
+   if(hit&&+hit.date>=start&&+hit.date<end)result[name]=+hit.date;
+  }
+  return result;
+ });
+}
+root.AtlasAstro={model,hasPoint,dateKey,bounds,position,phase,solar,lunar,valid,clear:()=>caches.forEach(c=>c.clear())};
 })(globalThis,globalThis.Astronomy);

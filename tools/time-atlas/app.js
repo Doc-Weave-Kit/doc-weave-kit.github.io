@@ -646,7 +646,7 @@ function skyDetails(){
  const c=detailCity,site=point(c),ms=instant(),list=$("sky-events"),summary=$("sky-summary");
  const info=$("sky-context"),date=$("sky-date"),loc=$("sky-location");
  $("sky-title").textContent=name(c)+t(" · Sun & Moon"," · 日月详情");
- list.replaceChildren();summary.replaceChildren();loc.hidden=true;date.textContent="";$("sky-phase-option").hidden=sharedView;$("sky-show-phase").checked=state.showPhase;$("sky-solar-option").hidden=sharedView;$("sky-show-solar").checked=state.showSolar;
+ list.replaceChildren();$("sky-moon-events").replaceChildren();summary.replaceChildren();loc.hidden=true;date.textContent="";$("sky-phase-option").hidden=sharedView;$("sky-show-phase").checked=state.showPhase;$("sky-solar-option").hidden=sharedView;$("sky-show-solar").checked=state.showSolar;
  if(!window.AtlasAstro||!window.AtlasSky){
   info.textContent=t("Preparing astronomy data. Reconnect if the download was interrupted.","正在准备天文数据。如下载中断，请重新联网。");
   return;
@@ -668,7 +668,7 @@ function skyDetails(){
  $("sky-locate").textContent=localPoint===site?t("Stop using location","停止使用定位"):t("Use my location","使用我的位置");
  $("sky-privacy").textContent=t("For this home clock only. Coordinates stay in this tab and are never shared.","仅用于当前主时钟。坐标只保留在此页面，不会随链接分享。");
  const notes=[];
- if(!has)notes.push(t("No location for this clock. Sky colors follow approximate local hours. Choose a city for solar events.","此时钟没有坐标，配色按当地钟点估算。请选择具体城市查看日出日落。"));
+ if(!has)notes.push(t("No location for this clock. Sky colors follow approximate local hours. Choose a city for rise and set times.","此时钟没有坐标，配色按当地钟点估算。请选择具体城市查看日月升落。"));
  else{
   const e=A.solar(day,site);
   const eventTime=at=>at===null?t("No crossing","当日无此事件"):solarTime(at,c);
@@ -677,6 +677,11 @@ function skyDetails(){
    term.textContent=title;data.textContent=value;list.append(term,data);
   };
   if(e.state!=="crossing")add(t("Sun","太阳"),e.state==="always-above"?t("Polar day","极昼"):t("Polar night","极夜"));
+  const lunar=A.lunar(day,site);
+  for(const [title,at] of [[t("Moonrise","月升"),lunar.rise],[t("Moonset","月落"),lunar.set]]){
+   const term=document.createElement("dt"),data=document.createElement("dd");
+   term.textContent=title;data.textContent=eventTime(at);$("sky-moon-events").append(term,data);
+  }
   add(t("Civil dawn","民用晨光始"),eventTime(e.dawn));
   add(t("Sunrise","日出"),eventTime(e.rise));
   add(t("Solar noon","太阳正午"),e.noon===null?"—":eventTime(e.noon));
@@ -808,8 +813,9 @@ function update(force=true){
   ruler.setAttribute("aria-valuemin","0");ruler.setAttribute("aria-valuemax","1439");ruler.setAttribute("aria-valuenow",String(p.hour*60+p.minute));ruler.setAttribute("aria-valuetext",dateText(p)+" "+clockLabel(p));
  }
  const liveLabel=$("live-label");
- liveLabel.textContent=state.live?t("● Live","● 实时"):t("Fixed","固定");
- liveLabel.title=state.live?t("Live time follows the current clock","实时跟随当前时间"):t("Fixed at the selected time","固定在选定时间");
+ liveLabel.textContent=playTimer?t("Playing","播放中"):state.live?t("● Live","● 实时"):t("Fixed","固定");
+ liveLabel.title=playTimer?t("Advances one step every second","每秒前进一个刻度"):state.live?t("Live time follows the current clock","实时跟随当前时间"):t("Fixed at the selected time","固定在选定时间");
+ syncPlaybackButton();
  syncTimeOffset(ms);
  if(!lockedShare&&!state.dockCollapsed)drawRuler(ms);
  if(lockedShare)renderLockedShare();
@@ -867,8 +873,9 @@ function drawRuler(ms){
 const minInstant=Date.UTC(1899,11,30),maxInstant=Date.UTC(2101,0,2);
 const clampTime=ms=>Math.max(minInstant,Math.min(maxInstant,ms));
 const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let drag=null, motionFrame=0, dragFrame=0, wheelTimer=0, lastTap=null;
+let drag=null, motionFrame=0, dragFrame=0, wheelTimer=0, lastTap=null,playTimer=0;
 function cancelMotion(){
+ stopPlayback();
  if(motionFrame)cancelAnimationFrame(motionFrame);
  if(dragFrame)cancelAnimationFrame(dragFrame);
  if(wheelTimer)clearTimeout(wheelTimer);
@@ -959,11 +966,36 @@ ruler.addEventListener("wheel",ev=>{
  wheelTimer=setTimeout(()=>{wheelTimer=0;settle()},110);
 },{passive:false});
 function finishMotion(){
+ stopPlayback();
  if(drag||motionFrame||dragFrame||wheelTimer){
   const target=state.live?instant():snapTime(instant());
   cancelMotion();if(!state.live){state.instant=target;persist();update();}
  }
 }
+function syncPlaybackButton(){
+ const b=$("play-time"),playing=!!playTimer,label=playing?t("Pause Time Playback","暂停时间播放"):t("Play Time","播放时间");
+ b.setAttribute("aria-label",label);b.title=label;b.setAttribute("aria-pressed",String(playing));b.disabled=!!lockedShare;
+ b.querySelector(".atlas-play-icon").hidden=playing;b.querySelector(".atlas-pause-icon").hidden=!playing;
+}
+function stopPlayback(){
+ if(!playTimer)return;
+ clearInterval(playTimer);playTimer=0;persist();syncPlaybackButton();
+ const label=$("live-label");label.textContent=t("Fixed","固定");label.title=t("Fixed at the selected time","固定在选定时间");
+}
+function togglePlayback(){
+ if(lockedShare||document.hidden)return;
+ if(playTimer){stopPlayback();update();return;}
+ finishMotion();cancelMotion();
+ state.instant=instant();state.live=false;
+ playTimer=setInterval(()=>{
+  if(document.hidden||lockedShare){stopPlayback();return;}
+  const next=state.instant+state.step*M;
+  if(!validInstant(next)){stopPlayback();update();return;}
+  state.instant=next;update();
+ },1000);
+ persist();update();
+}
+$("play-time").onclick=togglePlayback;
 function goNow(){if(lockedShare)return;lastTap=null;cancelMotion();state.live=true;state.instant=Date.now();persist();update();}
 $("now").onclick=goNow;$("prev-step").onclick=()=>stepBy(-1);$("next-step").onclick=()=>stepBy(1);$("prev-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,-1));$("next-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,1));$("dock-date").onclick=()=>openDate(home());
 function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","刻度步长"));for(const option of document.querySelectorAll("#settings-dialog option[data-en], #step option[data-en], #share-kind option[data-en]"))option.textContent=zh()?option.dataset.zh:option.dataset.en;}

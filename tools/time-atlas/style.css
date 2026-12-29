@@ -714,10 +714,10 @@ dialog::backdrop{touch-action:none}
 #sky-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0}
 #sky-summary .atlas-phase{width:34px;height:34px}
 #sky-summary span{color:var(--muted);font-size:14px}
-#sky-events{display:grid;grid-template-columns:1fr auto;margin:0 0 16px;font-size:15px}
-#sky-events:empty,#sky-summary:empty,#sky-result:empty{display:none}
-#sky-events>*{padding:9px 0;border-bottom:1px solid var(--line)}
-#sky-events dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;margin:0}
+#sky-events,#sky-moon-events{display:grid;grid-template-columns:1fr auto;margin:0 0 16px;font-size:15px}
+#sky-events:empty,#sky-moon-events:empty,#sky-summary:empty,#sky-result:empty{display:none}
+#sky-events>*,#sky-moon-events>*{padding:9px 0;border-bottom:1px solid var(--line)}
+#sky-events dd,#sky-moon-events dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;margin:0}
 #sky-location{margin-top:16px}
 #sky-dialog .hint{line-height:1.55}
 #sky-dialog .atlas-dialog-body{padding-top:12px}
@@ -796,3 +796,12 @@ dialog::backdrop{touch-action:none}
 .atlas-compact .atlas-card[data-solar] .atlas-celestial-offset{transform:translateY(0px)}
 .atlas-card[data-solar] .atlas-static-moon{display:none!important}
 @media(prefers-reduced-motion:reduce){.atlas-card[data-solar] .atlas-celestial-offset{transition:none}}
+
+/* Keep the central playback control centered, even on narrow displays. */
+.atlas-ruler-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch}
+.atlas-ruler-controls button{min-width:0;padding-inline:3px;white-space:normal;line-height:1.2}
+.atlas-ruler-controls #play-time{display:grid;place-items:center;min-height:32px;padding:4px}
+#play-time[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#play-time [hidden]{display:none!important}
+#sky-moon-events{margin-bottom:8px}
+@media(max-width:360px){.atlas-ruler-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px minmax(0,1fr) minmax(0,1fr);gap:4px}.atlas-ruler-controls button{font-size:11px}}
