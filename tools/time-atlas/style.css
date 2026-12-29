@@ -477,13 +477,14 @@ body{-webkit-user-select:none;user-select:none}
 #shared-meeting-title,#shared-meeting-description{overflow-wrap:anywhere;word-break:break-word}
 #shared-meeting-description[hidden]{display:none!important}
 
-/* Short date annotation stays with the city; the local time range has its own
-   non-wrapping column. Full date/time/offset remains in the accessible label. */
-.atlas-meeting-graph-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}
-.atlas-meeting-city-label{display:grid;gap:2px;min-width:0;line-height:1.25}
-.atlas-meeting-date-tag{font-size:10px;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
-.atlas-meeting-graph-head .atlas-meeting-local-range{white-space:nowrap;overflow-wrap:normal;line-height:1.25;margin:0;text-align:right}
-@media(max-width:360px){.atlas-meeting-graph-head{font-size:11px;gap:4px}}
+/* Keep every meeting row at a stable height while the slider moves. */
+.atlas-meeting-graph-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px}
+.atlas-meeting-city-label{min-width:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atlas-meeting-city-label strong{display:block;overflow:hidden;text-overflow:ellipsis}
+.atlas-meeting-local-details{display:flex;justify-content:flex-end;align-items:baseline;gap:8px;white-space:nowrap;min-width:0}
+.atlas-meeting-date-tag{font-size:10px;font-weight:400;color:var(--muted);white-space:nowrap;text-align:right;line-height:1.25;font-variant-numeric:tabular-nums}
+.atlas-meeting-graph-head .atlas-meeting-local-range{white-space:nowrap;overflow-wrap:normal;line-height:1.25;margin:0;text-align:right;flex:none}
+@media(max-width:360px){.atlas-meeting-graph-head{font-size:11px;gap:4px}.atlas-meeting-local-details{gap:4px}.atlas-meeting-date-tag{font-size:9px}}
 .atlas-meeting-quick .atlas-btn:disabled{color:var(--muted);background:var(--bg);border-color:var(--line);opacity:.48;cursor:not-allowed;box-shadow:none}
 .atlas-footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:18px;padding:14px 0 0;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.5;text-align:center}
 .atlas-footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
