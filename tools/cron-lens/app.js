@@ -232,7 +232,7 @@ function refreshBrowserZone(){if(document.visibilityState==="hidden")return;cons
 window.addEventListener("focus",refreshBrowserZone);
 document.addEventListener("visibilitychange",refreshBrowserZone);
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-29");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-30");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
@@ -242,13 +242,32 @@ const spans=[10000,30000,60000,300000,900000,1800000,3600000,7200000,21600000,43
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function setView(start,span){span=clamp(span,MIN_SPAN,MAX_SPAN);view={start:clamp(start,MIN_DATE,MAX_DATE-span),span};}
 function durationText(ms){const pairs=[[DAY,"d","天"],[3600000,"h","小时"],[60000,"Min","分钟"],[1000,"s","秒"]];for(const [u,a,b] of pairs)if(ms>=u)return (+((ms/u).toFixed(1)))+" "+t(a,b);return "0 "+t("s","秒")}
-const dateFormatters=new Map();function dateFmt(ms,seconds=true,z=zone){const fixed=E.fixedOffset(z),formatZone=fixed===null?z:"UTC";const key=[loc(),formatZone,seconds].join("|");let f=dateFormatters.get(key);if(!f){f=new Intl.DateTimeFormat(loc(),{timeZone:formatZone,year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{}),hourCycle:"h23"});dateFormatters.set(key,f);}return f.format(ms+(fixed??0))}
+const dateMonths=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],datePad=n=>String(n).padStart(2,"0");
+function datePart(p,kind="full"){
+ const day=datePad(p.day),month=dateMonths[p.month-1],year=String(p.year).padStart(4,"0");
+ return kind==="full"?day+"-"+month+"-"+year:day+month+(kind==="year4"?year:kind==="year2"?year.slice(-2):"");
+}
+function timePart(p,seconds=true){return datePad(p.hour)+":"+datePad(p.minute)+(seconds?":"+datePad(p.second):"");}
+function dateFmt(ms,seconds=true,z=zone){const p=E.parts(ms,z);return datePart(p)+" "+timePart(p,seconds);}
+function rangeParts(a,b,kind,seconds){return datePart(a,kind)+" "+timePart(a,seconds)+" → "+datePart(b,kind)+" "+timePart(b,seconds);}
+function fitRange(start,end,width,measure,z=zone,minKind="short"){
+ const a=E.parts(start,z),b=E.parts(end,z),seconds=end-start<3600000,year=a.year===b.year?String(a.year):a.year+" → "+b.year;
+ const kinds=["full","year4","year2","short"],last=kinds.indexOf(minKind);
+ const candidates=kinds.slice(0,last+1).map(kind=>({kind,text:rangeParts(a,b,kind,kind==="full"||seconds)}));
+ const chosen=width>0?candidates.find(c=>measure(c.text)<=width):null;
+ return {...(chosen||candidates[candidates.length-1]),year};
+}
+function fitAxisLabel(ms,step,width,measure,z=zone,minKind="short"){
+ const p=E.parts(ms,z),time=timePart(p,step<60000),kinds=["year4","year2","short"],last=kinds.indexOf(minKind);
+ const candidates=kinds.slice(0,last+1).map(kind=>({date:datePart(p,kind),time,kind}));
+ return candidates.find(c=>Math.max(measure(c.date),measure(c.time))<=width)||candidates[candidates.length-1];
+}
 function localInput(ms){const p=E.parts(ms,zone),pad=n=>String(n).padStart(2,"0");return p.year+"-"+pad(p.month)+"-"+pad(p.day)+"T"+pad(p.hour)+":"+pad(p.minute)}
 function renderZoom(){const z=$("zoom");const options=[...new Set([...spans,Math.round(view.span)])].sort((a,b)=>a-b);z.replaceChildren(...options.map(s=>{const o=el("option","",durationText(s));o.value=String(s);return o}));z.value=String(Math.round(view.span));renderWindowLabel();$("range-start").value=localInput(view.start);}
 function legend(j){const n=el("span","cl-dot");n.dataset.jobId=j.id;n.dataset.duration=String(Number(j.duration)*units[j.unit]>0);n.style.backgroundColor=j.color;n.setAttribute("aria-hidden","true");return n;}
 function updateLegendShapes(j){const hasDuration=String(Number(j.duration)*units[j.unit]>0);for(const n of document.querySelectorAll(".cl-dot[data-job-id]"))if(n.dataset.jobId===j.id){n.dataset.duration=hasDuration;n.style.backgroundColor=j.color;}const a=refs.get(j.id);if(a)a.row.dataset.duration=hasDuration;}
 function refreshTracks(){tracks=jobs.filter(j=>j.enabled&&validate(j).cron);const labels=tracks.map(j=>{const l=el("div","cl-track-label"),dot=legend(j),name=el("span","",label(j));l.title=j.expr;l.append(dot,name);return l});$("track-labels").replaceChildren(...labels);resize();}
-function resize(){const w=Math.max(1,wrap.clientWidth),h=HEAD+ROW*Math.max(1,tracks.length),dpr=Math.min(2,window.devicePixelRatio||1);canvas.style.height=h+"px";canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
+function resize(){const w=Math.max(1,wrap.clientWidth),h=HEAD+ROW*Math.max(1,tracks.length),dpr=Math.min(2,window.devicePixelRatio||1);canvas.style.height=h+"px";canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);renderWindowLabel();draw();}
 const axisSteps=[1000,2000,5000,10000,15000,30000,60000,120000,300000,600000,900000,1800000,3600000,7200000,10800000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,365*DAY,730*DAY];
 function timelineTicks(st,en,width,z=zone){
  const span=en-st;if(!(span>0&&width>0))return {major:[],minor:[],step:60000};
@@ -267,18 +286,16 @@ function timelineTicks(st,en,width,z=zone){
  }
  return {major:[...major].sort((a,b)=>a-b),minor:[...minor].sort((a,b)=>a-b),step};
 }
-function axisLabel(ms,step,z=zone,chinese=zh()){
- const p=E.parts(ms,z),pad=n=>String(n).padStart(2,"0"),months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
- return {date:chinese?pad(p.month)+"月"+pad(p.day)+"日":pad(p.day)+months[p.month-1],time:pad(p.hour)+":"+pad(p.minute)+(step<60000?":"+pad(p.second):"")};
-}
 function drawTimeAxis(g,st,en,w,baseY,gridBottom,side="top"){
  const c=colors(),ticks=timelineTicks(st,en,w),x=ms=>(ms-st)/(en-st)*w,top=side==="top";
  g.save();g.lineWidth=1;g.strokeStyle=c.line;g.fillStyle=c.muted;g.font="10px system-ui";g.textBaseline="top";
  for(const ms of ticks.minor){const px=x(ms);g.beginPath();g.moveTo(px,baseY+(top?-4:0));g.lineTo(px,baseY+(top?0:4));g.stroke();}
  let lastRight=-Infinity;
+ const measure=s=>g.measureText(s).width,slot=Math.max(1,Math.min(w-4,(ticks.step/(en-st))*w-9));
+ const minKind=E.parts(st,zone).year===E.parts(en,zone).year?"short":"year2";
  for(const ms of ticks.major){
   const px=x(ms);g.beginPath();g.moveTo(px,baseY+(top?-7:0));g.lineTo(px,top?gridBottom:baseY+7);g.stroke();
-  const label=axisLabel(ms,ticks.step),lw=Math.max(g.measureText(label.date).width,g.measureText(label.time).width);
+  const label=fitAxisLabel(ms,ticks.step,slot,measure,zone,minKind),lw=Math.max(measure(label.date),measure(label.time));
   if(lw+4>w)continue;
   const left=clamp(px-lw/2,2,w-lw-2);
   if(left<lastRight+7)continue;
@@ -314,7 +331,7 @@ function renderMutexConflicts(count,lower){
  if(!all.length){target.append(el("p","cl-hint",!mutexGroups.some(g=>g.members.length)&&!jobs.some(j=>j.reentrant===false)?t("No conflict rules configured.","尚未配置冲突规则。"):lower?t("No violation found in sampled data.","已计算数据中未发现互斥冲突。"):t("No conflicts in this window.","当前窗口没有执行冲突。")));return;}
  const outer=el("div","cl-conflicts"),table=el("table"),thead=el("thead"),header=el("tr");for(const s of [t("Rule","规则"),t("Time Range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])header.append(el("th","",s));thead.append(header);table.append(thead);
  const body=el("tbody");for(const q of all.slice(0,50)){const group=q.kind==="reentry"?null:mutexGroups.find(g=>g.id===q.groupId),job=q.kind==="reentry"?jobs.find(j=>j.id===q.groupId):null;if(!group&&!job)continue;const ruleName=job?t("Non-Reentrant: ","不可重入：")+label(job):mutexLabel(group),ids=new Set(job?[job.id]:group.members),involved=[...new Set(data.events.filter(e=>ids.has(e.id)&&(e.end>e.start?e.start<=(q.point?q.start:q.end-1)&&e.end>q.start:q.point&&e.start===q.start)).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
- const row=el("tr"),cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(el("td","",ruleName),cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row);}
+ const row=el("tr"),cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" → "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(el("td","",ruleName),cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row);}
  table.append(body);outer.append(table);target.append(outer);if(all.length>50)target.append(el("p","cl-hint",t("First 50 conflicts shown. Zoom in for details.","仅展示前 50 条执行冲突，放大查看详情。")));
 }
 function updateSummary(){
@@ -327,7 +344,7 @@ function updateSummary(){
  if(!all.length){div.append(el("p","cl-hint",lower?t("No overlap found in the sampled data.","已计算数据中未发现重叠。"):t("No overlapping executions in this window.","当前窗口内没有执行重叠。")));return;}
  const outer=el("div","cl-conflicts"),table=el("table"),head=el("thead"),tr=el("tr");for(const v of [t("Time Range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])tr.append(el("th","",v));head.append(tr);table.append(head);
  const body=el("tbody");for(const q of all.slice(0,50)){const row=el("tr"),involved=[...new Set(data.events.filter(e=>e.end>e.start?e.start<=q.start&&e.end>q.start:e.start===q.start).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
- const cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row)}table.append(body);outer.append(table);div.append(outer);if(all.length>50)div.append(el("p","cl-hint",t("First 50 overlaps shown. Zoom in for details.","仅展示前 50 条重叠，放大查看详情。")));
+ const cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" → "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row)}table.append(body);outer.append(table);div.append(outer);if(all.length>50)div.append(el("p","cl-hint",t("First 50 overlaps shown. Zoom in for details.","仅展示前 50 条重叠，放大查看详情。")));
 }
 function cancelMotion(){if(motion)cancelAnimationFrame(motion);if(panFrame)cancelAnimationFrame(panFrame);if(wheelTimer)clearTimeout(wheelTimer);motion=panFrame=wheelTimer=0;gesture=null;pointers.clear();}
 async function loadRange(){
@@ -362,12 +379,26 @@ wrap.addEventListener("pointermove",ev=>{if(pointers.size||motion||ev.pointerTyp
 // Timeline dashboard and navigator. Main and overview results use the same worker and limits.
 const TL=CronLensTimeline,overviewCanvas=$("overview-chart"),concurrencyCanvas=$("concurrency-chart");
 let mainSeries=null,overview=null,overviewPending=null,overviewVersion=0,navGesture=null,fullScreen=false;
-function shortRange(start,end,z=zone,chinese=zh()){
- const a=E.parts(start,z),b=E.parts(end,z),pad=n=>String(n).padStart(2,"0"),months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
- const format=p=>(chinese?pad(p.month)+"月"+pad(p.day)+"日":pad(p.day)+months[p.month-1])+" "+pad(p.hour)+":"+pad(p.minute);
- return {text:format(a)+" → "+format(b),year:a.year===b.year?String(a.year):a.year+"–"+b.year};
+const labelMeasure=document.createElement("canvas").getContext("2d");
+function measuredRange(start,end,node,width,minKind="short"){
+ const style=getComputedStyle(node);
+ labelMeasure.font=[style.fontWeight,style.fontSize,style.fontFamily].join(" ");
+ const measure=text=>labelMeasure.measureText(text).width;
+ return fitRange(start,end,width,measure,zone,minKind);
 }
-function renderWindowLabel(){const range=shortRange(view.start,view.start+view.span);$("window-label").textContent=range.text;$("timeline-zone").textContent=range.year+" · "+(zone==="UTC"?"UTC+00:00":zone);}
+function renderWindowLabel(){
+ const node=$("window-label"),range=measuredRange(view.start,view.start+view.span,node,node.clientWidth);
+ node.textContent=range.text;node.title=dateFmt(view.start)+" → "+dateFmt(view.start+view.span);
+ $("timeline-zone").textContent=range.year+" · "+(zone==="UTC"?"UTC+00:00":zone);
+}
+function renderOverviewLabel(bounds){
+ const node=$("overview-label"),head=node.parentElement,heading=head.querySelector("h3");
+ const gap=parseFloat(getComputedStyle(head).columnGap)||0,available=head.clientWidth-(heading?.getBoundingClientRect().width||0)-gap;
+ const a=E.parts(bounds.from,zone),b=E.parts(bounds.to,zone),mainYear=E.parts(view.start,zone).year;
+ const minKind=a.year===b.year&&a.year===mainYear?"short":"year2";
+ const range=measuredRange(bounds.from,bounds.to,node,available>=140?available:head.clientWidth,minKind);
+ node.textContent=range.text;node.title=dateFmt(bounds.from)+" → "+dateFmt(bounds.to);
+}
 function canvasContext(c,h){const width=Math.max(1,c.clientWidth),dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(width*dpr),ph=Math.round(h*dpr);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,h);return {g,w:width,h};}
 function colors(){const s=getComputedStyle(document.documentElement);return {ink:s.getPropertyValue("--ink").trim(),muted:s.getPropertyValue("--muted").trim(),line:s.getPropertyValue("--line").trim(),brand:s.getPropertyValue("--brand").trim()};}
 function drawConcurrency(){
@@ -399,8 +430,8 @@ function drawOverview(){
  const l=clamp(x(view.start),0,w),r=clamp(x(view.start+view.span),0,w);g.fillStyle="#8291a52a";g.fillRect(0,0,l,h);g.fillRect(r,0,w-r,h);
  g.strokeStyle=c.brand;g.lineWidth=1.5;g.strokeRect(l+.75,.75,Math.max(1,r-l-1.5),h-1.5);g.fillStyle=c.brand;g.globalAlpha=.8;g.fillRect(l, h/2-9, Math.min(4,r-l),18);g.fillRect(Math.max(l,r-4),h/2-9,Math.min(4,r-l),18);g.globalAlpha=1;
  drawTimeAxis(g,bounds.from,bounds.to,w,h,h,"bottom");
- $("overview-label").textContent=shortRange(bounds.from,bounds.to).text;
- overviewCanvas.setAttribute("aria-valuenow",String(Math.round((view.start-bounds.from)/span*100)));overviewCanvas.setAttribute("aria-valuetext",dateFmt(view.start,false)+" — "+dateFmt(view.start+view.span,false));
+ renderOverviewLabel(bounds);
+ overviewCanvas.setAttribute("aria-valuenow",String(Math.round((view.start-bounds.from)/span*100)));overviewCanvas.setAttribute("aria-valuetext",dateFmt(view.start)+" → "+dateFmt(view.start+view.span));
 }
 function drawAnalysis(){drawConcurrency();drawOverview();}
 function navPosition(ev){const r=overviewCanvas.getBoundingClientRect();return clamp((ev.clientX-r.left)/Math.max(1,r.width),0,1);}

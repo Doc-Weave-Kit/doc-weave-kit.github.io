@@ -27,3 +27,7 @@ Use Bulk Add for one job per line, with required name, cron expression and expli
 ## Dialog layout
 
 All eight dialogs share a non-scrolling title bar with a Close icon, an independently scrollable body and a non-scrolling footer. Opening a dialog focuses its non-editable heading, never the first input, so mobile keyboards do not open automatically. Closing without Apply preserves draft cancellation behavior. The shared modal controller locks the document at its current scroll position and restores it when the last dialog closes. Scroll gestures inside the body and nested overflow regions remain available; boundary gestures cannot scroll the parent page. Cron Builder dialect tabs are ordered Spring, Quartz, Linux.
+
+## Date and time display
+
+All displayed calendar dates use English month abbreviations in both languages. Detail timestamps use DD-MMM-YYYY HH:mm:ss. Range labels and axis ticks select from DDMMMYYYY, DDMMMYY and DDMMM according to available text width; full timestamps are used in range labels when they fit. Short ranges retain seconds. Range separators (including cross-year captions) use a right arrow. The native datetime-local input retains its browser-defined presentation and ISO value. All formatting uses the selected schedule time zone.

@@ -276,3 +276,9 @@ html.cl-dialog-scroll-lock .cl-timeline-panel.cl-fullscreen{overflow:hidden}
 .cl-dialog[open]{overscroll-behavior:contain}
 .cl-dialog::backdrop{touch-action:none;overscroll-behavior:none}
 .cl-dialog-body .cl-bulk-preview{overscroll-behavior:contain}
+
+/* Locale-independent date labels, with width-aware compact formats. */
+#overview-label{min-width:0;max-width:100%;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+.cl-time-heading #window-label{overflow-wrap:normal}
+.cl-overlap-link{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cl-chart-tip,.cb-times{font-variant-numeric:tabular-nums}
