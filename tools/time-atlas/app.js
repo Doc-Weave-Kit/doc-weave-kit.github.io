@@ -59,7 +59,7 @@ function refreshShare(){
 }
 function localLabel(ms,id){
  const c=byId.get(id),p=E.local(ms,c,state.dst);
- return dateText(p)+" "+clockText(p)+(state.format===12?" "+meridiem(p):"")+" (UTC"+E.offsetLabel(E.effective(ms,c,state.dst))+")";
+ return dateText(p)+" "+clockLabel(p)+" (UTC"+E.offsetLabel(E.effective(ms,c,state.dst))+")";
 }
 function selectedCityText(ms,ids,end=null){
  return ids.map(id=>name(byId.get(id))+": "+localLabel(ms,id)+(end===null?"":" – "+localLabel(end,id))).join("\n");
@@ -151,6 +151,7 @@ const pad=n=>String(n).padStart(2,"0");
 function clockText(p){return pad(state.format===12?(p.hour%12||12):p.hour)+":"+pad(p.minute);}
 function meridiem(p){return p.hour<12?t("AM","上午"):t("PM","下午");}
 const P=globalThis.TimeAtlasPreferences;
+function clockLabel(p){return P.clockLabel(clockText(p),state.format===12?meridiem(p):"",zh());}
 function dateText(p,short=false){return P.dateText(p,zh(),short);}
 function dayDelta(p,base){return Math.round((E.utc({year:p.year,month:p.month,day:p.day})-E.utc({year:base.year,month:base.month,day:base.day}))/E.DAY);}
 function dayRelation(delta){return delta===-1?t("Yesterday","昨天"):delta===1?t("Tomorrow","明天"):delta>1?"+"+delta+t(" days"," 天"):delta< -1?delta+t(" days"," 天"):"";}
@@ -284,7 +285,7 @@ function updateClockChanges(now=Date.now()){
   if(!state.showDst||!state.dst){changeLabel.hidden=true;continue;}
   const change=upcomingChange(c,now),label=clockChangeLabel(change,now);
   changeLabel.hidden=!label;changeLabel.textContent=label;
-  if(label){const p=E.local(change.at,c,true);changeLabel.title=dateText(p)+" "+clockText(p)+(state.format===12?" "+meridiem(p):"")+" · UTC"+E.offsetLabel(change.from)+" → UTC"+E.offsetLabel(change.to);}
+  if(label){const p=E.local(change.at,c,true);changeLabel.title=dateText(p)+" "+clockLabel(p)+" · UTC"+E.offsetLabel(change.from)+" → UTC"+E.offsetLabel(change.to);}
  }
 }
 
@@ -506,13 +507,12 @@ function update(force=true){
   for(const {c,a,time,ampm,date,relation,offset,work,meetingEnd} of cardRefs){
    const p=E.local(ms,c,state.dst), o=E.effective(ms,c,state.dst);
    // Keep visual and screen reader order in sync when switching clock formats.
-   if(zh()){
-    if(state.format===12 && time.previousElementSibling!==ampm)time.before(ampm);
-    if(state.format===24 && time.nextElementSibling!==ampm)time.after(ampm);
-   }
+   if(zh()&&state.format===12){
+    if(time.previousElementSibling!==ampm)time.before(ampm);
+   }else if(time.nextElementSibling!==ampm)time.after(ampm);
    time.textContent=clockText(p);ampm.textContent=state.format===12?meridiem(p):"";date.textContent=state.compact?P.compactDateText(p,E.local(now,c,state.dst).year,zh()):dateText(p);date.title=dateText(p);
    meetingEnd.hidden=!lockedShare?.duration;
-   if(lockedShare?.duration){const end=E.local(ms+lockedShare.duration*M,c,state.dst);meetingEnd.textContent=t("Ends ","结束 ")+clockText(end)+(state.format===12?" "+meridiem(end):"")+(dayDelta(end,p)?" · "+dateText(end,true):"");}
+   if(lockedShare?.duration){const end=E.local(ms+lockedShare.duration*M,c,state.dst);meetingEnd.textContent=t("Ends ","结束 ")+clockLabel(end)+(dayDelta(end,p)?" · "+dateText(end,true):"");}
    const delta=dayDelta(p,homeParts);relation.textContent=dayRelation(delta);relation.hidden=delta===0;relation.title=relation.hidden?"":t("Calendar date relative to home city","相对于当前城市的日期");
    const abbr=Z.abbreviation(c,ms,state.dst);offset.textContent=(state.offsetMode==="utc"?"UTC":(home().type?t("Home ","当前时钟 "):t("Home ","当前城市 ")))+E.offsetLabel(state.offsetMode==="utc"?o:o-base);if(abbr)offset.textContent=abbr+" · "+offset.textContent;a.dataset.period=period(p);
    work.hidden=!state.showWork;if(state.showWork){const status=G.status(p,G.profile(state,c.id));work.dataset.status=status;work.textContent=({work:t("Working","工作中"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日")})[status];}
@@ -520,9 +520,9 @@ function update(force=true){
   if(force||state.live)updateClockChanges();
   $("dock-date").textContent=dateText(homeParts,!state.dockCollapsed);
   $("dock-date").title=dateText(homeParts);
-  const p=homeParts, selected=clockText(p)+(state.format===12?" "+meridiem(p):"");
+  const p=homeParts, selected=clockLabel(p);
   $("ruler-selected").textContent=selected;$("collapsed-time").textContent=selected;
-  ruler.setAttribute("aria-valuemin","0");ruler.setAttribute("aria-valuemax","1439");ruler.setAttribute("aria-valuenow",String(p.hour*60+p.minute));ruler.setAttribute("aria-valuetext",dateText(p)+" "+clockText(p)+(state.format===12?" "+meridiem(p):""));
+  ruler.setAttribute("aria-valuemin","0");ruler.setAttribute("aria-valuemax","1439");ruler.setAttribute("aria-valuenow",String(p.hour*60+p.minute));ruler.setAttribute("aria-valuetext",dateText(p)+" "+clockLabel(p));
  }
  const liveLabel=$("live-label");
  liveLabel.textContent=state.live?t("● Live","● 实时"):t("Fixed","固定");
@@ -567,8 +567,15 @@ function drawRuler(ms){
    const p=E.local(point,home(),state.dst), major=p.minute%majorEvery===0, hour=p.minute===0, midnight=dayDelta(p,previous)!==0;
    previous=p;
    group.append(svg("line",{x1:x,x2:x,y1:midnight?43:hour?43:major?48:59,y2:75,stroke:midnight?"#e97931":"currentColor","stroke-opacity":midnight?1:hour?.9:major?.75:.4,"stroke-width":midnight?2:hour?2:major?1.4:1}));
-   if(midnight){const label=svg("text",{x:x+(state.format===12?32:20),y:39,fill:"#d66a29","font-size":12,"text-anchor":"start"});label.textContent=zh()?p.month+"/"+p.day:p.day+" "+P.monthName(p.month);group.append(label);}
-   if(major||midnight){const label=svg("text",{x,y:39,"text-anchor":"middle",fill:"currentColor","font-size":12});label.textContent=clockText(p)+(state.format===12?" "+meridiem(p):"");group.append(label);}
+   if(major||midnight){
+    const label=svg("text",{x,y:39,"text-anchor":"middle",fill:"currentColor","font-size":12});
+    if(midnight){
+     const date=svg("tspan",{fill:"#d66a29"}),time=svg("tspan",{dx:4});
+     date.textContent=zh()?p.month+"/"+p.day:p.day+" "+P.monthName(p.month);
+     time.textContent=clockLabel(p);label.append(date,time);
+    }else label.textContent=clockLabel(p);
+    group.append(label);
+   }
   }
   ticks.replaceChildren(group);tickCache={key,anchor,group};
  }
@@ -769,7 +776,7 @@ function syncMeetingSlider(target,recenter=false){
  if(recenter||!meetingSliderBounds)meetingSliderBounds=Q.centeredBounds(target,120);
  const local=E.local(target,home(),state.dst),anchor=meetingSliderBounds.anchor;
  slider.min="-720";slider.max="720";slider.value=String(Math.round((target-anchor)/M));slider.disabled=false;
- $("meeting-slider-value").textContent=clockText(local)+(state.format===12?" "+meridiem(local):"")+(G.dateKey(local)!==G.dateKey(E.local(anchor,home(),state.dst))?" · "+dateText(local,true):"");
+ $("meeting-slider-value").textContent=clockLabel(local)+(G.dateKey(local)!==G.dateKey(E.local(anchor,home(),state.dst))?" · "+dateText(local,true):"");
  slider.setAttribute("aria-valuetext",localLabel(target,state.home));
  syncQuickButtons();
 }
@@ -890,7 +897,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  const start=basis.start,end=basis.end,L=12,R=328,x=at=>L+(at-start)/(end-start)*(R-L);
  const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst),homeMeeting=E.local(s.start,home(),state.dst);
  const clock=p=>pad(p.hour)+":"+pad(p.minute);
- const localRange=(a,b)=>clockText(a)+(state.format===12?" "+meridiem(a):"")+" – "+clockText(b)+(state.format===12?" "+meridiem(b):"");
+ const localRange=(a,b)=>clockLabel(a)+" – "+clockLabel(b);
  const shortDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",month:"short",day:"numeric"}),fullDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",year:"numeric",month:"short",day:"numeric"});
  const dateTag=p=>(p.year===homeMeeting.year?shortDate:fullDate).format(E.utc(p));
  // Retain the complete axis date range as a tooltip, not an extra visible row.

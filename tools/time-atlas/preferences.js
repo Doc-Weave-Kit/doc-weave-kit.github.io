@@ -14,5 +14,8 @@ function compactDateText(p,currentYear,zh=false){
  const weekday=d.getUTCDay(),sameYear=p.year===currentYear;
  return zh?(sameYear?"":String(p.year).slice(-2)+"年")+p.month+"月"+p.day+"日"+" 周"+zhDays[weekday]:days[weekday]+", "+p.day+" "+monthName(p.month)+(sameYear?"":" '"+String(p.year).slice(-2));
 }
-root.TimeAtlasPreferences={dateText,compactDateText,monthName};
+function clockLabel(time,period,zh=false){
+ return !period?time:zh?period+" "+time:time+" "+period;
+}
+root.TimeAtlasPreferences={dateText,compactDateText,monthName,clockLabel};
 })(globalThis);
