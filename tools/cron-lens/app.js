@@ -232,7 +232,7 @@ function refreshBrowserZone(){if(document.visibilityState==="hidden")return;cons
 window.addEventListener("focus",refreshBrowserZone);
 document.addEventListener("visibilitychange",refreshBrowserZone);
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-28");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-29");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
@@ -365,7 +365,7 @@ let mainSeries=null,overview=null,overviewPending=null,overviewVersion=0,navGest
 function shortRange(start,end,z=zone,chinese=zh()){
  const a=E.parts(start,z),b=E.parts(end,z),pad=n=>String(n).padStart(2,"0"),months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
  const format=p=>(chinese?pad(p.month)+"月"+pad(p.day)+"日":pad(p.day)+months[p.month-1])+" "+pad(p.hour)+":"+pad(p.minute);
- return {text:format(a)+" -> "+format(b),year:a.year===b.year?String(a.year):a.year+"–"+b.year};
+ return {text:format(a)+" → "+format(b),year:a.year===b.year?String(a.year):a.year+"–"+b.year};
 }
 function renderWindowLabel(){const range=shortRange(view.start,view.start+view.span);$("window-label").textContent=range.text;$("timeline-zone").textContent=range.year+" · "+(zone==="UTC"?"UTC+00:00":zone);}
 function canvasContext(c,h){const width=Math.max(1,c.clientWidth),dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(width*dpr),ph=Math.round(h*dpr);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,h);return {g,w:width,h};}
