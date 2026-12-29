@@ -232,8 +232,93 @@ function render(clock,svg){
   }
  }
 
+ function groves(x,y,s=1){
+  motif(x,y,s,"M-23 -5Q-30 -18 -16 -20Q-17 -35 -4 -32Q4 -42 12 -30Q26 -30 22 -17Q31 -6 15 -6Z","M-11 0V-16L-18 -21M-11 -10L-5 -18M6 0V-24M6 -13L14 -21");
+ }
+ function southeastAsia(variant){
+  if(variant!=="gardens")return false;
+  atmosphere(128,35);
+  ridge("M8 81V67Q84 46 162 67Q233 45 351 65V81");
+  city(198,81,[[12,33],[17,48,"arc"],[11,24],[18,39,"slope"],[12,20],[10,27]]);
+  for(const x of [147,166,185])motif(x,81,1,"M-6 0Q-1 -28 -7 -42H6L8 0Z","M0 -38L3 -3");
+  shape("M129 39Q150 29 205 33L194 39Z");
+  for(const [x,s] of [[77,.7],[101,1.15],[124,.85]]){
+   motif(x,81,s,"M-3 0Q-1 -29 -17 -37Q0 -34 17 -37Q1 -29 3 0Z","M-16 -37Q0 -32 16 -37M-9 -36L0 -23L9 -36M0 -24V-36");
+  }
+  groves(293,81,.67);palm(273,81,.86);
+  shape("M18 81Q42 64 77 78Q93 66 116 81Z");water();
+ }
+ function southAsia(variant){
+  if(variant!=="domes")return false;
+  atmosphere(238,35);
+  ridge("M8 81Q61 44 119 67T224 65T351 67V81");
+  for(const x of [114,246])motif(x,81,1,"M-6 0L-4 -41H-8V-45H-5V-51Q-8 -58 0 -63Q8 -58 5 -51V-45H8V-41H4L6 0Z","M0 -63V-69M-5 -51H5M-5 -19H5M-5 -23H5");
+  dome(142,79,.61);dome(218,79,.61);dome(180,78,1.1);
+  shape("M122 81V59H156V46H204V59H238V81Z");
+  detail("M156 59V81M204 59V81M165 81V62Q180 39 195 62V81M172 81V65Q180 52 188 65V81"+range(2,i=>"M"+(128+82*i)+" 81v-12q4 -9 8 0v12m6 0v-12q4 -9 8 0v12"));
+  groves(73,81,.87);palm(91,81,.88);groves(287,81,.95);palm(270,81,1.04);
+  line("M34 81H323M95 86H265");detail("M134 91H167L156 99M226 91H193L204 99");
+ }
+ function australia(variant){
+  switch(variant){
+   case "west":
+    atmosphere(158,39);
+    ridge("M8 74Q72 64 112 70T199 71Q271 52 352 68V81H8");
+    city(195,75,[[12,14],[15,28],[17,18],[14,38,"slope"],[21,26],[10,17],[18,12]]);
+    shape("M352 59Q328 58 288 71L147 82H352");
+    sail(109,79,.91);line("M9 79H181");
+    detail("M68 84H149M116 90H167M232 85H311M151 96Q198 84 245 88M206 97L274 93");break;
+   case "inland":
+    atmosphere(202,36);
+    ridge("M8 75Q91 6 184 64Q216 43 260 56Q306 30 352 60V78");
+    ridge("M8 74Q97 39 163 70Q226 44 352 69V83H8");
+    city(122,79,[[17,12],[17,23],[10,14],[16,29],[12,16],[12,20],[11,24],[24,11]]);
+    shape("M8 83Q62 65 172 83T352 74");
+    motif(101,83,1,"M-1 0L-2 -20L-18 -31L-4 -26L-7 -38L1 -25L17 -34L4 -19L2 0ZM-32 -29Q-45 -41 -22 -42Q-15 -58 5 -47Q24 -53 26 -42Q45 -37 31 -29Q9 -26 3 -34Q-9 -25 -32 -29Z");
+    detail("M76 93Q158 78 231 95M179 86Q250 99 294 87M261 82l-6 -11m6 11l1 -17m0 17l8 -9M135 87l-4 -7m4 7l3 -6");break;
+   case "sails":
+    atmosphere(219,29);
+    ridge("M8 81V61L42 51L59 59L77 46L125 66L174 54L201 68L243 58L292 66L328 45L352 49V81");
+    line("M51 66H225M51 70H225M70 66Q139 -19 208 66M70 66Q139 0 208 66");
+    for(const x of [70,208])motif(x,81,1,"M-6 0L-5 -28H5L6 0Z","M-5 -24H5");
+    detail(range(11,i=>{const x=84+11*i;return "M"+x+" 66V"+(33+33*((x-139)/69)**2).toFixed(2);}));
+    shape("M185 79Q182 56 159 49Q198 47 218 79ZM207 79Q212 55 187 35Q224 39 238 79ZM231 79Q246 48 277 49Q255 57 252 79Z");
+    shape("M171 81L179 75H264L272 81Z");water();break;
+   case "tropics":
+    atmosphere(191,42);
+    ridge("M8 74Q57 63 78 74H212Q258 50 352 58V81H8");
+    shape("M8 67Q82 55 163 83H8M352 62Q268 61 226 81H352");
+    palm(85,73,1.29);palm(118,77,.87);groves(283,73,.68);palm(260,75,.95);palm(305,70,1.12);
+    line("M141 76H238M85 84H233");
+    detail("M83 89Q160 83 196 92T288 88M140 97Q179 91 215 97M181 81H208M219 87H261");break;
+   case "bend":
+    atmosphere(124,35);
+    ridge("M8 81Q64 28 167 65Q295 32 351 68V81");
+    city(161,72,[[12,21],[13,30],[14,41,"arc"],[14,29],[17,44,"slope"],[12,21],[15,26]]);
+    shape("M8 79Q98 61 190 74Q234 82 160 99L102 99Q190 84 164 80Q139 76 8 93M186 99Q265 85 230 74Q306 56 352 75V92Q288 75 186 99");
+    line("M77 62H252M77 66H252M95 62L116 41H148L169 62L190 41H222L243 62M116 41V80M148 41V78M190 41V75M222 41V76");
+    detail("M116 62L132 41L148 62M190 62L206 41L222 62M111 89L151 84M198 91L213 85M182 95L171 98");
+    groves(92,81,.82);groves(265,78,.97);groves(289,81,.68);break;
+   default:return false;
+  }
+ }
+ function oceania(variant){
+  if(variant!=="fjord")return false;
+  atmosphere(183,33);
+  ridge("M8 81L76 28L104 53L127 37L169 62L202 45L216 52L261 24L339 81");
+  shape("M8 25L52 47L79 23L111 34L147 71L182 81H8M352 43L312 56L272 14L257 32L239 39L209 72L184 81H352");
+  detail("M79 23L91 55L111 68M111 34L109 50L133 66M272 14L282 43L278 53L301 68M264 39L236 63");
+  shape("M8 50Q47 55 74 69L151 85H8M352 54Q286 60 250 77L204 86H352");
+  pine(84,81,.64);pine(97,82,.46);pine(264,81,.74);
+  line("M141 81H228");detail("M77 90H150M171 86H195M141 95H224M211 90H287M172 99H190");
+ }
+
  const families=new Map([
   ["northAmerica",northAmerica],
+  ["southeastAsia",southeastAsia],
+  ["southAsia",southAsia],
+  ["australia",australia],
+  ["oceania",oceania],
   ["europe",europe],
   ["eastAsia",eastAsia]
  ]);

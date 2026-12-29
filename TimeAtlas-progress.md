@@ -13,3 +13,7 @@ Previous commit a5625689. Added shared layers, period-aware sky, graduated arc, 
 ## Europe and East Asia
 
 Previous commit 86680949. Completed zone-uk, zone-wet, zone-cet, zone-eet, zone-cst-cn, zone-hkt, zone-jst and zone-kst. Node checked 17 distinct deterministic scenes. Remaining regions, instrument, visual inspection and integration tests pending.
+
+## South and Southeast Asia, Australia and Oceania
+
+Previous commit 1eb54669. Completed zone-ist-in, zone-sgt, zone-awst, zone-acst, zone-aest, zone-darwin, zone-brisbane and zone-nzst. Node and SVG contact sheet review covered all 25 distinct regional variants. Several sky markers touch buildings or tick marks. Adjust those placements and simplify the eastern and Brisbane bridge backgrounds before release. Fixed dial and integration checks pending.
