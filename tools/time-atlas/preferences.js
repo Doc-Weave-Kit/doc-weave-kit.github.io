@@ -17,5 +17,7 @@ function compactDateText(p,currentYear,zh=false){
 function clockLabel(time,period,zh=false){
  return !period?time:zh?period+" "+time:time+" "+period;
 }
-root.TimeAtlasPreferences={dateText,compactDateText,monthName,clockLabel};
+const typographyModes=Object.freeze(["system","classic","modern","minimal"]);
+const typography=value=>typographyModes.includes(value)?value:"modern";
+root.TimeAtlasPreferences={dateText,compactDateText,monthName,clockLabel,typographyModes,typography};
 })(globalThis);

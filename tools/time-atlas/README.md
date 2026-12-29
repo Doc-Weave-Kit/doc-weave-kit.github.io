@@ -65,3 +65,8 @@ Fixed UTC cards show a signed instrument. Straight up is zero. The hand moves cl
 The catalog in `zones.js` supplies `artFamily` and `artVariant` for regional clocks. `TimeAtlasZoneArt.render(clock, svg)` in `zone-art.js` builds inline SVG using the app's element factory. Fixed clocks supply only their existing `fixedOffset` for geometry. The renderer never reads the current time, fetches artwork, or writes preferences. A neutral landscape covers unknown regional artwork. When adding a variant, check its silhouette at mobile size alongside its neighbors.
 
 Run `node --test tests/zone-art.test.cjs` from this directory with Node 18+ and full ICU. For visual checks, compare compact and expanded cards with a long home offset in both languages, include all four periods, and reopen both normal and shared views offline after the worker is ready.
+
+
+### Typography
+
+Settings → Typography offers System, Classic (Inter), Modern (Manrope + Inter, default), and Minimal (Geist). The choice is stored per group and included in settings backups; older configurations without a typography value default to Modern. Chinese glyphs use local system fallback fonts. All three variable WOFF2 files are bundled locally, cached for offline use, and distributed unmodified under SIL OFL 1.1. See [fonts/README.md](fonts/README.md) for upstream sources and licenses.

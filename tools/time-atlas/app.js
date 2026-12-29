@@ -111,10 +111,10 @@ const fallback={id:"browser-local",en:zoneTail,zh:zoneTail,zone:canon,landmark:"
 byId.set(fallback.id,fallback);
 const homeDefault=(detected||fallback).id;
 const G=globalThis.TimeAtlasPlanner;
-const defaults={showWork:false,showDst:true,animateSky:true,profiles:{},home:homeDefault,others:["new-york","london","sydney","tokyo","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
+const defaults={typography:"modern",showWork:false,showDst:true,animateSky:true,profiles:{},home:homeDefault,others:["new-york","london","sydney","tokyo","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
 let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
 const validInstant=x=>typeof x==="number"&&Number.isFinite(x)&&x>=Date.UTC(1899,11,30)&&x<=Date.UTC(2101,0,2);
-const state={home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact!==false,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
+const state={typography:globalThis.TimeAtlasPreferences.typography(saved.typography),home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact!==false,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
 function clean(){state.others=[...new Set(state.others)].filter(id=>typeof id==="string"&&byId.has(id)&&id!==state.home);}
 clean();
 Object.assign(state,{showWork:false,showDst:true,animateSky:true,profiles:{}});
@@ -684,14 +684,25 @@ function finishMotion(){
 function goNow(){if(lockedShare)return;lastTap=null;cancelMotion();state.live=true;state.instant=Date.now();persist();update();}
 $("now").onclick=goNow;$("prev-step").onclick=()=>stepBy(-1);$("next-step").onclick=()=>stepBy(1);$("prev-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,-1));$("next-day").onclick=()=>selectTime(E.shiftDay(instant(),home(),state.dst,1));$("dock-date").onclick=()=>openDate(home());
 function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","刻度步长"));for(const option of document.querySelectorAll("#settings-dialog option[data-en], #step option[data-en], #share-kind option[data-en]"))option.textContent=zh()?option.dataset.zh:option.dataset.en;}
+function syncTypography(){
+ const mode=P.typography(state.typography);document.documentElement.dataset.atlasTypography=mode;
+ for(const radio of $("typography-options").querySelectorAll('input[name="atlas-typography"]'))radio.checked=radio.value===mode;
+}
 function syncSettings(){
+ syncTypography();
  syncCompactView();syncDock();localizeOptions();syncGroups();syncSky();$("show-work").checked=state.showWork;$("show-dst").checked=state.showDst;$("animate-sky").checked=state.animateSky; $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
-function openSettings(){if(lockedShare)return;finishMotion();syncSettings();$("city-cards-section").open=false;$("backup-section").open=false;$("offline-section").open=false;openDialog("settings-dialog");
+function openSettings(){if(lockedShare)return;finishMotion();syncSettings();$("city-cards-section").open=false;$("typography-section").open=false;$("backup-section").open=false;$("offline-section").open=false;openDialog("settings-dialog");
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
 for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value],["show-work","showWork",el=>el.checked],["show-dst","showDst",el=>el.checked],["animate-sky","animateSky",el=>el.checked]])$(id).onchange=()=>{state[prop]=read($(id));syncSky();persist();update();};
 
+$("typography-options").addEventListener("change",event=>{
+ const input=event.target;if(input.name!=="atlas-typography"||!input.checked||!P.typographyModes.includes(input.value))return;
+ state.typography=input.value;syncTypography();persist();update();
+ // Re-measure after the selected local font has finished loading.
+ if(document.fonts?.ready)document.fonts.ready.then(()=>{measureDock();update();});
+});
 let pendingBackup=null;
 const backupStatus=$("backup-status");
 $("backup-export").onclick=()=>{
