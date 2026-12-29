@@ -20,7 +20,7 @@ function cache(limit){
   return value;
  };
 }
-const dates=cache(128),events=cache(256),lunarEvents=cache(256),phases=cache(180),positions=cache(512);
+const dates=cache(128),events=cache(256),lunarEvents=cache(256),phases=cache(180),positions=cache(512),altitudeDays=cache(16);
 function dateKey(ms,zone){
  const fmt=dates(zone,()=>new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}));
  const parts={};
@@ -111,5 +111,20 @@ function lunar(date,c){
   return result;
  });
 }
-root.AtlasAstro={model,hasPoint,dateKey,bounds,position,phase,solar,lunar,valid,clear:()=>caches.forEach(c=>c.clear())};
+// Sample the real civil day independently of the live-position cache.
+// UTC spacing is uniform, including skipped/repeated local hours.
+function altitudeSeries(date,c){
+ const key=[model,c.zone,c.lat,c.lon,date].join("/");
+ return altitudeDays(key,()=>{
+  const {start,end}=bounds(date,c.zone),o=observer(c),samples=[];
+  function sample(at){
+   const time=A.MakeTime(utcDate(at));
+   return {at,sun:horizontal("Sun",time,o).alt,moon:horizontal("Moon",time,o).alt};
+  }
+  for(let at=start;at<end;at+=300000)samples.push(sample(at));
+  samples.push(sample(end));
+  return {start,end,samples};
+ });
+}
+root.AtlasAstro={model,hasPoint,dateKey,bounds,position,phase,solar,lunar,altitudeSeries,valid,clear:()=>caches.forEach(c=>c.clear())};
 })(globalThis,globalThis.Astronomy);

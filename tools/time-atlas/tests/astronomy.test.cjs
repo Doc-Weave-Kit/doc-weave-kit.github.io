@@ -39,3 +39,20 @@ test("DST and polar intervals",()=>{
  assert.equal(A.solar("2026-06-21",c).state,"always-above");
  assert.equal(A.solar("2026-12-21",c).state,"always-below");
 });
+
+test("daily altitude samples cover ordinary, DST and fractional DST civil days",()=>{
+ for(const [id,date,hours] of [["new-york","2024-03-09",24],["new-york","2024-03-10",23],["new-york","2024-11-03",25],["lord-howe","2026-10-04",23.5],["lord-howe","2026-04-05",24.5]]){
+  const c=TimeAtlasCities.find(c=>c.id===id),series=A.altitudeSeries(date,c);
+  assert.equal(series.end-series.start,hours*3600000);
+  assert.equal(series.samples.length,hours*12+1);
+  assert.equal(series.samples[0].at,series.start);
+  assert.equal(series.samples.at(-1).at,series.end);
+  assert.equal(A.altitudeSeries(date,c),series);
+  for(const sample of series.samples){
+   const pos=A.position(sample.at,c);
+   assert.ok(Math.abs(sample.sun-pos.sun.alt)<1e-9);
+   assert.ok(Math.abs(sample.moon-pos.moon.alt)<1e-9);
+   assert.ok(Math.abs(sample.sun)<=90&&Math.abs(sample.moon)<=90);
+  }
+ }
+});
