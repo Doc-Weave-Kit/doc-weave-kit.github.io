@@ -102,3 +102,19 @@
 :root[data-theme=dark] .cl-summary .cl-overlap-metric .cl-metric-value{color:#edb956}
 @media(prefers-color-scheme:dark){:root:not([data-theme]) .cl-summary .cl-overlap-metric .cl-metric-value{color:#edb956}}
 @media(max-width:720px){.cl-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Compact job-card header controls. Form fields and builder keep 38px. */
+#jobs{--cl-job-action-size:28px;--cl-job-color-size:22px}
+#jobs .cl-row-top input[type=color]{width:var(--cl-job-color-size);height:var(--cl-job-color-size);min-height:var(--cl-job-color-size);padding:2px;border-radius:6px;flex:none}
+#jobs .cl-card-head-actions{gap:5px}
+#jobs .cl-card-head-actions>.cl-icon-btn{width:var(--cl-job-action-size);height:var(--cl-job-action-size);min-height:var(--cl-job-action-size);border-radius:6px;padding:0}
+#jobs .cl-card-head-actions>.cl-icon-btn svg{width:15px;height:15px}
+#jobs .cl-job-enabled{background:var(--bg)}
+.cl-job-toggle-track{width:22px;height:13px;border-radius:999px;background:var(--muted);position:relative;display:block;opacity:.75}
+.cl-job-toggle-track::after{content:"";position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:#fff;transition:transform .12s ease}
+.cl-job-enabled[aria-checked=true] .cl-job-toggle-track{background:#174bd1;opacity:1}
+.cl-job-enabled[aria-checked=true] .cl-job-toggle-track::after{transform:translateX(9px)}
+#jobs .cl-card-head-actions>.cl-icon-btn:focus-visible{outline-offset:2px}
+.cl-danger-btn{background:#b52d35;color:white;border-color:#b52d35}
+.cl-reset-dialog p{font-size:14px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.cl-job-toggle-track::after{transition:none}}

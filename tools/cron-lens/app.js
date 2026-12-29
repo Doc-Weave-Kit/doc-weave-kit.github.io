@@ -10,9 +10,11 @@ const timelinePrefs={concurrency:stored.timeline?.concurrency!==false,overview:s
 let seq=0;const usedIds=new Set();
 function restoreId(id){if(typeof id==="string"&&/^j[\w-]{1,100}$/.test(id)&&!usedIds.has(id)){usedIds.add(id);return id;}let next;do{next="j"+Date.now().toString(36)+"-"+(++seq)}while(usedIds.has(next));usedIds.add(next);return next;}
 function newJob(expr="",mode="auto",i=0){return {id:restoreId(),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",collapsed:false};}
-const initial=[newJob("0 0 8 * * MON-FRI","spring",0),newJob("*/30 * * * *","linux",1),newJob("0 15 8 ? * MON-FRI","quartz",2)];
-initial[0].name="Morning report";initial[2].name="Data sync";
-let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",collapsed:j.collapsed===true})):initial;
+function defaultJobs(){
+ const examples=[newJob("0 0 8 * * MON-FRI","spring",0),newJob("*/30 * * * *","linux",1),newJob("0 15 8 ? * MON-FRI","quartz",2)];
+ examples[0].name="Morning report";examples[2].name="Data sync";return examples;
+}
+let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",collapsed:j.collapsed===true})):defaultJobs();
 const MAX_GROUPS=50;
 const groupIds=new Set();
 function groupId(value){let id=typeof value==="string"&&/^g[\w-]{1,100}$/.test(value)?value:"";if(!id||groupIds.has(id)){do{id="g"+Date.now().toString(36)+"-"+(++seq)}while(groupIds.has(id));}groupIds.add(id);return id;}
@@ -74,15 +76,14 @@ $("collapse-all").onclick=()=>setAllFolded(true);
 function renderJobs(){
  const frag=document.createDocumentFragment();refs.clear();
  jobs.forEach(j=>{
-  const row=el("article","cl-row"),top=el("div","cl-row-top"),enabled=input("checkbox",""),color=input("color",j.color),name=input("text",j.name,"cl-name"),title=el("h3","cl-job-title",label(j));
-  enabled.checked=j.enabled;setLabel(enabled,"Enable job","启用任务");setLabel(color,"Job color","任务颜色");setLabel(name,"Job name","任务名称");name.placeholder=t("Optional job name","可选任务名称");name.maxLength=100;
-  enabled.onchange=()=>{j.enabled=enabled.checked;changed(j,true)};color.oninput=()=>{j.color=color.value;save();refreshTracks();draw()};color.onchange=renderMutexGroups;name.oninput=()=>{j.name=name.value;updateCardSummary(j);save();refreshTracks();updateSummary();draw()};name.onchange=renderMutexGroups;
-  const enableLabel=el("label","cl-enable");enableLabel.append(enabled,el("span","",t("Enabled","启用")));
+  const row=el("article","cl-row"),top=el("div","cl-row-top"),enabled=button("",()=>{j.enabled=!j.enabled;syncEnabled();changed(j,true);renderMutexGroups()},"cl-btn cl-icon-btn cl-job-enabled"),color=input("color",j.color),name=input("text",j.name,"cl-name"),title=el("h3","cl-job-title",label(j));
+  enabled.setAttribute("role","switch");setLabel(enabled,"Enable job","启用任务");enabled.append(el("span","cl-job-toggle-track"));function syncEnabled(){enabled.setAttribute("aria-checked",String(j.enabled));enabled.title=j.enabled?t("Enabled","已启用"):t("Disabled","已禁用");}syncEnabled();setLabel(color,"Job color","任务颜色");setLabel(name,"Job name","任务名称");name.placeholder=t("Optional job name","可选任务名称");name.maxLength=100;
+  color.oninput=()=>{j.color=color.value;save();refreshTracks();draw()};color.onchange=renderMutexGroups;name.oninput=()=>{j.name=name.value;updateCardSummary(j);save();refreshTracks();updateSummary();draw()};name.onchange=renderMutexGroups;
   const fold=button("",()=>{j.collapsed=!j.collapsed;applyFold(j);updateFoldButtons();save()},"cl-btn cl-icon-btn cl-fold");
   fold.append(icon("fold"));fold.setAttribute("aria-controls",j.id+"-body");
   const remove=button("",()=>{++fitVersion;++rangeVersion;jobs=jobs.filter(x=>x!==j);for(const g of mutexGroups)g.members=g.members.filter(id=>id!==j.id);parsed.delete(j.id);save();renderJobs();refreshTracks();loadRange()},"cl-btn cl-icon-btn cl-remove");
   remove.append(icon("remove"));setLabel(remove,"Remove job","移除任务");remove.title=t("Remove job","移除任务");
-  const headActions=el("div","cl-card-head-actions");headActions.append(enableLabel,fold,remove);top.append(color,title,headActions);
+  const headActions=el("div","cl-card-head-actions");headActions.append(enabled,fold,remove);top.append(color,title,headActions);
   const preview=el("div","cl-card-preview"),previewExpr=el("code","cl-preview-expr"),previewMeta=el("span","cl-preview-meta");preview.append(previewExpr,previewMeta);
   const body=el("div","cl-card-body");body.id=j.id+"-body";
   const expr=input("text",j.expr,"cl-expression"),mode=select(["auto","linux","spring","quartz"].map(v=>[v,dialectName(v)]),j.mode);
@@ -141,6 +142,16 @@ $("add-mutex").onclick=()=>{if(mutexGroups.length>=MAX_GROUPS)return;const g={id
 function autoColor(){const used=new Set(jobs.map(j=>j.color.toLowerCase()));for(const c of palette)if(!used.has(c))return c;for(let i=0;i<360;i++){const h=((i*137.508)%360)/60,c=.52,x=c*(1-Math.abs(h%2-1)),a=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];const hex="#"+a.map(v=>Math.round((v+.24)*255).toString(16).padStart(2,"0")).join("");if(!used.has(hex))return hex;}return palette[jobs.length%palette.length];}
 function addJobs(list){const room=MAX_JOBS-jobs.length;if(room<=0){$("jobs-status").textContent=t("Maximum 50 jobs.","最多 50 个任务。");return;}for(const j of list.slice(0,room)){const item=newJob(j.expr.slice(0,512),j.mode,jobs.length);item.color=autoColor();jobs.push(item);}save();renderJobs();refreshTracks();if(list.length>room)$("jobs-status").textContent=t("Only the first 50 jobs are supported.","最多支持 50 个任务。");fit();}
 $("add-one").onclick=()=>addJobs([{expr:"",mode:"auto"}]);
+$("reset-jobs").onclick=()=>{$("reset-dialog").showModal();$("reset-cancel").focus()};
+$("reset-cancel").onclick=()=>$("reset-dialog").close();
+$("reset-confirm").onclick=()=>{
+ $("reset-dialog").close();
+ if(changeTimer){clearTimeout(changeTimer);changeTimer=0;}
+ ++fitVersion;++rangeVersion;++overviewVersion;cancelMotion();navGesture=null;overview=null;overviewPending=null;mainSeries=null;
+ jobs=defaultJobs();for(const g of mutexGroups)g.members=[];parsed.clear();
+ data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0};
+ $("overview-status").textContent="";save();renderJobs();refreshTracks();updateSummary();fit();
+};
 $("add-many").onclick=()=>{$("bulk-input").value="";$("bulk-dialog").showModal();$("bulk-input").focus()};$("bulk-cancel").onclick=()=>$("bulk-dialog").close();
 $("bulk-apply").onclick=()=>{const lines=$("bulk-input").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=/^(linux|spring|quartz|auto)\s*:\s*(.*)$/i.exec(s);return m?{mode:m[1].toLowerCase(),expr:m[2]}:{mode:"auto",expr:s}});$("bulk-dialog").close();if(lines.length)addJobs(lines)};
 function renderZones(){const list=new Set(["UTC",zoneDefault,zone,...(Intl.supportedValuesOf?.("timeZone")||["America/New_York","Europe/London","Europe/Paris","Asia/Shanghai","Asia/Hong_Kong","Asia/Tokyo","Asia/Kolkata","Australia/Sydney"])]);$("zone").replaceChildren(...[...list].filter(validZone).sort().map(z=>{const o=el("option","",z);o.value=z;return o}));$("zone").value=zone}
