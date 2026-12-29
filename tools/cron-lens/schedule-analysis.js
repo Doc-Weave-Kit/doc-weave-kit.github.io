@@ -113,6 +113,7 @@ function stream(cron,a,b,zone,shift,id,delta,budget){
  let k=0,index=0;
  return {id,delta,count,chunks,step:cron.period,time:chunks[0]?.first??Infinity,
   get last(){return chunks[k]?.last},
+  get nextBlock(){return chunks[k+1]?.first??Infinity},
   advance(skip=1){
    const c=chunks[k];
    if(this.step)this.time+=skip*this.step;
@@ -131,7 +132,7 @@ function pattern(streams,a,b){
  const balance=new Map();
  for(const s of streams){
   if(s.time>=b)continue;
-  if(!s.step||s.time>=a+s.step||s.last<b-s.step)return 0;
+  if(!s.step||s.nextBlock<b||s.time>=a+s.step||s.last<b-s.step)return 0;
   period=period/gcd(period,s.step)*s.step;
   if(period*4>b-a)return 0;
   if(s.delta)balance.set(s.id,(balance.get(s.id)||0)+s.delta/s.step);
@@ -187,6 +188,14 @@ function analyze(q){
     from<Date.UTC(1970,0,1)||to>Date.UTC(2400,0,1)||to<=from||to-from>1464*E.DAY||
     n<1||n>2048||size<0||size>100||limit<0||limit>2500||
     q.jobs.length>50||(q.mutexGroups||[]).length>50||Object.values(q.offsets||{}).some(v=>v<0))stop('request','error');
+  if(typeof zone!=="string"||!zone||zone.length>128||!Array.isArray(q.jobs)||
+    !Array.isArray(q.mutexGroups||[])||!Number.isSafeInteger(revision)||revision<0)stop("request","error");
+  const groups=new Set();
+  for(const g of q.mutexGroups||[]){
+   if(typeof g.id!=="string"||g.id.length>101||groups.has(g.id)||
+    !Array.isArray(g.members)||g.members.length>50)stop("group","error");
+   groups.add(g.id);
+  }
   E.parts(from,zone);
   const seen=new Set();
   for(const j of q.jobs){
@@ -259,13 +268,13 @@ function analyze(q){
    if(period){
     interval(t,t+period,i);t+=period;
     while(t+period<=b){
-    const before=snapshot(state);
-    interval(t,t+period,i);t+=period;
-    const cycles=repeat(state,before,Math.floor((b-t)/period));
-    if(cycles){
-     for(const s of streams)if(s.time<b)s.advance(cycles*period/s.step);
-     t+=cycles*period;
-    }
+      const before=snapshot(state);
+      interval(t,t+period,i);t+=period;
+      const cycles=repeat(state,before,Math.floor((b-t)/period));
+      if(cycles){
+       for(const s of streams)if(s.time<b)s.advance(cycles*period/s.step);
+       t+=cycles*period;
+      }
     }
    }
    if(t<b)interval(t,b,i);
@@ -292,6 +301,8 @@ function analyze(q){
     }
    }
   }
+  if(q.cancelled?.())stop("cancelled","cancelled");
+  if(performance.now()-started>Math.min(q.budget?.ms??8000,8000))stop("time");
   return {...base,status:'exact',triggerCount,carryInCount,executionCount,perJob,...state.finish(to),
    render:{mode,limit,bins,events,tracks:mode==='aggregated'?tracks:[]},
    diagnostics:{...diagnostics(),exact:true,omittedEvents:executionCount-events.length}};

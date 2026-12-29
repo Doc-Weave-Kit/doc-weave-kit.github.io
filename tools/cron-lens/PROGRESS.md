@@ -22,3 +22,6 @@ Commit IDs refer to the preceding checkpoint. The current checkpoint is the comm
 
 - [x] 6b. First CI failed before browser tests: Playwright 1.56 does not install on ubuntu-latest (26.04). Pin 24.04 and add desktop worker round-trip and long-task probes.
   Previous SHA 0b47542a0872f690d4983173be729224852903ee. Next: Check browser test output and timing from the pinned runner.
+
+- [x] 6c. 19 Node tests passed. Guard periodic skipping at discontinuities and cover 366-day windows. Chromium worker p95 42/7/81 ms on the 30-day mix and 1/50 dense year jobs, no measured edit/navigation long tasks. Scroll assertion raced site smooth scrolling. Set starting position instantly and collect all browser failures.
+  Previous SHA 1d25d199fdcde9e122fb82495f6aaa46fc91396f. Next: Verify all four browser/viewport combinations, including scroll restoration.

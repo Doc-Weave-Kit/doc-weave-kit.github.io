@@ -37,3 +37,22 @@ test('budget, cancellation and invalid input never synthesize a zero peak',()=>{
   const r=analyze({...q,...extra});assert.equal(r.status,status);assert.equal(r.peakConcurrency,undefined);
  }
 });
+test('366 days, year-long carry-in, and a single wide display bucket',()=>{
+ const d=86400000;
+ for(const span of [1000,366*d]){
+  const r=analyze({...request([job('a','* * * * * *',365*d)],span),bins:1});
+  assert.equal(r.status,'exact');
+  assert.equal(r.carryInCount,31535999);
+  assert.equal(r.triggerCount,span/1000);
+  assert.equal(r.peakConcurrency,31536000);
+ }
+});
+test('calendar discontinuities inside a single bucket agree with uncompressed traversal',()=>{
+ for(const [zone,start] of [['Australia/Lord_Howe','2026-04-04'],['America/New_York','2026-03-08'],['Pacific/Apia','2011-12-29']]){
+  const from=Date.parse(start);
+  const q={jobs:[job('a','0 */5 * * * *',3600125),job('b','0 */15 * * * *',0)],zone,from,to:from+3*86400000,bins:1};
+  const {diagnostics,...r}=analyze(q),{diagnostics:d,...other}=analyze({...q,sparse:true});
+  assert.equal(r.status,'exact');
+  assert.deepEqual(r,other);
+ }
+});

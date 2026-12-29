@@ -79,7 +79,7 @@ def edit(page):
 def dialogs(page):
     load(page)
     page.set_viewport_size({"width": 375, "height": 480})
-    page.evaluate("window.scrollTo(0, 350)")
+    page.evaluate("window.scrollTo({top:350,behavior:'instant'})")
     pos = page.evaluate("scrollY")
     page.locator("#add-many").evaluate("b=>b.click()")
     expect(page.locator("#bulk-title")).to_be_focused()
@@ -95,7 +95,7 @@ def dialogs(page):
     assert page.evaluate("!document.body.dispatchEvent(new WheelEvent('wheel',{deltaY:200,cancelable:true,bubbles:true}))")
     dialog.locator("[data-dialog-close]").click()
     page.wait_for_function("!document.documentElement.classList.contains('cl-dialog-scroll-lock')")
-    assert abs(page.evaluate("scrollY") - pos) < 2
+    assert abs(page.evaluate("scrollY") - pos) < 2, (pos, page.evaluate("scrollY"))
     page.locator("#timeline-fullscreen").click()
     expect(page.locator("#timeline-panel")).to_have_class(re.compile("cl-fullscreen"))
     page.locator("#timeline-settings").click()
@@ -192,6 +192,8 @@ def benchmark(page):
     print("longtasks during navigation/edit", page.evaluate("window.longTasks"), flush=True)
 
 
+failures = []
+
 def run(engine, width, height):
     name = f"{engine.name}-{width}"
     browser = engine.launch(**({"executable_path": os.environ["CHROME"]} if engine.name=="chromium" and os.getenv("CHROME") else {}))
@@ -206,12 +208,14 @@ def run(engine, width, height):
         try:
             fn(page)
             assert not errors, errors
-        except Exception:
+        except Exception as error:
+            import traceback
+            traceback.print_exc()
+            failures.append((name,fn.__name__,str(error)[:400]))
             OUTPUT.mkdir(exist_ok=True)
             print(errors, page.locator("body").inner_text()[:1600], flush=True)
             page.screenshot(path=OUTPUT/f"{name}-{fn.__name__}.png")
             ctx.tracing.stop(path=OUTPUT/f"{name}-{fn.__name__}.zip")
-            raise
         finally:
             ctx.close()
     browser.close()
@@ -226,3 +230,4 @@ if __name__ == "__main__":
             for w,h in [(1440,900),(390,844)]:
                 run(engine,w,h)
     server.shutdown()
+    assert not failures, failures
