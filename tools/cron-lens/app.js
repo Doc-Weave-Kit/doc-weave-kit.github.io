@@ -231,7 +231,7 @@ $("zone-apply").onclick=()=>{const o=$("zone").selectedOptions[0];if(!o)return;c
 function refreshBrowserZone(){if(document.visibilityState==="hidden")return;const detected=browserZone();if(zoneMode==="auto"&&detected!==zone)commitZone("auto",detected,"");else renderZones();}
 window.addEventListener("focus",refreshBrowserZone);
 document.addEventListener("visibilitychange",refreshBrowserZone);
-const requests=CronLensRequests(()=>new Worker("./worker.js?v=20261229-31"));
+const requests=CronLensRequests(()=>new Worker("./worker.js?v=20261229-32"));
 function work(type,payload,lane=type==="next"?"preview":"main"){return requests.send(lane,type,payload)}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 let ROW=timelinePrefs.row;const HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={from:0,to:0},rangeVersion=0,fitVersion=0;
@@ -396,10 +396,19 @@ function updateSummary(){
  }
  const o=data.global,violations={episodes:0,segments:0,points:0};
  for(const r of data.rules)for(const k of Object.keys(violations))violations[k]+=r[k];
- const metrics=[[t("Triggers","触发次数"),data.triggerCount],[t("Overlap episodes + points","重叠区间 + 瞬时点"),o.episodes+o.points],
-  [t("Peak runs incl. points","并发峰值（含瞬时）"),data.peakConcurrency],[t("Rule episodes + points","各规则冲突区间 + 瞬时点"),violations.episodes+violations.points]];
- $("summary").replaceChildren(...metrics.map(([caption,value],i)=>{
+ const metrics=[
+  [t("Triggers","触发次数"),data.triggerCount,t("Starts within the window","窗口内新触发的次数")],
+  [t("Overlaps","重叠次数"),o.episodes+o.points,t("Overlap episodes plus instantaneous overlaps","连续重叠区间数与瞬时重叠点数之和")],
+  [t("Peak Runs","并发峰值"),data.peakConcurrency,t("Peak concurrent runs including instantaneous triggers","最大并发执行数，含瞬时触发")],
+  [t("Conflicts","冲突次数"),violations.episodes+violations.points,t("Conflict episodes plus instantaneous conflicts, counted per rule","各规则的连续冲突区间数与瞬时冲突点数之和")]
+ ];
+ const summary=$("summary"),digits=Math.max(...metrics.map(([,value])=>String(value).length));
+ summary.classList.toggle("cl-wide-counts",digits>5);
+ summary.style.setProperty("--cl-digits",digits);
+ summary.replaceChildren(...metrics.map(([caption,value,description],i)=>{
   const box=el("div","cl-metric"+(i===3&&value?" warn":i===1&&value?" cl-overlap-metric":""));
+  box.title=description;
+  box.setAttribute("aria-description",description);
   box.append(el("strong","cl-metric-value",String(value)),el("span","cl-metric-label",caption));return box;
  }));
  note.textContent=[

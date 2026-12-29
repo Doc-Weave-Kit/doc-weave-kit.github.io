@@ -105,6 +105,37 @@ def dialogs(page):
     assert not saved(page)["timeline"]["grid"]
 
 
+def summary_layout(page):
+    load(page)
+    for labels in [["Triggers", "Overlaps", "Peak Runs", "Conflicts"],
+                   ["触发次数", "重叠次数", "并发峰值", "冲突次数"]]:
+        expect(page.locator(".cl-metric-label")).to_have_text(labels)
+        for width in [320, 375, 402, 430]:
+            page.set_viewport_size({"width": width, "height": 844})
+            for values in [["48", "6", "2", "3"], ["1576800000", "31536000", "180000", "157680000000"]]:
+                result = page.locator("#summary").evaluate("""(row, values) => {
+                  const digits=Math.max(...values.map(v=>v.length));
+                  row.style.setProperty('--cl-digits',digits);
+                  row.classList.toggle('cl-wide-counts',digits>5);
+                  const cells=Array.from(row.children);
+                  cells.forEach((cell,i)=>cell.querySelector('strong').textContent=values[i]);
+                  return cells.map(cell=>{
+                    const bounds=cell.getBoundingClientRect();
+                    const inside=Array.from(cell.children).every(node=>{
+                      const range=document.createRange();
+                      range.selectNodeContents(node);
+                      const rects=Array.from(range.getClientRects());
+                      return rects.length>0 && rects.length<=(node.tagName==='STRONG'?1:2) &&
+                        rects.every(r=>r.left>=bounds.left-1 && r.right<=bounds.right+1);
+                    });
+                    return [bounds.y,inside];
+                  });
+                }""", values)
+                assert all(ok for y,ok in result), (width, labels, values, result)
+                assert len({y for y,ok in result}) == (1 if values[0]=="48" else 2)
+        page.locator("#lang").click()
+
+
 def analysis(page):
     # Legacy records have no zoneMode, unit or reentrancy.
     jobs = [{"id": "jA", "name": "First", "expr": "* * * * * *", "mode": "spring", "duration": 60},
@@ -208,7 +239,7 @@ failures = []
 def run(engine, width, height):
     name = f"{engine.name}-{width}"
     browser = engine.launch(**({"executable_path": os.environ["CHROME"]} if engine.name=="chromium" and os.getenv("CHROME") else {}))
-    for fn in ([benchmark] if name=="chromium-1440" else []) + [edit, dialogs, analysis]:
+    for fn in ([benchmark] if name=="chromium-1440" else []) + [edit, dialogs, analysis, summary_layout]:
         print(name, browser.version, fn.__name__, flush=True)
         ctx = browser.new_context(viewport={"width":width,"height":height}, is_mobile=width<500, has_touch=width<500, timezone_id="UTC")
         ctx.tracing.start(screenshots=True, snapshots=True, sources=True)

@@ -10,9 +10,9 @@ Instants are integer epoch milliseconds. Convert the entered duration to millise
 | --- | --- |
 | Triggers / 触发次数 | Starts inside the window, excluding its right endpoint. |
 | Executions / 执行次数 | New triggers plus carry-in runs that began before the window and are still active at its start. |
-| Peak runs incl. points / 并发峰值（含瞬时） | Maximum simultaneous executions, including instantaneous triggers. The worker also returns the positive-duration peak separately. |
-| Overlap episodes + points / 重叠区间 + 瞬时点 | One episode per contiguous period with at least two active executions. Add one point per distinct instant with a point trigger and at least two simultaneous executions, even inside an episode. |
-| Rule episodes + points / 各规则冲突区间 + 瞬时点 | Same calculation for each group and non-reentrant job independently. A single time can count for several rules. |
+| Peak Runs / 并发峰值 | Maximum simultaneous executions, including instantaneous triggers. The worker also returns the positive-duration peak separately. |
+| Overlaps / 重叠次数 | One episode per contiguous period with at least two active executions. Add one point per distinct instant with a point trigger and at least two simultaneous executions, even inside an episode. |
+| Conflicts / 冲突次数 | Same calculation for each group and non-reentrant job independently. A single time can count for several rules. |
 | Participant segments / 参与明细 | Split whenever the set of active jobs or any multiplicity changes. A × 2 means two simultaneous runs of A. A point has its own row. Counts above the table cover all pages. |
 
 For example, A running from 0 to 10, B from 0 to 5 and C from 5 to 10 give one episode with two segments, A+B followed by A+C. The point details and interval details both link to their exact times. Nonzero milliseconds appear as a fractional suffix. A disabled job contributes nothing. Invalid enabled jobs are excluded and flagged. During recalculation the old metrics are cleared. Incomplete results have unknown metrics and cannot establish the absence of conflicts.
