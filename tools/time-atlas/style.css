@@ -809,17 +809,15 @@ dialog::backdrop{touch-action:none}
 
 .atlas-release-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.atlas-release-meta .hint{margin:0}.atlas-release-meta #atlas-package-size{white-space:nowrap;font-variant-numeric:tabular-nums}
 
-/* Reserve changing metadata widths during timeline playback to avoid
-   repeatedly wrapping the card header and astronomy row. */
+/* Playback must preserve the ordinary card layout and all visible data.
+   Suppress scroll anchoring, not the dynamic information. */
 .atlas-playing{overflow-anchor:none}
-.atlas-playing .atlas-time>span{display:inline-block;min-inline-size:4.8ch}
-.atlas-playing .atlas-clock-line:has(>.atlas-time>small:not(:empty))>.atlas-time>small{min-inline-size:2.5ch}
-.atlas-playing .atlas-home-time-offset:not([hidden]){inline-size:clamp(60px,22cqi,104px);flex:0 0 auto}
-.atlas-playing .atlas-home-offset-amount{inline-size:clamp(60px,22cqi,104px)}
+.atlas-playing .atlas-date{flex-wrap:wrap}
+.atlas-playing .atlas-card .atlas-date-text,.atlas-playing .atlas-card .atlas-offset{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.atlas-playing .atlas-home-time-offset{min-width:0;white-space:normal}
+.atlas-playing .atlas-home-offset-amount{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.atlas-playing .atlas-clock-line:has(.atlas-home-time-offset:not([hidden])){flex-wrap:wrap}
+.atlas-playing .atlas-clock-line:has(>.atlas-time>small:not(:empty)):has(>.atlas-home-time-offset:not([hidden])){grid-template-columns:max-content max-content minmax(0,1fr)}
 .atlas-playing .atlas-card .atlas-city{min-width:0}
-.atlas-playing .atlas-date{flex-wrap:nowrap;min-height:1.3em}
-.atlas-playing .atlas-date-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.atlas-playing .atlas-day-relation{flex:0 0 5.6em;text-align:center;justify-content:center;box-sizing:border-box}
-.atlas-playing .atlas-day-relation[hidden]{display:inline-flex!important;visibility:hidden}
-.atlas-playing.atlas-compact .atlas-phase-slot{min-inline-size:10.8em}
-@container(max-width:260px){.atlas-playing .atlas-card-top:has(.atlas-home-time-offset:not([hidden]))>.atlas-city{flex-basis:100%}}
+.atlas-playing .atlas-card-top{flex-wrap:wrap}
+.atlas-playing .atlas-card-top>.atlas-city{flex:1 1 min-content}
