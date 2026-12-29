@@ -785,7 +785,10 @@ function syncTimeOffset(ms=instant()){
  if(homeOffset)homeOffset.hidden=hide;
  if(hide)return;
  const delta=Q.elapsedOffset(ms,Date.now()),parts=[],compactParts=[];
- if(delta.days){parts.push(delta.days+t("d","天"));compactParts.push(delta.days+t("d","天"));}
+ // Relative elapsed time uses fixed 365-day years, not calendar anniversaries.
+ const years=Math.floor(delta.days/365),days=delta.days%365;
+ if(years){parts.push(years+t("y","年"));compactParts.push(years+t("y","年"));}
+ if(days){parts.push(days+t("d","天"));compactParts.push(days+t("d","天"));}
  if(delta.hours){parts.push(delta.hours+t("h","时"));compactParts.push(delta.hours+t("h","时"));}
  if(delta.remainder||!parts.length){parts.push(delta.remainder+t("m","分"));compactParts.push(delta.remainder+t("m","分"));}
  const short=delta.minutes===0?t("0m","0分"):(delta.minutes<0?"−":"+")+parts.join(t(" ",""));
