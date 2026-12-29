@@ -1,7 +1,7 @@
 (function(root){"use strict";
 const M=root.CronLensBulk,$=id=>document.getElementById(id),t=(a,b)=>document.documentElement.lang==="zh-CN"?b:a;
-const example="Data Sync | 0 0 2 * * ? | quartz | 1h | false | [Database] [Maintenance]\nRefreshing Cache | 0 0 0/2 * * ? | duration=2m | [Database]\nDaily Report | 0 0 8 * * ? | [Maintenance]";
-const dialect=x=>({linux:"Linux",spring:"Spring",quartz:"Quartz",auto:"Auto"})[x]||x;
+const example="Data Sync | 0 0 2 * * ? | quartz | 1h | false | [Database] [Maintenance]\nRefreshing Cache | 0 0 0/2 * * ? | dialect=quartz | duration=2m | [Database]\nDaily Report | 0 0 8 * * ? | quartz | [Maintenance]";
+const dialect=x=>({linux:"Linux",spring:"Spring",quartz:"Quartz"})[x]||x;
 function el(tag,cls="",text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function bind(config){
  let timer=0;
@@ -15,7 +15,7 @@ function bind(config){
   const tbody=el("tbody");
   for(const row of r.rows){const tr=el("tr");tr.append(el("td","",String(row.line)));
    if(row.error){const td=el("td","cl-error");td.colSpan=5;td.textContent=row.error.field+": "+t(row.error.message,row.error.zh);tr.append(td);}
-   else {const j=row.job,info=el("td"),name=el("strong","",j.name),code=el("code","cl-bulk-cron",j.expr);info.append(name,code);const mode=el("td","",j.mode==="auto"?"Auto → "+dialect(j.resolvedMode):dialect(j.mode));if(j.ambiguous){const note=el("small","cl-bulk-warning",t("Auto Guess","自动推断"));mode.append(note);}const groups=el("td","cl-bulk-groups");for(const g of j.groups){const item=el("span","cl-bulk-group"+(r.newGroups.includes(g)?" cl-bulk-group-new":""),g);if(r.newGroups.includes(g))item.append(el("small","",t("New","新建")));groups.append(item);}if(!j.groups.length)groups.textContent="—";tr.append(info,mode,el("td","",j.duration?String(j.duration)+j.unit:"0"),el("td","",j.reentrant?t("Yes","是"):t("No","否")),groups);}
+   else {const j=row.job,info=el("td"),name=el("strong","",j.name),code=el("code","cl-bulk-cron",j.expr);info.append(name,code);const mode=el("td","",dialect(j.mode));const groups=el("td","cl-bulk-groups");for(const g of j.groups){const item=el("span","cl-bulk-group"+(r.newGroups.includes(g)?" cl-bulk-group-new":""),g);if(r.newGroups.includes(g))item.append(el("small","",t("New","新建")));groups.append(item);}if(!j.groups.length)groups.textContent="—";tr.append(info,mode,el("td","",j.duration?String(j.duration)+j.unit:"0"),el("td","",j.reentrant?t("Yes","是"):t("No","否")),groups);}
    tbody.append(tr);
   }
   table.append(tbody);preview.append(table);

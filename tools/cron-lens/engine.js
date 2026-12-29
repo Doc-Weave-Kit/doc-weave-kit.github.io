@@ -7,13 +7,9 @@ const SEC=1000,DAY=86400000,MONTHS="JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV 
 const MACROS={"@yearly":"0 0 1 1 *","@annually":"0 0 1 1 *","@monthly":"0 0 1 * *","@weekly":"0 0 * * 0","@daily":"0 0 * * *","@midnight":"0 0 * * *","@hourly":"0 * * * *"};
 const names={second:["Second","秒"],minute:["Minute","分钟"],hour:["Hour","小时"],dom:["Day of Month","月内日期"],month:["Month","月份"],dow:["Day of Week","星期"],year:["Year","年份"]};
 const fail=(en,zh,field=null)=>{const e=new Error(en);e.zh=zh;e.field=field;throw e;};
-function dialect(input,choice="auto"){
- if(choice!=="auto")return choice;
- const s=input.trim().toUpperCase(),n=s.split(/\s+/).length;
- if(s.startsWith("@")||n===5)return "linux";
- if(n===7)return "quartz";
- if(n===6){const f=s.split(/\s+/);return f[3]==="?"||f[5]==="?"?"quartz":"spring";}
- return "linux";
+function dialect(input,choice){
+ if(!["linux","spring","quartz"].includes(choice))fail("Select an explicit Cron Dialect: Linux, Spring or Quartz.","请选择明确的 Cron 方言：Linux、Spring 或 Quartz。","dialect");
+ return choice;
 }
 function int(s,min,max,aliases,key){
  const value=aliases&&Object.prototype.hasOwnProperty.call(aliases,s)?aliases[s]:/^\d+$/.test(s)?Number(s):NaN;
@@ -60,7 +56,7 @@ function parseField(raw,key,mode){
  result.values=[...set].sort((a,b)=>a-b);result.set=set;
  return result;
 }
-function parse(input,choice="auto"){
+function parse(input,choice){
  const original=String(input).trim(),mode=dialect(original,choice);
  if(!["linux","spring","quartz"].includes(mode))fail("Unknown dialect.","未知方言。");
  if(!original)fail("Enter a cron expression.","请输入 Cron 表达式。");
@@ -76,7 +72,7 @@ function parse(input,choice="auto"){
  const fields=keys.map((key,i)=>parseField(tokens[i],key,mode)), f=Object.fromEntries(fields.map(x=>[x.key,x]));
  if(mode==="quartz"&&f.dom.question===f.dow.question)fail("Quartz requires exactly one '?' in day-of-month or day-of-week.","Quartz 要求月内日期和星期字段恰好有一个使用 ?。","dom");
  const times=[];for(const h of f.hour.values)for(const m of f.minute.values)for(const s of f.second?.values||[0])times.push(h*3600+m*60+s);
- return {original,expression,mode,macro,fields,f,times,ambiguous:choice==="auto"&&tokens.length===6&&!macro};
+ return {original,expression,mode,macro,fields,f,times};
 }
 const date=(y,m,d)=>Date.UTC(y,m-1,d);
 const lastDay=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();

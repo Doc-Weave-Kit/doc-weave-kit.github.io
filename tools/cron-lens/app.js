@@ -10,7 +10,7 @@ let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch{}
 const timelinePrefs={concurrency:stored.timeline?.concurrency!==false,overview:stored.timeline?.overview!==false,grid:stored.timeline?.grid!==false,row:[32,48,64].includes(stored.timeline?.row)?stored.timeline.row:48};
 let seq=0;const usedIds=new Set();
 function restoreId(id){if(typeof id==="string"&&/^j[\w-]{1,100}$/.test(id)&&!usedIds.has(id)){usedIds.add(id);return id;}let next;do{next="j"+Date.now().toString(36)+"-"+(++seq)}while(usedIds.has(next));usedIds.add(next);return next;}
-function newJob(expr="",mode="auto",i=0){return {id:restoreId(),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",reentrant:true,collapsed:false};}
+function newJob(expr="",mode="spring",i=0){return {id:restoreId(),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",reentrant:true,collapsed:false};}
 function defaultJobs(){
  const examples=[newJob("0 0 2 * * ?","quartz",0),newJob("0 0 0/2 * * ?","quartz",1),newJob("0 0 8 * * ?","quartz",2)];
  Object.assign(examples[0],{name:"Data Sync",duration:1,unit:"h"});
@@ -18,7 +18,7 @@ function defaultJobs(){
  Object.assign(examples[2],{name:"Daily Report",duration:0,unit:"m"});
  return examples;
 }
-let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",reentrant:j.reentrant!==false,collapsed:j.collapsed===true})):defaultJobs();
+let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["linux","spring","quartz"].includes(j.mode)?j.mode:"",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",reentrant:j.reentrant!==false,collapsed:j.collapsed===true})):defaultJobs();
 const MAX_GROUPS=50;
 const groupIds=new Set();
 function groupId(value){let id=typeof value==="string"&&/^g[\w-]{1,100}$/.test(value)?value:"";if(!id||groupIds.has(id)){do{id="g"+Date.now().toString(36)+"-"+(++seq)}while(groupIds.has(id));}groupIds.add(id);return id;}
@@ -33,7 +33,7 @@ const parsed=new Map();function validate(j){
 }
 function label(j,i=jobs.indexOf(j)){return j.name.trim()||t("Job ","任务 ")+(i+1)}
 function activeJobs(){return jobs.filter(j=>j.enabled&&validate(j).cron).map(j=>({id:j.id,expr:j.expr,mode:j.mode,duration:validate(j).duration,reentrant:j.reentrant!==false}));}
-const dialectName=x=>({linux:"Linux",spring:"Spring",quartz:"Quartz",auto:t("Auto","自动")})[x]||x;
+const dialectName=x=>({linux:"Linux",spring:"Spring",quartz:"Quartz","":t("Select Dialect","请选择方言")})[x]||x;
 function el(tag,cls="",text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 function button(text,fn,cls="cl-btn small"){const b=el("button",cls,text);b.type="button";b.onclick=fn;return b}
 function select(options,value){const n=el("select");for(const [v,s] of options){const o=el("option","",s);o.value=v;n.append(o);}n.value=String(value);return n}
@@ -43,8 +43,8 @@ const refs=new Map();let changeTimer=0;
 function rowStatus(j){
  const a=refs.get(j.id);if(!a)return;const p=validate(j);
  a.row.dataset.invalid=String(!!p.error);a.row.dataset.enabled=String(j.enabled);a.row.dataset.duration=String(Number(j.duration)*units[j.unit]>0);a.expr.setAttribute("aria-invalid",String(!!p.error));
- a.msg.textContent=p.error?(zh()?p.error.zh||p.error.message:p.error.message):t("Valid · ","有效 · ")+dialectName(p.cron.mode)+(p.cron.ambiguous?t(" · Auto guess; choose the dialect explicitly if needed."," · 自动推断；如有歧义请手动选择方言。"):"");
- a.schedule.disabled=a.explain.disabled=!!p.error;updateCardSummary(j);
+ a.msg.textContent=p.error?(zh()?p.error.zh||p.error.message:p.error.message):t("Valid · ","有效 · ")+dialectName(p.cron.mode);
+ a.schedule.disabled=a.explain.disabled=!!p.error;a.builderButton.disabled=!["linux","spring","quartz"].includes(j.mode);updateCardSummary(j);
 }
 function changed(j,immediate=false){++fitVersion;++rangeVersion;rowStatus(j);updateLegendShapes(j);save();if(changeTimer)clearTimeout(changeTimer);changeTimer=setTimeout(()=>{changeTimer=0;refreshTracks();if(autoMode)fit();else loadRange()},immediate?0:220);}
 function icon(name){
@@ -92,9 +92,9 @@ function renderJobs(){
   const headActions=el("div","cl-card-head-actions");headActions.append(enabled,fold,remove);top.append(color,title,headActions);
   const preview=el("div","cl-card-preview"),previewExpr=el("code","cl-preview-expr"),previewMeta=el("span","cl-preview-meta");preview.append(previewExpr,previewMeta);
   const body=el("div","cl-card-body");body.id=j.id+"-body";
-  const expr=input("text",j.expr,"cl-expression"),mode=select(["auto","linux","spring","quartz"].map(v=>[v,dialectName(v)]),j.mode);
-  expr.spellcheck=false;expr.autocomplete="off";expr.maxLength=512;expr.placeholder="*/15 * * * *";setLabel(expr,"Cron Expression","Cron 表达式");setLabel(mode,"Cron Dialect","Cron 方言");
-  expr.oninput=()=>{j.expr=expr.value;changed(j)};mode.onchange=()=>{j.mode=mode.value;changed(j,true)};
+  const expr=input("text",j.expr,"cl-expression"),mode=select(["","linux","spring","quartz"].map(v=>[v,dialectName(v)]),j.mode);mode.options[0].disabled=true;mode.options[0].hidden=!!j.mode;
+  expr.spellcheck=false;expr.autocomplete="off";expr.maxLength=512;expr.placeholder=j.mode==="linux"?"*/15 * * * *":j.mode==="quartz"?"0 */15 * * * ?":"0 */15 * * * *";setLabel(expr,"Cron Expression","Cron 表达式");setLabel(mode,"Cron Dialect","Cron 方言");
+  expr.oninput=()=>{j.expr=expr.value;changed(j)};mode.onchange=()=>{j.mode=mode.value;mode.options[0].hidden=true;changed(j,true)};
   const duration=el("div","cl-duration"),dur=input("number",j.duration),unit=select([["s",t("Sec","秒")],["m",t("Min","分钟")],["h",t("Hour","小时")],["d",t("Day","天")]],j.unit);dur.min="0";dur.step="any";dur.placeholder="0";setLabel(dur,"Duration","持续时长");setLabel(unit,"Duration Unit","时长单位");
   dur.oninput=()=>{j.duration=dur.value===""?0:Number(dur.value);changed(j)};unit.onchange=()=>{j.unit=unit.value;changed(j,true)};
   const durField=el("div","cl-field"),durLabel=el("label","cl-label",t("Duration","持续时长"));dur.id=j.id+"-duration";durLabel.htmlFor=dur.id;duration.append(dur,unit);durField.append(durLabel,duration);
@@ -112,7 +112,7 @@ function renderJobs(){
   const schedule=button(t("Schedule","触发表"),()=>openSchedule(j),"cl-text-link"),explain=button(t("Explain","解释"),()=>openExplain(j),"cl-text-link");
   body.append(form);
   const footer=el("div","cl-card-footer"),msg=el("div","cl-message"),links=el("div","cb-footer-links");msg.setAttribute("role","status");links.append(explain,schedule);footer.append(msg,links);row.append(top,preview,body,footer);
-  refs.set(j.id,{row,expr,msg,schedule,explain,title,preview,previewExpr,previewMeta,body,fold});frag.append(row);rowStatus(j);applyFold(j);
+  refs.set(j.id,{row,expr,msg,schedule,explain,title,preview,previewExpr,previewMeta,body,fold,builderButton});frag.append(row);rowStatus(j);applyFold(j);
  });
  if(!jobs.length)frag.append(el("p","cl-hint",t("Add a cron expression to begin.","添加 Cron 表达式以开始。")));
  $("jobs").replaceChildren(frag);updateFoldButtons();renderMutexGroups();
@@ -151,6 +151,7 @@ $("add-mutex").onclick=()=>{if(mutexGroups.length>=MAX_GROUPS)return;const g={id
 function autoColor(existing=jobs){const used=new Set(existing.map(j=>j.color.toLowerCase()));for(const c of palette)if(!used.has(c))return c;for(let i=0;i<360;i++){const h=((i*137.508)%360)/60,c=.52,x=c*(1-Math.abs(h%2-1)),a=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];const hex="#"+a.map(v=>Math.round((v+.24)*255).toString(16).padStart(2,"0")).join("");if(!used.has(hex))return hex;}return palette[existing.length%palette.length];}
 function addJobs(list){
  const room=MAX_JOBS-jobs.length;if(!list.length||list.length>room){$("jobs-status").textContent=t("Maximum 50 jobs. No jobs added.","最多 50 个任务，未添加任何任务。");return false;}
+ if(list.some(j=>!["linux","spring","quartz"].includes(j.mode))){$("jobs-status").textContent=t("An explicit Cron Dialect is required for every job.","每个任务都必须指定 Cron 方言。");return false;}
  const plan=CronLensBulk.groupPlan(list,mutexGroups,MAX_GROUPS);
  if(plan.errors.length){const e=plan.errors[0];$("jobs-status").textContent=t(e.message,e.zh);return false;}
  const nextJobs=jobs.slice(),nextGroups=mutexGroups.map(g=>({...g,members:g.members.slice()})),byName=new Map(plan.existing.map(g=>[g.name,nextGroups.find(x=>x.id===g.id)]));
@@ -162,7 +163,7 @@ function addJobs(list){
  jobs=nextJobs;mutexGroups=nextGroups;save();renderJobs();refreshTracks();fit();return true;
 }
 $("add-one").onclick=()=>{
- if(!addJobs([{expr:"",mode:"auto"}]))return;
+ if(!addJobs([{expr:"",mode:"spring"}]))return;
  const id=jobs[jobs.length-1].id;
  requestAnimationFrame(()=>{const card=refs.get(id)?.row;if(card?.isConnected)card.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"center",inline:"nearest"});});
 };
@@ -231,7 +232,7 @@ function refreshBrowserZone(){if(document.visibilityState==="hidden")return;cons
 window.addEventListener("focus",refreshBrowserZone);
 document.addEventListener("visibilitychange",refreshBrowserZone);
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-22");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-23");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();

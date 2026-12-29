@@ -32,7 +32,7 @@ function decode(raw,key,mode){
 function encode(r){switch(r.type){case "every":return "*";case "none":return "?";case "last":return "L";case "lastWeekday":return "LW";case "lastOffset":return "L-"+r.a;case "lastOffsetWeekday":return "L-"+r.a+"W";case "nearest":return r.a+"W";case "nth":return r.a+"#"+r.b;case "lastDow":return r.a+"L";case "step":return "*/"+r.a;case "startStep":return r.a+"/"+r.b;case "rangeStep":return r.a+"-"+r.b+"/"+r.c;case "range":return r.a+"-"+r.b;default:return r.a;}}
 function defaults(mode){return fromExpression(mode==="linux"?"0 0 * * *":mode==="quartz"?"0 0 0 * * ?":"0 0 0 * * *",mode);}
 function fromExpression(expression,choice){
- const original=String(expression??"").trim(),mode=modes.includes(choice)?choice:E.dialect(original,choice||"auto");
+ const original=String(expression??"").trim(),mode=E.dialect(original,choice);
  if(!original){const d=defaults(mode);return {...d,original:"",originalChoice:choice,dirty:true};}
  let parsed=null;try{parsed=E.parse(original,mode)}catch{}
  const expanded=parsed?.expression||original,tokens=expanded.trim().split(/\s+/),year=mode==="quartz"&&tokens.length===7,ks=keys(mode,year),rules={};

@@ -99,11 +99,11 @@ function parseLine(line){
    const key=m[1].toLowerCase();if(!fields.includes(key))fail("options","Unknown option: "+m[1],"未知参数："+m[1]);if(Object.hasOwn(values,key))fail(key,"Duplicate option: "+key,"重复参数："+key);if(!m[2].trim())fail(key,"Option value is required: "+key,"参数值必填："+key);values[key]=m[2].trim();
   }
  }else{if(options.length>3)fail("options","Expected at most five fields.","最多允许五个字段。");options.forEach((x,i)=>values[fields[i]]=x);}
- const mode=(values.dialect||"auto").toLowerCase();if(!["auto","linux","spring","quartz"].includes(mode))fail("dialect","Dialect must be auto, linux, spring or quartz.","方言必须为 auto、linux、spring 或 quartz。");
+ const mode=(values.dialect||"").toLowerCase();if(!["linux","spring","quartz"].includes(mode))fail("dialect","Dialect is required: linux, spring or quartz.","必须指定方言：linux、spring 或 quartz。");
  const flag=(values.reentrant||"true").toLowerCase();if(!["true","false"].includes(flag))fail("reentrant","Reentrant must be true or false.","可重入必须为 true 或 false。");
  const d=duration(values.duration||"");let parsed;
  try{parsed=E.parse(expr,mode);}catch(e){const err=new Error(e.message);err.zh=e.zh||e.message;err.field=e.field?"cron."+e.field:"cron";throw err;}
- return {name,expr,mode,...d,reentrant:flag==="true",groups,resolvedMode:parsed.mode,ambiguous:!!parsed.ambiguous};
+ return {name,expr,mode,...d,reentrant:flag==="true",groups};
 }
 function parse(text,capacity=50,groups=[],maxGroups=50){
  const rows=[],errors=[],jobs=[];let count=0;const lines=String(text).split(/\r\n|\n|\r/),cache=new Map();
