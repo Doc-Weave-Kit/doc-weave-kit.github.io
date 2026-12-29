@@ -104,7 +104,7 @@
 @media(max-width:720px){.cl-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Compact job-card header controls. Form fields and builder keep 38px. */
-#jobs{--cl-job-action-size:28px;--cl-job-color-size:22px}
+#jobs{--cl-job-action-size:28px;--cl-job-color-size:16px}
 #jobs .cl-row-top input[type=color]{appearance:none;-webkit-appearance:none;width:var(--cl-job-color-size);height:var(--cl-job-color-size);min-height:var(--cl-job-color-size);padding:0;border:0;background:transparent;border-radius:0;flex:none}
 #jobs .cl-row-top input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 #jobs .cl-row-top input[type=color]::-webkit-color-swatch{border:0}
@@ -114,8 +114,8 @@
 #jobs .cl-card-head-actions>.cl-icon-btn svg{width:15px;height:15px}
 #jobs .cl-job-enabled{background:var(--paper);border:1px solid var(--line);color:var(--ink)}
 #jobs .cl-job-enabled[aria-checked=false]{color:var(--muted)}
-.cl-job-enabled .cl-job-check{visibility:hidden}
-.cl-job-enabled[aria-checked=true] .cl-job-check{visibility:visible}
+.cl-job-enabled .cl-job-play{fill:none}
+.cl-job-enabled .cl-job-stop{fill:none}
 #jobs .cl-card-head-actions>.cl-icon-btn:focus-visible{outline-offset:2px}
 .cl-danger-btn{background:#b52d35;color:white;border-color:#b52d35}
 .cl-reset-dialog p{font-size:14px;color:var(--muted)}
