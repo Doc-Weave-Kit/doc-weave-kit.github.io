@@ -111,7 +111,7 @@ const fallback={id:"browser-local",en:zoneTail,zh:zoneTail,zone:canon,landmark:"
 byId.set(fallback.id,fallback);
 const homeDefault=(detected||fallback).id;
 const G=globalThis.TimeAtlasPlanner;
-const defaults={showWork:false,showDst:true,animateSky:true,profiles:{},home:homeDefault,others:["new-york","london","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
+const defaults={showWork:false,showDst:true,animateSky:true,profiles:{},home:homeDefault,others:["new-york","london","hong-kong","tokyo"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
 let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
 const validInstant=x=>typeof x==="number"&&Number.isFinite(x)&&x>=Date.UTC(1899,11,30)&&x<=Date.UTC(2101,0,2);
 const state={home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact!==false,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
