@@ -135,18 +135,19 @@ const fallback={id:"browser-local",en:zoneTail,zh:zoneTail,zone:canon,landmark:"
 byId.set(fallback.id,fallback);
 const homeDefault=(detected||fallback).id;
 const G=globalThis.TimeAtlasPlanner;
-const defaults={typography:"modern",showWork:false,showDst:true,showSolar:true,showPhase:true,animateSky:true,profiles:{},home:homeDefault,others:["new-york","london","sydney","tokyo","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
+const defaults={typography:"modern",showWork:false,showDst:true,showSolar:true,showPhase:false,animateSky:true,profiles:{},home:homeDefault,homeMode:"browser",others:["new-york","london","sydney","tokyo","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
 let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
 const validInstant=x=>typeof x==="number"&&Number.isFinite(x)&&x>=Date.UTC(1899,11,30)&&x<=Date.UTC(2101,0,2);
 const state={typography:globalThis.TimeAtlasPreferences.typography(saved.typography),home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact!==false,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
 function clean(){state.others=[...new Set(state.others)].filter(id=>typeof id==="string"&&byId.has(id)&&id!==state.home);}
 clean();
-Object.assign(state,{showWork:false,showDst:true,showSolar:true,showPhase:true,animateSky:true,profiles:{}});
+Object.assign(state,{homeMode:byId.has(saved.home)?"manual":"browser",showWork:false,showDst:true,showSolar:true,showPhase:false,animateSky:true,profiles:{}});
 try{Object.assign(state,G.validateGroups(saved,id=>byId.has(id)));G.applyGroup(state,state.activeGroup);}catch{Object.assign(state,G.migrate(state));}
 // The old release defaulted both features to off. Apply the new defaults once,
 // then respect any explicit choices made in this release or later.
 G.applyVisualDefaults(state,saved.visualDefaultsVersion);
 G.applyCompactDefault(state,saved.compactDefaultVersion);
+if(state.homeMode==="browser"){state.home=homeDefault;clean();}
 let sharedView=false,receivedDuration=null,lockedShare=null;
 const shareParam=new URLSearchParams(location.search).get("atlas");
 if(shareParam!==null){
@@ -157,7 +158,7 @@ if(shareParam!==null){
    const zone=E.canonical(x.localZone),tail=zone.split("/").pop().replace(/_/g," ");
    byId.set("browser-local",{...fallback,zone,en:tail,zh:tail});
   }
-  const cfg={...G.snapshot(defaults),home:x.home,others:x.others,dst:x.dst,format:x.format,profiles:{}};
+  const cfg={...G.snapshot(defaults),home:x.home,homeMode:"manual",others:x.others,dst:x.dst,format:x.format,profiles:{}};
   Object.assign(state,cfg,{groups:[{id:"shared",name:"Shared",config:G.snapshot(cfg)}],activeGroup:"shared",live:x.instant===undefined,instant:x.instant??Date.now()});sharedView=true;receivedDuration=x.duration??null;
   if(x.instant!==undefined)lockedShare=Object.freeze({instant:x.instant,duration:x.duration??null,ids:Object.freeze([x.home,...x.others]),title:x.title,description:x.description});
  }catch{sharedView=false;}
@@ -1408,7 +1409,7 @@ function syncGroups(){
 }
 function switchGroup(id){
  if(id===state.activeGroup)return;
- finishMotion();finishCardRemovals();G.syncGroup(state);G.applyGroup(state,id);persist();syncSettings();renderCards();update();
+ finishMotion();finishCardRemovals();G.syncGroup(state);G.applyGroup(state,id);localPoint=null;if(state.homeMode==="browser"){state.home=homeDefault;clean();}persist();syncSettings();renderCards();update();
 }
 $("group-select").onchange=()=>switchGroup($("group-select").value);
 function groupError(message){$("group-status").textContent=message;}
@@ -1449,7 +1450,7 @@ function addGroup(source=null){
  if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}
  G.syncGroup(state);
  const config=source?G.snapshot(source.config):G.snapshot(state);
- if(!source){config.others=[];config.profiles={};config.showDst=true;config.showSolar=true;config.showPhase=true;config.animateSky=true;}
+ if(!source){config.others=[];config.profiles={};config.showDst=true;config.showSolar=true;config.showPhase=false;config.animateSky=true;}
  const id="g-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);
  state.groups.push({id,name:label,config});switchGroup(id);renamingGroup=null;$("group-name").value="";groupError("");groupForm();
 }
@@ -1518,13 +1519,42 @@ function rememberCities(ids){
  recentCityIds=Q.recentCities(recentCityIds,[...ids].reverse(),id=>byId.has(id));
  try{localStorage.setItem(recentCityKey,JSON.stringify(recentCityIds));}catch{}
 }
-let cityMode="add",cityCategory="cities",draftCities=[];
+let cityMode="add",cityCategory="cities",draftCities=[],homeDraftMode="browser",homeDraftId=null,homeDraftPoint=null,homeRequest=0;
+function syncHomePicker(){
+ const isHome=cityMode==="home",manual=!isHome||homeDraftMode==="manual";
+ $("home-source").hidden=!isHome;$("home-browser").hidden=!isHome||homeDraftMode!=="browser";$("home-location").hidden=!isHome||homeDraftMode!=="location";$("city-manual").hidden=!manual;
+ for(const b of $("home-source").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.source===homeDraftMode));
+ const c=byId.get(homeDefault);
+ $("home-browser-zone").textContent=browserZone+" · UTC"+E.offsetLabel(E.effective(instant(),c,state.dst));
+ $("home-browser-city").textContent=name(c);
+ $("home-location-result").textContent=homeDraftPoint?name(byId.get(homeDraftId))+" · "+homeDraftPoint.lat.toFixed(3)+", "+homeDraftPoint.lon.toFixed(3):"";
+ $("city-save").disabled=isHome&&homeDraftMode==="location"&&!homeDraftPoint;
+}
+$("home-source").onclick=e=>{
+ const b=e.target.closest("button[data-source]");if(!b)return;
+ homeRequest++;$("home-locate").disabled=false;homeDraftMode=b.dataset.source;homeDraftId=homeDraftMode==="browser"?homeDefault:homeDraftMode==="manual"?state.home:null;homeDraftPoint=null;
+ syncHomePicker();if(homeDraftMode==="manual")renderCities();
+};
+$("home-locate").onclick=()=>{
+ const serial=++homeRequest,b=$("home-locate");
+ const fail=()=>{if(serial!==homeRequest)return;b.disabled=false;$("home-location-result").textContent=t("Location unavailable. Your home clock is unchanged.","无法获取定位，当前时钟保持不变。");};
+ if(!navigator.geolocation)return fail();b.disabled=true;
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+  if(serial!==homeRequest||!$("city-dialog").open||homeDraftMode!=="location")return;
+  const lat=coords.latitude,lon=coords.longitude;
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return fail();
+  const rad=Math.PI/180,score=c=>Math.sin(lat*rad)*Math.sin(c.lat*rad)+Math.cos(lat*rad)*Math.cos(c.lat*rad)*Math.cos((lon-c.lon)*rad);
+  const candidates=cities.filter(c=>Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&E.canonical(c.zone)===canon);
+  const nearest=candidates.reduce((best,c)=>!best||score(c)>score(best)?c:best,null)||byId.get(homeDefault);
+  homeDraftId=nearest.id;homeDraftPoint={id:nearest.id,lat,lon,zone:nearest.zone};b.disabled=false;syncHomePicker();
+ },fail,{maximumAge:60000,timeout:12000});
+};
 function syncCityCategory(){for(const b of $("city-category").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.category===cityCategory));}
 function openCity(mode){
  if(lockedShare)return;
  finishMotion();cityMode=mode;draftCities=[...state.others];cityCategory=mode==="home"?(home().type==="zone"?"zones":home().type==="fixed"?"utc":"cities"):"cities";syncCityCategory();
  $("city-title").textContent=mode==="home"?t("Choose Home Clock","选择当前时钟"):t("Add Clocks","添加时钟");
- $("city-save").hidden=mode==="home";$("city-search").value="";$("city-results").scrollTop=0;renderCities();openDialog("city-dialog");
+ homeRequest++;$("home-locate").disabled=false;homeDraftMode=state.homeMode;homeDraftId=state.home;homeDraftPoint=homeDraftMode==="location"&&localPoint?.id===state.home?localPoint:null;$("city-save").hidden=false;syncHomePicker();$("city-search").value="";$("city-results").scrollTop=0;renderCities();openDialog("city-dialog");
 }
 function renderCities(){
  const query=$("city-search").value.trim().toLowerCase(),list=$("city-results"),ms=instant(),scroll=list.scrollTop;list.replaceChildren();
@@ -1548,11 +1578,11 @@ function renderCities(){
   const b=document.createElement("button");b.type="button";b.className="atlas-btn city-option";
   const label=document.createElement("span"),info=document.createElement("small"),check=document.createElement("span");
   label.textContent=name(c)+(c.type==="zone"?" ("+c.alias+")":"");const abbr=Z.abbreviation(c,ms,state.dst);info.textContent=c.type==="fixed"?t("Fixed","固定"):(abbr?abbr+" · ":"")+"UTC"+E.offsetLabel(E.effective(ms,c,state.dst));if(c.type==="zone")label.title=c.zone;check.className="atlas-city-check";check.textContent="✓";check.setAttribute("aria-hidden","true");
-  const fixed=cityMode==="add"&&c.id===state.home,selected=cityMode==="add"&&(fixed||draftCities.includes(c.id));
+  const fixed=cityMode==="add"&&c.id===state.home,selected=cityMode==="home"?c.id===homeDraftId:fixed||draftCities.includes(c.id);
   b.classList.toggle("city-selected",selected);b.disabled=fixed;
-  if(cityMode==="add"){b.setAttribute("aria-pressed",String(selected));check.hidden=!selected;b.append(label,info,check);if(fixed)info.textContent+=t(" · Home"," · 当前城市");}else b.append(label,info);
+  if(cityMode==="add"){b.setAttribute("aria-pressed",String(selected));check.hidden=!selected;b.append(label,info,check);if(fixed)info.textContent+=t(" · Home"," · 当前城市");}else{b.setAttribute("aria-pressed",String(selected));check.hidden=!selected;b.append(label,info,check);}
   b.onclick=()=>{
-   if(cityMode==="home"){if(state.home!==c.id)rememberCities([c.id]);state.home=c.id;clean();persist();$("city-dialog").close();renderCards();update();return;}
+   if(cityMode==="home"){homeDraftId=c.id;renderCities();return;}
    if(c.id===state.home)return;
    const i=draftCities.indexOf(c.id);if(i>=0)draftCities.splice(i,1);else draftCities.push(c.id);
    const checked=draftCities.includes(c.id);b.classList.toggle("city-selected",checked);b.setAttribute("aria-pressed",String(checked));check.hidden=!checked;
@@ -1563,8 +1593,8 @@ function renderCities(){
  if(!list.children.length){const p=document.createElement("p");p.className="hint";p.textContent=t("No matching clock.","没有匹配的时钟。");list.append(p);}
  list.scrollTop=scroll;
 }
-$("city-save").onclick=()=>{if(cityMode!=="add")return;rememberCities(draftCities.filter(id=>!state.others.includes(id)));state.others=[...draftCities];clean();persist();$("city-dialog").close();renderCards();update();};
-$("city-dialog").addEventListener("close",()=>{draftCities=[];});
+$("city-save").onclick=()=>{if(cityMode==="home"){const id=homeDraftMode==="browser"?homeDefault:homeDraftId;if(!byId.has(id)||homeDraftMode==="location"&&!homeDraftPoint)return;state.homeMode=homeDraftMode;state.home=id;localPoint=homeDraftMode==="location"?homeDraftPoint:null;rememberCities([id]);clean();persist();$("city-dialog").close();renderCards();update();return;}rememberCities(draftCities.filter(id=>!state.others.includes(id)));state.others=[...draftCities];clean();persist();$("city-dialog").close();renderCards();update();};
+$("city-dialog").addEventListener("close",()=>{draftCities=[];homeRequest++;homeDraftPoint=null;});
 $("city-category").addEventListener("click",event=>{const b=event.target.closest("button[data-category]");if(!b)return;cityCategory=b.dataset.category;syncCityCategory();$("city-results").scrollTop=0;renderCities();});
 $("add").onclick=()=>openCity("add");$("city-close").onclick=()=>$("city-dialog").close();$("city-search").oninput=()=>{$("city-results").scrollTop=0;renderCities();};
 let dateCity=null,dateChoices=[];
