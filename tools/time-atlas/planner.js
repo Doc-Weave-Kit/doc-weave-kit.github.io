@@ -17,7 +17,7 @@ function snapshot(s){
  return result;
 }
 function validateConfig(s,hasCity){
- if(!plain(s)||typeof s.home!=="string"||!hasCity(s.home)||!Array.isArray(s.others)||s.others.length>500||s.others.some(id=>typeof id!=="string"||!hasCity(id)||id===s.home)||new Set(s.others).size!==s.others.length||![1,5,10,15,30,60].includes(s.step)||![12,24].includes(s.format)||!["home","utc"].includes(s.offsetMode)||["dst","compact","dockCollapsed","showWork","showDst","animateSky"].some(k=>typeof s[k]!=="boolean")||!plain(s.profiles)||Object.keys(s.profiles).length>500)throw Error("group config");
+ if(!plain(s)||typeof s.home!=="string"||!hasCity(s.home)||!Array.isArray(s.others)||s.others.length>500||s.others.some(id=>typeof id!=="string"||!hasCity(id)||id===s.home)||new Set(s.others).size!==s.others.length||![1,5,10,15,30,60,120,240,360,720,1440].includes(s.step)||![12,24].includes(s.format)||!["home","utc"].includes(s.offsetMode)||["dst","compact","dockCollapsed","showWork","showDst","animateSky"].some(k=>typeof s[k]!=="boolean")||!plain(s.profiles)||Object.keys(s.profiles).length>500)throw Error("group config");
  if(own(s,"homeMode")&&!["browser","location","manual"].includes(s.homeMode))throw Error("homeMode");
  for(const k of ["showSolar","showPhase"])if(own(s,k)&&typeof s[k]!=="boolean")throw Error(k);
  if(s.typography!==undefined&&typography(s.typography)!==s.typography)throw Error("typography");

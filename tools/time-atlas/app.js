@@ -139,7 +139,7 @@ const G=globalThis.TimeAtlasPlanner;
 const defaults={typography:"modern",showWork:false,showDst:true,showSolar:true,showPhase:false,animateSky:true,profiles:{},home:homeDefault,homeMode:"browser",others:["new-york","london","sydney","tokyo","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
 let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
 const validInstant=x=>typeof x==="number"&&Number.isFinite(x)&&x>=Date.UTC(1899,11,30)&&x<=Date.UTC(2101,0,2);
-const state={typography:globalThis.TimeAtlasPreferences.typography(saved.typography),home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact!==false,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
+const state={typography:globalThis.TimeAtlasPreferences.typography(saved.typography),home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60,120,240,360,720,1440].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact!==false,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
 function clean(){state.others=[...new Set(state.others)].filter(id=>typeof id==="string"&&byId.has(id)&&id!==state.home);}
 clean();
 Object.assign(state,{homeMode:byId.has(saved.home)?"manual":"browser",showWork:false,showDst:true,showSolar:true,showPhase:false,animateSky:true,profiles:{}});
@@ -785,7 +785,7 @@ function syncTimeOffset(ms=instant()){
 }
 function update(force=true){
  queueSky();
- const stepLabel=state.step+t(state.step===1?" Min":" Mins"," 分钟");
+ const stepLabel=state.step===1440?t("1 Day","1 天"):state.step>60?state.step/60+t(" Hours"," 小时"):state.step+t(state.step===1?" Min":" Mins"," 分钟");
  $("prev-step").textContent="− "+stepLabel;$("next-step").textContent="+ "+stepLabel;
  const ms=instant(), minute=Math.floor(ms/M);
  if(force||minute!==lastDisplayMinute){
@@ -820,7 +820,7 @@ function update(force=true){
  if(!lockedShare&&!state.dockCollapsed)drawRuler(ms);
  if(lockedShare)renderLockedShare();
 }
-const ruler=$("ruler"), ticks=$("ticks"), scale=()=>state.step<=5?8:state.step<=15?3.2:1.6;
+const ruler=$("ruler"), ticks=$("ticks"), scale=()=>state.step<=5?8:state.step<=15?3.2:state.step<=60?1.6:96/state.step;
 let tickCache=null;
 const dock=ruler.closest(".atlas-dock"),dockPanel=$("dock-panel"),dockToggle=$("dock-toggle");
 function renderLockedShare(){
@@ -843,7 +843,7 @@ if(typeof ResizeObserver==="function")new ResizeObserver(measureDock).observe(do
 window.addEventListener("resize",measureDock);
 dockToggle.onclick=()=>{finishMotion();lastTap=null;dock.classList.add("atlas-dock-animated");state.dockCollapsed=!state.dockCollapsed;syncDock();persist();update();};
 function drawRuler(ms){
- const width=Math.max(1,ruler.clientWidth||600), mid=width/2, pxPerMinute=scale(), minor=state.step<=5?state.step:state.step<=15?5:15, majorEvery=state.step<=5?15:state.step<=15?30:60;
+ const width=Math.max(1,ruler.clientWidth||600), mid=width/2, pxPerMinute=scale(), minor=state.step<=5?state.step:state.step<=15?5:state.step<=60?15:state.step/4, majorEvery=state.step<=5?15:state.step<=15?30:state.step<=60?60:state.step;
  const baseOffset=E.effective(ms,home(),state.dst)*M;
  const key=[width,state.home,state.dst,state.step,state.format,locale(),baseOffset].join("|");
  if(!tickCache||tickCache.key!==key||Math.abs(ms-tickCache.anchor)/M*pxPerMinute>width*.7){
@@ -853,7 +853,7 @@ function drawRuler(ms){
   let previous=E.local(first-baseOffset-minor*M,home(),state.dst);
   for(let w=first;w<=last;w+=minor*M){
    const point=w-baseOffset,x=mid+(point-anchor)/M*pxPerMinute;
-   const p=E.local(point,home(),state.dst), major=p.minute%majorEvery===0, hour=p.minute===0, midnight=dayDelta(p,previous)!==0;
+   const p=E.local(point,home(),state.dst), major=(p.hour*60+p.minute)%majorEvery===0, hour=state.step>60?major:p.minute===0, midnight=dayDelta(p,previous)!==0;
    previous=p;
    group.append(svg("line",{x1:x,x2:x,y1:midnight?43:hour?43:major?48:59,y2:75,stroke:midnight?"#e97931":"currentColor","stroke-opacity":midnight?1:hour?.9:major?.75:.4,"stroke-width":midnight?2:hour?2:major?1.4:1}));
    if(major||midnight){
@@ -979,7 +979,7 @@ function syncPlaybackButton(){
 }
 function stopPlayback(){
  if(!playTimer)return;
- clearInterval(playTimer);playTimer=0;persist();syncPlaybackButton();
+ cancelAnimationFrame(playTimer);playTimer=0;persist();syncPlaybackButton();
  const label=$("live-label");label.textContent=t("Fixed","固定");label.title=t("Fixed at the selected time","固定在选定时间");
 }
 function togglePlayback(){
@@ -987,12 +987,19 @@ function togglePlayback(){
  if(playTimer){stopPlayback();update();return;}
  finishMotion();cancelMotion();
  state.instant=instant();state.live=false;
- playTimer=setInterval(()=>{
+ // Continuous elapsed-time playback uses the same preview path as a
+ // finger drag. A full wall-clock second advances one selected step.
+ let previous=performance.now(),position=state.instant;
+ const frame=now=>{
+  if(!playTimer)return;
   if(document.hidden||lockedShare){stopPlayback();return;}
-  const next=state.instant+state.step*M;
-  if(!validInstant(next)){stopPlayback();update();return;}
-  state.instant=next;update();
- },1000);
+  const elapsed=Math.max(0,now-previous);previous=now;
+  position+=elapsed*state.step*M/1000;
+  if(position>=maxInstant){previewTime(maxInstant);stopPlayback();update();return;}
+  previewTime(Math.round(position));
+  playTimer=requestAnimationFrame(frame);
+ };
+ playTimer=requestAnimationFrame(frame);
  persist();update();
 }
 $("play-time").onclick=togglePlayback;

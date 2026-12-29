@@ -801,7 +801,7 @@ dialog::backdrop{touch-action:none}
 .atlas-ruler-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch}
 .atlas-ruler-controls button{min-width:0;padding-inline:3px;white-space:normal;line-height:1.2}
 .atlas-ruler-controls #play-time{display:grid;place-items:center;min-height:32px;padding:4px}
-#play-time[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+/* Playback changes the icon, not the button palette. */
 #play-time [hidden]{display:none!important}
 #sky-moon-events{margin-bottom:8px}
 @media(max-width:360px){.atlas-ruler-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px minmax(0,1fr) minmax(0,1fr);gap:4px}.atlas-ruler-controls button{font-size:11px}}
