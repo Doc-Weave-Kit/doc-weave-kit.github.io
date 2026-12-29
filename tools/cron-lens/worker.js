@@ -21,8 +21,10 @@ self.onmessage=({data:m})=>{
     if(carry.truncated||main.truncated)truncated.push(j.id);
     for(const start of [...carry.times,...main.times]){const end=start+duration;if(duration&&end<=from)continue;events.push({id:j.id,start,end});}
    }
-   const clipped=events.map(e=>e.end>e.start?{start:Math.max(from,e.start),end:Math.min(to,e.end)}:e);
-   self.postMessage({id:m.id,type:m.type,from,to,events,truncated,overlap:E.overlap(clipped)});return;
+   const clipped=events.map(e=>e.end>e.start?{id:e.id,start:Math.max(from,e.start),end:Math.min(to,e.end)}:e);
+   const mutexConflicts=[];
+   for(const g of m.mutexGroups||[]){const ids=new Set(g.members),matched=clipped.filter(e=>ids.has(e.id)),o=E.overlap(matched);if(o.regions.length||o.points.length)mutexConflicts.push({id:g.id,regions:o.regions,points:o.points,max:o.max});}
+   self.postMessage({id:m.id,type:m.type,from,to,events,truncated,overlap:E.overlap(clipped),mutexConflicts});return;
   }
  }catch(e){self.postMessage({id:m.id,type:m.type,error:e.message,zh:e.zh});}
 };

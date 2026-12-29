@@ -7,13 +7,18 @@ const zoneDefault=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
 function validZone(z){try{new Intl.DateTimeFormat("en",{timeZone:z});return true}catch{return false}}
 let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch{}
 const timelinePrefs={concurrency:stored.timeline?.concurrency!==false,overview:stored.timeline?.overview!==false,grid:stored.timeline?.grid!==false,row:[32,48,64].includes(stored.timeline?.row)?stored.timeline.row:48};
-let seq=0;
-function newJob(expr="",mode="auto",i=0){return {id:"j"+Date.now().toString(36)+"-"+(++seq),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",collapsed:false};}
+let seq=0;const usedIds=new Set();
+function restoreId(id){if(typeof id==="string"&&/^j[\w-]{1,100}$/.test(id)&&!usedIds.has(id)){usedIds.add(id);return id;}let next;do{next="j"+Date.now().toString(36)+"-"+(++seq)}while(usedIds.has(next));usedIds.add(next);return next;}
+function newJob(expr="",mode="auto",i=0){return {id:restoreId(),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",collapsed:false};}
 const initial=[newJob("0 0 8 * * MON-FRI","spring",0),newJob("*/30 * * * *","linux",1),newJob("0 15 8 ? * MON-FRI","quartz",2)];
 initial[0].name="Morning report";initial[2].name="Data sync";
-let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:newJob().id,expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",collapsed:j.collapsed===true})):initial;
+let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",collapsed:j.collapsed===true})):initial;
+const MAX_GROUPS=50;
+const groupIds=new Set();
+function groupId(value){let id=typeof value==="string"&&/^g[\w-]{1,100}$/.test(value)?value:"";if(!id||groupIds.has(id)){do{id="g"+Date.now().toString(36)+"-"+(++seq)}while(groupIds.has(id));}groupIds.add(id);return id;}
+let mutexGroups=Array.isArray(stored.mutexGroups)?stored.mutexGroups.slice(0,MAX_GROUPS).filter(g=>g&&typeof g==="object").map(g=>({id:groupId(g.id),name:String(g.name||"").slice(0,100),members:[...new Set(Array.isArray(g.members)?g.members.filter(id=>jobs.some(j=>j.id===id)):[])],collapsed:g.collapsed!==false})):[];
 let zone=typeof stored.zone==="string"&&validZone(stored.zone)?stored.zone:zoneDefault;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,timeline:timelinePrefs}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,timeline:timelinePrefs,mutexGroups}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
 const parsed=new Map();function validate(j){
  const k=j.mode+"\n"+j.expr+"\n"+j.duration+"\n"+j.unit,old=parsed.get(j.id);if(old?.key===k)return old;
  let p={key:k};try{if(j.expr.length>512)throw Object.assign(Error("Expression too long."),{zh:"表达式过长。"});p.cron=E.parse(j.expr,j.mode);const duration=j.duration*units[j.unit];if(!Number.isFinite(duration)||duration<0||duration>365*DAY)throw Object.assign(Error("Duration must be between 0 and 365 days."),{zh:"持续时长必须介于 0 与 365 天之间。"});p.duration=duration;}catch(e){p.error=e;p.cron=null;}
@@ -71,11 +76,11 @@ function renderJobs(){
  jobs.forEach(j=>{
   const row=el("article","cl-row"),top=el("div","cl-row-top"),enabled=input("checkbox",""),color=input("color",j.color),name=input("text",j.name,"cl-name"),title=el("h3","cl-job-title",label(j));
   enabled.checked=j.enabled;setLabel(enabled,"Enable job","启用任务");setLabel(color,"Job color","任务颜色");setLabel(name,"Job name","任务名称");name.placeholder=t("Optional job name","可选任务名称");name.maxLength=100;
-  enabled.onchange=()=>{j.enabled=enabled.checked;changed(j,true)};color.oninput=()=>{j.color=color.value;save();refreshTracks();draw()};name.oninput=()=>{j.name=name.value;updateCardSummary(j);save();refreshTracks();updateSummary();draw()};
+  enabled.onchange=()=>{j.enabled=enabled.checked;changed(j,true)};color.oninput=()=>{j.color=color.value;save();refreshTracks();draw()};color.onchange=renderMutexGroups;name.oninput=()=>{j.name=name.value;updateCardSummary(j);save();refreshTracks();updateSummary();draw()};name.onchange=renderMutexGroups;
   const enableLabel=el("label","cl-enable");enableLabel.append(enabled,el("span","",t("Enabled","启用")));
   const fold=button("",()=>{j.collapsed=!j.collapsed;applyFold(j);updateFoldButtons();save()},"cl-btn cl-icon-btn cl-fold");
   fold.append(icon("fold"));fold.setAttribute("aria-controls",j.id+"-body");
-  const remove=button("",()=>{++fitVersion;++rangeVersion;jobs=jobs.filter(x=>x!==j);parsed.delete(j.id);save();renderJobs();refreshTracks();loadRange()},"cl-btn cl-icon-btn cl-remove");
+  const remove=button("",()=>{++fitVersion;++rangeVersion;jobs=jobs.filter(x=>x!==j);for(const g of mutexGroups)g.members=g.members.filter(id=>id!==j.id);parsed.delete(j.id);save();renderJobs();refreshTracks();loadRange()},"cl-btn cl-icon-btn cl-remove");
   remove.append(icon("remove"));setLabel(remove,"Remove job","移除任务");remove.title=t("Remove job","移除任务");
   const headActions=el("div","cl-card-head-actions");headActions.append(enableLabel,fold,remove);top.append(color,title,headActions);
   const preview=el("div","cl-card-preview"),previewExpr=el("code","cl-preview-expr"),previewMeta=el("span","cl-preview-meta");preview.append(previewExpr,previewMeta);
@@ -88,14 +93,47 @@ function renderJobs(){
   const durField=el("div","cl-field"),durLabel=el("label","cl-label",t("Duration","持续时长"));dur.id=j.id+"-duration";durLabel.htmlFor=dur.id;duration.append(dur,unit);durField.append(durLabel,duration);
   const form=el("div","cl-card-fields");
   form.append(field(j,"name",t("Job name","任务名称"),name,"cl-field-wide"),field(j,"expr",t("Cron expression","Cron 表达式"),expr,"cl-field-wide"),field(j,"dialect",t("Dialect","方言"),mode),durField);
-  const actions=el("div","cl-actions cl-card-actions"),schedule=button(t("Next runs","下次触发"),()=>openSchedule(j)),explain=button(t("Explain","解释"),()=>openExplain(j));actions.append(explain,schedule);
+  const actions=el("div","cl-actions cl-card-actions"),schedule=button(t("Schedule","触发表"),()=>openSchedule(j),"cl-text-link"),explain=button(t("Explain","解释"),()=>openExplain(j));actions.append(explain);
   body.append(form,actions);
-  const msg=el("div","cl-message");msg.setAttribute("role","status");row.append(top,preview,body,msg);
+  const footer=el("div","cl-card-footer"),msg=el("div","cl-message");msg.setAttribute("role","status");footer.append(msg,schedule);row.append(top,preview,body,footer);
   refs.set(j.id,{row,expr,msg,schedule,explain,title,preview,previewExpr,previewMeta,body,fold});frag.append(row);rowStatus(j);applyFold(j);
  });
  if(!jobs.length)frag.append(el("p","cl-hint",t("Add a cron expression to begin.","添加 Cron 表达式以开始。")));
- $("jobs").replaceChildren(frag);updateFoldButtons();
+ $("jobs").replaceChildren(frag);updateFoldButtons();renderMutexGroups();
 }
+function mutexLabel(g,i=mutexGroups.indexOf(g)){return g.name.trim()||t("Group ","互斥组 ")+(i+1);}
+function mutexRules(){return mutexGroups.map(g=>({id:g.id,members:g.members.slice()})).filter(g=>g.members.length);}
+function refreshMutexRules(){save();if(data.to>data.from)loadRange();else fit();}
+function renderMutexGroups(){
+ const frag=document.createDocumentFragment();
+ $("mutex-count").textContent="("+mutexGroups.length+")";
+ for(const g of mutexGroups){
+  const card=el("article","cl-row cl-mutex-card"),header=el("div","cl-row-top"),title=el("h3","cl-job-title",mutexLabel(g)),count=el("span","cl-hint",g.members.length+t(" jobs"," 个任务"));
+  const body=el("div","cl-card-body");body.id=g.id+"-body";body.hidden=g.collapsed;
+  const fold=button("",()=>{g.collapsed=!g.collapsed;body.hidden=g.collapsed;fold.setAttribute("aria-expanded",String(!g.collapsed));setLabel(fold,g.collapsed?"Expand group":"Collapse group",g.collapsed?"展开互斥组":"折叠互斥组");save()},"cl-btn cl-icon-btn cl-fold");fold.append(icon("fold"));fold.setAttribute("aria-expanded",String(!g.collapsed));fold.setAttribute("aria-controls",body.id);setLabel(fold,g.collapsed?"Expand group":"Collapse group",g.collapsed?"展开互斥组":"折叠互斥组");
+  const remove=button("",()=>{mutexGroups=mutexGroups.filter(x=>x!==g);renderMutexGroups();refreshMutexRules()},"cl-btn cl-icon-btn cl-remove");remove.append(icon("remove"));setLabel(remove,"Remove group","删除互斥组");remove.title=t("Remove group","删除互斥组");
+  header.append(title,count,fold,remove);
+  const name=input("text",g.name);name.maxLength=100;name.placeholder=t("Group name","互斥组名称");name.oninput=()=>{g.name=name.value;title.textContent=mutexLabel(g);save();updateSummary()};body.append(field(g,"name",t("Group name","互斥组名称"),name));
+  const members=el("div","cl-mutex-members"),filter=input("search","");filter.placeholder=t("Search jobs","搜索任务");setLabel(filter,"Search jobs","搜索任务");
+  const list=el("div","cl-mutex-list");
+  const updateCount=()=>{count.textContent=g.members.length+t(" jobs"," 个任务");};
+  function renderList(){
+   const q=filter.value.trim().toLowerCase();list.replaceChildren();
+   for(const j of jobs.filter(j=>(label(j)+" "+j.expr).toLowerCase().includes(q))){
+    const item=el("label","cl-mutex-job"),check=input("checkbox",""),dot=el("span","cl-dot"),text=el("span","",label(j));check.checked=g.members.includes(j.id);dot.style.backgroundColor=j.color;
+    check.onchange=()=>{if(check.checked){if(!g.members.includes(j.id))g.members.push(j.id)}else g.members=g.members.filter(id=>id!==j.id);updateCount();refreshMutexRules()};
+    item.append(check,dot,text);if(!j.enabled)item.append(el("small","cl-hint",t("Disabled","已禁用")));list.append(item);
+   }
+   if(!list.children.length)list.append(el("p","cl-hint",t("No matching jobs.","没有匹配的任务。")));
+  }
+  filter.oninput=renderList;const controls=el("div","cl-actions");
+  controls.append(button(t("Select visible","选择当前结果"),()=>{const q=filter.value.trim().toLowerCase();g.members=[...new Set([...g.members,...jobs.filter(j=>(label(j)+" "+j.expr).toLowerCase().includes(q)).map(j=>j.id)])];updateCount();renderList();refreshMutexRules()}),button(t("Clear","清空"),()=>{g.members=[];updateCount();renderList();refreshMutexRules()}));
+  members.append(el("span","cl-label",t("Member jobs","组内任务")),filter,controls,list);body.append(members);renderList();card.append(header,body);frag.append(card);
+ }
+ if(!mutexGroups.length)frag.append(el("p","cl-hint",t("No groups yet. Jobs may overlap until you create a rule.","尚未创建互斥组。未配置规则的任务允许重叠。")));
+ $("mutex-groups").replaceChildren(frag);$("add-mutex").disabled=mutexGroups.length>=MAX_GROUPS;
+}
+$("add-mutex").onclick=()=>{if(mutexGroups.length>=MAX_GROUPS)return;const g={id:groupId(),name:"",members:[],collapsed:false};mutexGroups.push(g);renderMutexGroups();save();document.getElementById(g.id+"-name")?.focus()};
 function autoColor(){const used=new Set(jobs.map(j=>j.color.toLowerCase()));for(const c of palette)if(!used.has(c))return c;for(let i=0;i<360;i++){const h=((i*137.508)%360)/60,c=.52,x=c*(1-Math.abs(h%2-1)),a=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];const hex="#"+a.map(v=>Math.round((v+.24)*255).toString(16).padStart(2,"0")).join("");if(!used.has(hex))return hex;}return palette[jobs.length%palette.length];}
 function addJobs(list){const room=MAX_JOBS-jobs.length;if(room<=0){$("jobs-status").textContent=t("Maximum 50 jobs.","最多 50 个任务。");return;}for(const j of list.slice(0,room)){const item=newJob(j.expr.slice(0,512),j.mode,jobs.length);item.color=autoColor();jobs.push(item);}save();renderJobs();refreshTracks();if(list.length>room)$("jobs-status").textContent=t("Only the first 50 jobs are supported.","最多支持 50 个任务。");fit();}
 $("add-one").onclick=()=>addJobs([{expr:"",mode:"auto"}]);
@@ -107,8 +145,8 @@ let worker,req=0;const pending=new Map();
 try{worker=new Worker("./worker.js");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
-const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#d64c5255";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
-let ROW=timelinePrefs.row;const HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},from:0,to:0},rangeVersion=0,fitVersion=0;
+const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
+let ROW=timelinePrefs.row;const HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0},rangeVersion=0,fitVersion=0;
 let motion=0,panFrame=0,wheelTimer=0,pointers=new Map(),gesture=null;
 const spans=[10000,30000,60000,300000,900000,1800000,3600000,7200000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,MAX_SPAN];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -131,8 +169,9 @@ function draw(){
  if(timelinePrefs.grid)for(let i=0;i<=tracks.length;i++){ctx.beginPath();ctx.moveTo(0,HEAD+i*ROW);ctx.lineTo(w,HEAD+i*ROW);ctx.stroke();}
  if(!tracks.length){ctx.fillStyle=muted;ctx.fillText(t("No enabled valid jobs","没有启用的有效任务"),10,HEAD+22);return;}
  ctx.save();ctx.beginPath();ctx.rect(0,HEAD,w,h-HEAD);ctx.clip();
- for(const q of data.overlap.regions){if(q.end<=st||q.start>=en)continue;const a=Math.max(0,x(q.start)),b=Math.min(w,x(q.end));ctx.fillStyle="#d64c5220";ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);ctx.fillStyle=ctx.createPattern(hatch,"repeat");ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);}
- for(const q of data.overlap.points){if(q.time<st||q.time>=en)continue;ctx.fillStyle="#d64c5290";ctx.fillRect(x(q.time)-1,HEAD,2,h-HEAD);}
+ for(const q of data.overlap.regions){if(q.end<=st||q.start>=en)continue;const a=Math.max(0,x(q.start)),b=Math.min(w,x(q.end));ctx.fillStyle="#dba83b20";ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);ctx.fillStyle=ctx.createPattern(hatch,"repeat");ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);}
+ for(const q of data.overlap.points){if(q.time<st||q.time>=en)continue;ctx.fillStyle="#dba83b90";ctx.fillRect(x(q.time)-1,HEAD,2,h-HEAD);}
+ for(const g of data.mutexConflicts||[]){for(const q of g.regions){if(q.end<=st||q.start>=en)continue;const a=Math.max(0,x(q.start)),b=Math.min(w,x(q.end));ctx.fillStyle="#d64c523b";ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);}for(const q of g.points){if(q.time<st||q.time>=en)continue;ctx.fillStyle="#d64c52";ctx.fillRect(x(q.time)-1,HEAD,2,h-HEAD);}}
  const index=new Map(tracks.map((j,i)=>[j.id,{i,color:j.color}]));
  for(const e of data.events){const row=index.get(e.id);if(!row||e.end<st||e.start>=en)continue;const y=HEAD+row.i*ROW+ROW/2,a=x(e.start);ctx.fillStyle=row.color;
   if(e.end>e.start){const l=Math.max(0,a),r=Math.min(w,x(e.end));if(r>l){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(l,y-7,Math.max(2,r-l),14,Math.min(3,(r-l)/2));else ctx.rect(l,y-7,Math.max(2,r-l),14);ctx.fill();}}
@@ -143,10 +182,20 @@ function draw(){
  // Clearly distinguish unloaded area while dragging instead of suggesting no events.
  ctx.fillStyle="#8291a51a";if(st<data.from)ctx.fillRect(0,HEAD,Math.min(w,x(data.from)),h-HEAD);if(en>data.to){const a=Math.max(0,x(data.to));ctx.fillRect(a,HEAD,w-a,h-HEAD);}
 }
+function renderMutexConflicts(count,lower){
+ const target=$("mutex-conflicts");target.replaceChildren();$("mutex-conflict-heading").textContent=t("Mutual exclusion conflicts","互斥冲突")+" ("+(lower?"≥ ":"")+count+")";
+ const all=(data.mutexConflicts||[]).flatMap(g=>[...g.regions.map(q=>({...q,groupId:g.id,point:false})),...g.points.map(q=>({start:q.time,end:q.time,count:q.count,groupId:g.id,point:true}))]).sort((a,b)=>a.start-b.start);
+ if(!all.length){target.append(el("p","cl-hint",!mutexGroups.some(g=>g.members.length)?t("No mutual exclusion rules configured.","尚未配置互斥规则。"):lower?t("No violation found in sampled data.","已计算数据中未发现互斥冲突。"):t("No mutual exclusion conflicts in this window.","当前窗口没有互斥冲突。")));return;}
+ const outer=el("div","cl-conflicts"),table=el("table"),thead=el("thead"),header=el("tr");for(const s of [t("Group","互斥组"),t("Time range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])header.append(el("th","",s));thead.append(header);table.append(thead);
+ const body=el("tbody");for(const q of all.slice(0,50)){const group=mutexGroups.find(g=>g.id===q.groupId);if(!group)continue;const ids=new Set(group.members),involved=[...new Set(data.events.filter(e=>ids.has(e.id)&&(e.end>e.start?e.start<=(q.point?q.start:q.end-1)&&e.end>q.start:q.point&&e.start===q.start)).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
+ const row=el("tr"),cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(el("td","",mutexLabel(group)),cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row);}
+ table.append(body);outer.append(table);target.append(outer);if(all.length>50)target.append(el("p","cl-hint",t("First 50 conflicts shown. Zoom in for details.","仅展示前 50 条互斥冲突，放大查看详情。")));
+}
 function updateSummary(){
- const o=data.overlap,overlaps=o.regions.length+o.points.length,lower=data.truncated.length>0;
- const metrics=[[t("Triggers","触发次数"),data.events.filter(e=>e.start>=data.from&&e.start<data.to).length],[t("Overlaps","重叠区间 / 时点"),overlaps],[t("Peak runs","并发峰值"),o.max]];
- $("summary").replaceChildren(...metrics.map(([caption,value],i)=>{const box=el("div","cl-metric"+(i===1&&value?" warn":""));box.append(el("span","cl-metric-label",caption),el("strong","cl-metric-value",(lower?"≥ ":"")+value));return box}));
+ const o=data.overlap,overlaps=o.regions.length+o.points.length,lower=data.truncated.length>0,violations=(data.mutexConflicts||[]).reduce((n,g)=>n+g.regions.length+g.points.length,0);
+ const metrics=[[t("Triggers","触发次数"),data.events.filter(e=>e.start>=data.from&&e.start<data.to).length],[t("Overlaps","重叠区间 / 时点"),overlaps],[t("Peak runs","并发峰值"),o.max],[t("Conflicts","互斥冲突"),violations]];
+ $("summary").replaceChildren(...metrics.map(([caption,value],i)=>{const box=el("div","cl-metric"+(i===3&&value?" warn":i===1&&value?" cl-overlap-metric":""));box.append(el("span","cl-metric-label",caption),el("strong","cl-metric-value",(lower?"≥ ":"")+value));return box}));
+ renderMutexConflicts(violations,lower);
  $("overlap-heading").textContent=t("Execution overlaps","执行重叠")+" ("+(lower?"≥ ":"")+overlaps+")";
  const all=[...o.regions.map(q=>({...q,point:false})),...o.points.map(q=>({start:q.time,end:q.time,count:q.count,point:true}))].sort((a,b)=>a.start-b.start),div=$("conflicts");div.replaceChildren();
  if(!all.length){div.append(el("p","cl-hint",lower?t("No overlap found in the sampled data.","已计算数据中未发现重叠。"):t("No overlapping executions in this window.","当前窗口内没有执行重叠。")));return;}
@@ -157,7 +206,7 @@ function updateSummary(){
 function cancelMotion(){if(motion)cancelAnimationFrame(motion);if(panFrame)cancelAnimationFrame(panFrame);if(wheelTimer)clearTimeout(wheelTimer);motion=panFrame=wheelTimer=0;gesture=null;pointers.clear();}
 async function loadRange(){
  const version=++rangeVersion;const from=Math.floor(view.start),to=Math.ceil(view.start+view.span);renderZoom();$("timeline-status").textContent=t("Calculating schedule…","正在计算调度…");
- try{const result=await work("range",{jobs:activeJobs(),from,to,zone});if(version!==rangeVersion)return;data=result;mainSeries=CronLensTimeline.series(data.events,data.from,data.to);updateSummary();draw();refreshOverview();$("timeline-status").textContent=result.truncated.length?t("Dense schedule: up to 2,500 triggers per job per window, plus carry-in. Counts and conflicts are lower bounds; zoom in for complete results.","任务过密：每项任务每个窗口最多计算 2,500 次触发，另计跨入窗口的执行。次数及冲突为下限，请放大以查看完整结果。"):"";}
+ try{const result=await work("range",{jobs:activeJobs(),from,to,zone,mutexGroups:mutexRules()});if(version!==rangeVersion)return;data=result;mainSeries=CronLensTimeline.series(data.events,data.from,data.to);updateSummary();draw();refreshOverview();$("timeline-status").textContent=result.truncated.length?t("Dense schedule: up to 2,500 triggers per job per window, plus carry-in. Counts and conflicts are lower bounds; zoom in for complete results.","任务过密：每项任务每个窗口最多计算 2,500 次触发，另计跨入窗口的执行。次数及冲突为下限，请放大以查看完整结果。"):"";}
  catch(e){if(version===rangeVersion){$("timeline-status").textContent=zh()?e.zh||e.message:e.message;}}
 }
 async function fit(){autoMode=true;cancelMotion();const ver=++fitVersion;++rangeVersion;const now=Date.now();$("timeline-status").textContent=t("Finding a useful range…","正在寻找合适的时间范围…");try{const r=await work("fit",{jobs:activeJobs(),now,zone});if(ver!==fitVersion)return;setView(r.start,r.span);await loadRange()}catch(e){if(ver===fitVersion)$("timeline-status").textContent=zh()?e.zh||e.message:e.message}}
@@ -196,7 +245,7 @@ function drawConcurrency(){
  g.font="10px system-ui";g.textBaseline="top";for(const k of [...new Set([0,Math.ceil(max/2),max])]){g.strokeStyle=c.line;g.beginPath();g.moveTo(0,y(k));g.lineTo(w,y(k));g.stroke();g.fillStyle=c.muted;g.fillText(String(k),3,Math.max(0,y(k)-11));}
  g.fillStyle=c.brand;g.globalAlpha=.12;g.beginPath();g.moveTo(0,bottom);for(let i=0;i<n;i++){g.lineTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));}g.lineTo(w,bottom);g.closePath();g.fill();g.globalAlpha=1;
  g.strokeStyle=c.brand;g.lineWidth=1.5;g.beginPath();for(let i=0;i<n;i++){if(i===0)g.moveTo(0,y(bin.active[i]));else g.lineTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));}g.stroke();
- for(let i=0;i<n;i++){if(bin.active[i]>=2){g.strokeStyle="#d64c52";g.beginPath();g.moveTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));g.stroke();}if(bin.points[i]){g.fillStyle=bin.points[i]>=2?"#d64c52":c.brand;g.beginPath();g.arc(x(i)+.5,y(bin.points[i]),2,0,Math.PI*2);g.fill();}}
+ for(let i=0;i<n;i++){if(bin.active[i]>=2){g.strokeStyle="#c18b31";g.beginPath();g.moveTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));g.stroke();}if(bin.points[i]){g.fillStyle=bin.points[i]>=2?"#c18b31":c.brand;g.beginPath();g.arc(x(i)+.5,y(bin.points[i]),2,0,Math.PI*2);g.fill();}}
  g.fillStyle="#8291a525";if(!mainSeries)g.fillRect(0,0,w,h);else{if(st<mainSeries.from)g.fillRect(0,0,clamp((mainSeries.from-st)/view.span*w,0,w),h);if(en>mainSeries.to){const px=clamp((mainSeries.to-st)/view.span*w,0,w);g.fillRect(px,0,w-px,h);}}
 }
 function overviewKey(){return JSON.stringify([zone,activeJobs()]);}

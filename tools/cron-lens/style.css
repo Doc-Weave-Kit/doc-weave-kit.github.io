@@ -80,3 +80,25 @@
 .cl-timeline-fullscreen{overflow:hidden}
 .cl-timeline-panel.cl-fullscreen{position:fixed;inset:0;z-index:1000;margin:0;overflow:auto;border-radius:0;padding:clamp(12px,3vw,28px);overscroll-behavior:contain}
 @media(max-width:720px){.cl-analysis-plot{margin-left:0}.cl-track-label{height:auto}.cl-summary{gap:6px}.cl-summary .cl-metric{padding:9px 7px}.cl-metric-value{font-size:23px}.cl-timeline-controls{justify-content:flex-start}.cl-control-group:nth-child(2){order:3;width:100%}.cl-zoom-controls{margin-left:auto}.cl-time-heading{font-size:14px}.cl-analysis-heading{gap:4px}.cl-chart-options{gap:8px 12px}}
+
+/* Job footer and mutual exclusion groups */
+.cl-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px;min-width:0}
+.cl-card-footer .cl-message{border:0;padding:0;flex:1;min-width:0}
+.cl-text-link{font:inherit;font-size:13px;color:var(--brand);background:none;border:0;padding:2px 0;white-space:nowrap;text-decoration:underline;text-underline-offset:2px;flex:none}
+.cl-text-link:disabled{opacity:.4;cursor:not-allowed;text-decoration:none}
+.cl-groups-panel summary{cursor:pointer;font-size:21px;font-weight:700}
+.cl-groups-panel summary .cl-hint{font-weight:400}
+.cl-mutex-card .cl-row-top .cl-hint{white-space:nowrap;margin:0}
+.cl-mutex-members{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cl-mutex-list{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:5px}
+.cl-mutex-job{display:flex;align-items:center;gap:8px;padding:6px;cursor:pointer;min-width:0;font-size:14px}
+.cl-mutex-job>span:last-of-type{overflow-wrap:anywhere;flex:1;min-width:0}
+.cl-mutex-job input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--brand);flex:none}
+.cl-mutex-job small{flex:none;margin:0}
+.cl-mutex-job:hover{background:var(--bg)}
+.cl-mutex-members .cl-actions{justify-content:flex-start}
+.cl-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cl-summary .cl-overlap-metric .cl-metric-value{color:#a46b11}
+:root[data-theme=dark] .cl-summary .cl-overlap-metric .cl-metric-value{color:#edb956}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .cl-summary .cl-overlap-metric .cl-metric-value{color:#edb956}}
+@media(max-width:720px){.cl-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
