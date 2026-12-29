@@ -36,18 +36,10 @@ function render(clock,svg){
    return 'M'+(12+14*i)+' '+(66-224*t*(1-t)).toFixed(2)+'l'+((1-2*t)*h*.65).toFixed(2)+' '+h;
   }));
   path(sky,"M12 32q6-6 14-4q9-11 20-1q8-2 14 5M292 33q7-7 15-5q10-12 22-1q9-1 15 6",{class:"atlas-clouds"});
-  const at="translate("+x+" "+y+")";
-  const day=group(sky,{class:"atlas-day-art",transform:at});
-  circle(day,0,0,6.5,paper);
-  for(let i=0;i<8;i++)path(day,"M0 -10v-3",{transform:"rotate("+i*45+")"});
+  // Without geographic coordinates, do not depict an invented sun or moon.
   const night=group(sky,{class:"atlas-night-art"});
-  path(night,"M2 -9A9 9 0 1 0 9 4A8 8 0 0 1 2 -9Z",{transform:at,...paper});
   for(const [sx,sy] of [[24,12],[115,9],[242,10],[332,16],[282,41],[51,46]]){
    if(Math.hypot(sx-x,sy-y)>16)path(night,"M0 -2.5V2.5M-2.5 0H2.5",{class:"atlas-star",transform:"translate("+sx+" "+sy+")"});
-  }
-  for(const period of ["dawn","dusk"]){
-   path(sky,"M-8 3a8 8 0 0 1 16 0M-12 3H12M-7 7H7"+(period==="dawn"?"M0 -9v-4M-10 -4l-3 -3M10 -4l3 -3":"M-3 11H3"),
-    {class:"atlas-"+period+"-art",transform:at});
   }
  }
  function motif(x,y,scale,outline,inside){
