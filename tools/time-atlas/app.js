@@ -838,6 +838,40 @@ for(const button of $("meeting-quick").querySelectorAll("[data-minutes]"))button
  const next=Q.quickStart(target,delta,home(),state.dst,meetingDuration(),meetingAligned(),Date.now());
  if(next!==null)setMeetingStart(next,{exact:true});else syncQuickButtons();
 };
+
+// Capture on the persistent preview container, not the SVG that is rebuilt on
+// every slider update. Preserve vertical touch scrolling until horizontal intent.
+const meetingDragHost=$("meeting-preview");
+let meetingDrag=null;
+function moveMeetingGraph(event){
+ const d=meetingDrag;
+ if(!d||event.pointerId!==d.id)return;
+ const dx=event.clientX-d.x,dy=event.clientY-d.y;
+ if(!d.active){
+  if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){finishMeetingGraph(event);return;}
+  if(Math.abs(dx)<5)return;
+  d.active=true;
+ }
+ const target=d.target+Math.round(dx/d.width*d.minutes)*M;
+ if(target!==d.last){d.last=target;setMeetingStart(target,{within:true});}
+ if(event.cancelable)event.preventDefault();
+}
+function finishMeetingGraph(event){
+ if(!meetingDrag||event.pointerId!==meetingDrag.id)return;
+ const id=meetingDrag.id;meetingDrag=null;
+ if(meetingDragHost.hasPointerCapture(id))meetingDragHost.releasePointerCapture(id);
+}
+meetingDragHost.addEventListener("pointerdown",event=>{
+ const track=event.target.closest(".atlas-meeting-drag-track");
+ if(!track||!event.isPrimary||event.button!==0||!meetingSliderBounds)return;
+ const rect=track.getBoundingClientRect(),target=meetingTarget();
+ if(!rect.width||!meetingChoices.includes(target))return;
+ meetingDrag={id:event.pointerId,x:event.clientX,y:event.clientY,width:rect.width*338/340,minutes:1440+meetingDuration(),target,last:target,active:false};
+ meetingDragHost.setPointerCapture(event.pointerId);
+});
+meetingDragHost.addEventListener("pointermove",moveMeetingGraph);
+for(const type of ["pointerup","pointercancel","lostpointercapture"])meetingDragHost.addEventListener(type,finishMeetingGraph);
+
 function updatePreferredAvailability(){
  const card=$("meeting-preview").querySelector("[data-meeting-start]");
  if(!card)return;
@@ -901,11 +935,11 @@ function renderMeetingSummary(card,s,ids){
  addResultText(block,"p",t(summary.work+"/"+total+" cities working throughout.",summary.work+"/"+total+" 个城市全程处于工作时间。"));
  card.append(block);
 }
-function meetingGraphic(parent,s,ids,cache,anchor=s.start){
+function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
  const figure=document.createElement("figure");figure.className="atlas-meeting-graphic";
  const labels={work:t("Work","工作"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日"),meeting:t("Meeting","会议")};
  const basis=Q.centeredGraphicBounds(anchor,Math.round((s.end-s.start)/M));
- const start=basis.start,end=basis.end,L=12,R=328,x=at=>L+(at-start)/(end-start)*(R-L);
+ const start=basis.start,end=basis.end,L=1,R=339,x=at=>L+(at-start)/(end-start)*(R-L);
  const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst);
  const clock=p=>pad(p.hour)+":"+pad(p.minute);
  const localRange=(a,b)=>clockLabel(a)+" – "+clockLabel(b);
@@ -926,6 +960,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
   const display=clock(part);
   const label=svg("text",{x:x(at),y:12,"text-anchor":i===0?"start":last?"end":"middle",class:"atlas-schedule-label"});label.textContent=display;axis.append(label);
  }
+ if(preferred)axis.classList.add("atlas-meeting-drag-track");
  figure.append(axis);
  const rowRuns=ids.map(id=>{
   const k=id+"|"+start+"|"+end;let runs=cache.get(k);
@@ -951,6 +986,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  }
  for(const at of basis.ticks)aggregateGraph.append(svg("line",{x1:x(at),y1:1,x2:x(at),y2:33,class:"atlas-schedule-grid"}));
  aggregateGraph.append(svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:30,rx:2,class:"atlas-schedule-meeting"}));
+ if(preferred)aggregateGraph.classList.add("atlas-meeting-drag-track");
  aggregate.append(aggregateGraph);figure.append(aggregate);
  for(const [index,id] of ids.entries()){
   const city=byId.get(id),row=document.createElement("div");row.className="atlas-meeting-graph-row";
@@ -973,6 +1009,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
   for(const at of basis.ticks)graph.append(svg("line",{x1:x(at),y1:1,x2:x(at),y2:25,class:"atlas-schedule-grid"}));
   const outline=svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:22,rx:2,class:"atlas-schedule-meeting"});
   const tip=svg("title");tip.textContent=labels.meeting+": "+range.title;outline.append(tip);graph.append(outline);
+  if(preferred)graph.classList.add("atlas-meeting-drag-track");
   row.append(graph);figure.append(row);
  }
  const legend=document.createElement("div");legend.className="atlas-meeting-legend";
@@ -988,7 +1025,7 @@ function renderMeetingSlot(parent,s,ids,duration,label,preferred=false,graphicCa
  addResultText(card,"h3",label);
  const range=addResultText(card,"p",Q.compactMeetingRange(s.start,s.end,home(),state.dst,state.format,zh()));range.className="atlas-meeting-range";range.title=localLabel(s.start,state.home)+" – "+localLabel(s.end,state.home);
  renderMeetingSummary(card,s,ids);
- meetingGraphic(card,s,ids,graphicCache,preferred&&meetingSliderBounds?meetingSliderBounds.anchor:s.start);
+ meetingGraphic(card,s,ids,graphicCache,preferred&&meetingSliderBounds?meetingSliderBounds.anchor:s.start,preferred);
  for(let i=0;i<ids.length;i++){
   const p=s.per[i],id=ids[i];
   let detail=p.outside?t(" · outside work: "," · 非工作时间：")+p.outside+t(" min"," 分钟"):t(" · working"," · 工作中");

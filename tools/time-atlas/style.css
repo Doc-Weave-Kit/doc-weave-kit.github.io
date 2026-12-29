@@ -683,3 +683,7 @@ html[lang=zh-CN] :is(.atlas-head h1,.atlas-city h2,.atlas-typography-city strong
  .atlas-card[data-period=dusk] .atlas-sky .atlas-dusk-art{opacity:.95}
  .atlas-card[data-period=night] .atlas-sky .atlas-night-art{opacity:.92}
 }
+
+/* Meeting graphs align to the same content edges as the summary. */
+.atlas-meeting-graph-head,.atlas-meeting-graphic figcaption,.atlas-meeting-legend{padding-inline:0}
+.atlas-meeting-drag-track{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
