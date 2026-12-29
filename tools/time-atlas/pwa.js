@@ -5,6 +5,9 @@ const $=id=>document.getElementById(id),t=(en,zh)=>document.documentElement.lang
 const VERSION=document.querySelector('meta[name="time-atlas-version"]').content;
 const status=$("atlas-offline-status"),notice=$("atlas-update-notice"),applyButtons=[$("atlas-apply-update"),$("atlas-settings-update")],check=$("atlas-check-update");
 let registration=null,installing=false,checking=false,failed=false,lastCheck=0,applying=false,applyTimer=0;
+const footer=$("atlas-footer-version"),footerStatus=$("atlas-footer-update-status");let autoApply=false,footerTimer=0;
+function footerMessage(en,zh){clearTimeout(footerTimer);footerStatus.textContent=t(en,zh);footerTimer=setTimeout(()=>{footerStatus.textContent="";},5000);}
+function finishFooter(){if(!autoApply)return;if(applying)return;if(registration?.waiting&&sw?.controller){apply();return;}if(checking||installing||registration?.installing)return;autoApply=false;footerMessage(failed?"Update failed":"Up to date",failed?"更新失败":"已是最新版本");render();}
 const sw=navigator.serviceWorker;
 let started=false,progress=null,retryTimer=0;
 let hadController=!!sw?.controller;
@@ -13,7 +16,7 @@ function render(){
  const ready=!!sw?.controller, waiting=!!registration?.waiting;
  notice.hidden=!waiting||!ready;$("atlas-settings-update").hidden=!waiting||!ready;
  for(const b of applyButtons)b.disabled=applying;
- check.disabled=!sw||checking||installing||applying||!navigator.onLine;
+ check.disabled=!sw||checking||installing||applying||!navigator.onLine;footer.disabled=autoApply||applying;footer.title=t("Check for updates and apply automatically","检查并自动应用更新");footer.setAttribute("aria-label",t("Version "+VERSION+" — check for updates","版本 "+VERSION+" — 检查更新"));
  let msg;
  if(!sw)msg=t("Offline storage is not supported by this browser.","此浏览器不支持离线缓存。");
  else if(applying)msg=t("Applying update…","正在应用更新…");
@@ -34,7 +37,7 @@ function watch(worker){
   installing=worker.state==="installing";
   if(worker.state==="redundant"&&!registration?.waiting){failed=true;installing=false;retry();}
   if(worker.state==="installed"||worker.state==="activated"){failed=false;installing=false;}
-  render();
+  render();if(autoApply)queueMicrotask(finishFooter);
  };
  worker.addEventListener("statechange",onState);onState();
 }
@@ -52,18 +55,27 @@ async function checkForUpdate(force=false){
  lastCheck=Date.now();checking=true;failed=false;render();
  try{if(!registration?.active)await init();else{repair();await registration.update();}}
  catch{failed=true;}
- finally{checking=false;render();}
+ finally{checking=false;render();if(autoApply)finishFooter();}
 }
 function apply(){
  if(!registration?.waiting||applying)return;
- applying=true;render();
+ applying=true;if(autoApply)footerMessage("Applying update…","正在更新…");render();
  try{registration.waiting.postMessage({type:"TIME_ATLAS_APPLY_UPDATE"});}
- catch{applying=false;failed=true;render();return;}
+ catch{applying=false;failed=true;autoApply=false;footerMessage("Update failed","更新失败");render();return;}
  clearTimeout(applyTimer);
- applyTimer=setTimeout(()=>{if(applying){applying=false;failed=true;render();}},15000);
+ applyTimer=setTimeout(()=>{if(applying){applying=false;failed=true;autoApply=false;footerMessage("Update failed","更新失败");render();}},15000);
 }
 for(const b of applyButtons)b.onclick=apply;
 check.onclick=()=>checkForUpdate(true);
+footer.onclick=async()=>{
+ if(!sw){footerMessage("Updates unavailable","不支持更新");return;}
+ if(!navigator.onLine){footerMessage("Offline","当前离线");return;}
+ autoApply=true;footerMessage("Checking…","正在检查…");render();
+ if(!started){await window.atlasPainted;autoApply=false;footerMessage("Please try again shortly","初始化中，请稍后重试");render();return;}
+ if(registration?.waiting&&sw.controller){apply();return;}
+ if(!checking&&!installing&&!registration?.installing)await checkForUpdate(true);
+ finishFooter();
+};
 if(sw)sw.addEventListener("controllerchange",()=>{
  clearTimeout(applyTimer);
  // A first installation must not interrupt the user's session. An activated update reloads
@@ -86,7 +98,7 @@ let reportNumber=0;
 sw?.addEventListener("message",async ({data})=>{
  if(data?.type!=="atlas-cache")return;
  if(data.version!==VERSION){
-  if(data.state==="invalid-update"){applying=false;failed=true;registration?.waiting?.postMessage({type:"atlas-repair"});}
+  if(data.state==="invalid-update"){applying=false;failed=true;autoApply=false;footerMessage("Update failed","更新失败");registration?.waiting?.postMessage({type:"atlas-repair"});render();}
   return;
  }
  const sequence=++reportNumber;

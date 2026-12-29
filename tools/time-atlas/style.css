@@ -644,9 +644,9 @@ html[lang=zh-CN] :is(.atlas-city h2,.atlas-home,.atlas-landmark,.atlas-meeting-q
 .atlas-ruler-date{font-weight:600}
 
 /* Bundled, unmodified SIL OFL 1.1 variable fonts. No CDN requests. */
-@font-face{font-family:"Atlas Inter";src:url("./fonts/inter.woff2?v=20261229-73") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Atlas Manrope";src:url("./fonts/manrope.woff2?v=20261229-73") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
-@font-face{font-family:"Atlas Geist";src:url("./fonts/geist.woff2?v=20261229-73") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Inter";src:url("./fonts/inter.woff2?v=20261229-74") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Manrope";src:url("./fonts/manrope.woff2?v=20261229-74") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Geist";src:url("./fonts/geist.woff2?v=20261229-74") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root[data-atlas-typography=classic]{--atlas-ui:"Atlas Inter",var(--atlas-system);--atlas-font-cn:"Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:var(--atlas-font-cn)}
 :root[data-atlas-typography=modern]{--atlas-ui:"Atlas Inter",var(--atlas-system);--atlas-display:"Atlas Manrope",var(--atlas-ui);--atlas-font-cn:"Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:"Atlas Manrope","Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif}
 :root[data-atlas-typography=minimal]{--atlas-ui:"Atlas Geist",var(--atlas-system);--atlas-font-cn:"Atlas Geist",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:var(--atlas-font-cn)}
@@ -701,7 +701,7 @@ dialog::backdrop{touch-action:none}
 .atlas-card[data-solar]{--period-motion:0s}
 /* Inherit the card's actual ink (including any in-flight transition).
    Do not interpolate a separate illustration color. */
-.atlas-card .atlas-sky{color:inherit!important;opacity:1}
+.atlas-card .atlas-sky{color:inherit!important;opacity:.75}
 .atlas-card .atlas-sky :is(.atlas-day-art,.atlas-dawn-art,.atlas-dusk-art,.atlas-night-art,.atlas-sky-moon){color:inherit!important}
 .atlas-card[data-solar] .atlas-clouds{opacity:var(--sky-cloud)!important}
 .atlas-phase{display:block;width:19px;height:19px}
@@ -709,7 +709,7 @@ dialog::backdrop{touch-action:none}
 .atlas-card[data-solar] .atlas-night-art>path:first-child{display:none!important}
 .atlas-card[data-solar] .atlas-sky :is(.atlas-day-art,.atlas-night-art){display:inline!important}
 .atlas-card[data-solar] .atlas-sky-moon path{stroke:none}
-.atlas-card[data-solar] .atlas-sky{opacity:1}
+.atlas-card[data-solar] .atlas-sky{opacity:.75}
 .atlas-compact .atlas-card .atlas-sky,.atlas-compact .atlas-card[data-solar] .atlas-sky{opacity:.20}
 #sky-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0}
 #sky-summary .atlas-phase{width:34px;height:34px}
@@ -784,3 +784,5 @@ dialog::backdrop{touch-action:none}
 .atlas-location-pin{display:inline-block;width:.78em;height:.78em;vertical-align:-.02em;margin-inline-end:.22em;flex:none}
 #sky-phase-option{margin:4px 0 12px}
 #location-review-dialog .atlas-dialog-body{padding-top:12px}
+
+#sky-solar-option{margin:4px 0 12px}.atlas-version-link{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.atlas-version-link:disabled{cursor:default;opacity:.65}#atlas-footer-update-status:not(:empty){margin-inline-start:6px}

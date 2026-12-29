@@ -639,7 +639,7 @@ function skyDetails(){
  const c=detailCity,site=point(c),ms=instant(),list=$("sky-events"),summary=$("sky-summary");
  const info=$("sky-context"),date=$("sky-date"),loc=$("sky-location");
  $("sky-title").textContent=name(c)+t(" · Sun & Moon"," · 日月详情");
- list.replaceChildren();summary.replaceChildren();loc.hidden=true;date.textContent="";$("sky-phase-option").hidden=sharedView||c.id!==state.home;$("sky-show-phase").checked=state.showPhase;
+ list.replaceChildren();summary.replaceChildren();loc.hidden=true;date.textContent="";$("sky-phase-option").hidden=sharedView;$("sky-show-phase").checked=state.showPhase;$("sky-solar-option").hidden=sharedView;$("sky-show-solar").checked=state.showSolar;
  if(!window.AtlasAstro||!window.AtlasSky){
   info.textContent=t("Preparing astronomy data. Reconnect if the download was interrupted.","正在准备天文数据。如下载中断，请重新联网。");
   return;
@@ -971,6 +971,7 @@ function syncSettings(){
 function openSettings(){if(lockedShare)return;finishMotion();syncSettings();for(const section of $("settings-dialog").querySelectorAll(".atlas-settings-fold"))section.open=false;openDialog("settings-dialog");
 }
 $("sky-show-phase").onchange=()=>{state.showPhase=$("sky-show-phase").checked;$("show-phase").checked=state.showPhase;syncSky();persist();update();};
+$("sky-show-solar").onchange=()=>{state.showSolar=$("sky-show-solar").checked;$("show-solar").checked=state.showSolar;syncSky();persist();update();};
 for(const section of $("settings-dialog").querySelectorAll(".atlas-settings-fold"))section.addEventListener("toggle",()=>{
  if(!section.open||!$("settings-dialog").open)return;
  requestAnimationFrame(()=>{
