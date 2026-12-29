@@ -1520,6 +1520,13 @@ function rememberCities(ids){
  try{localStorage.setItem(recentCityKey,JSON.stringify(recentCityIds));}catch{}
 }
 let cityMode="add",cityCategory="cities",draftCities=[],homeDraftMode="browser",homeDraftId=null,homeDraftPoint=null,homeRequest=0;
+function nearbyHomeCities(lat,lon){
+ const rad=Math.PI/180;
+ return cities.filter(c=>Number.isFinite(c.lat)&&Number.isFinite(c.lon)).map(c=>{
+  const a=Math.sin((c.lat-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(c.lat*rad)*Math.sin((c.lon-lon)*rad/2)**2;
+  return {c,km:12742*Math.asin(Math.sqrt(Math.max(0,Math.min(1,a))))};
+ }).sort((a,b)=>a.km-b.km).slice(0,5);
+}
 function syncHomePicker(){
  const isHome=cityMode==="home",manual=!isHome||homeDraftMode==="manual";
  $("home-source").hidden=!isHome;$("home-browser").hidden=!isHome||homeDraftMode!=="browser";$("home-location").hidden=!isHome||homeDraftMode!=="location";$("city-manual").hidden=!manual;
@@ -1527,8 +1534,15 @@ function syncHomePicker(){
  const c=byId.get(homeDefault);
  $("home-browser-zone").textContent=browserZone+" · UTC"+E.offsetLabel(E.effective(instant(),c,state.dst));
  $("home-browser-city").textContent=name(c);
- $("home-location-result").textContent=homeDraftPoint?name(byId.get(homeDraftId))+" · "+homeDraftPoint.lat.toFixed(3)+", "+homeDraftPoint.lon.toFixed(3):"";
- $("city-save").disabled=isHome&&homeDraftMode==="location"&&!homeDraftPoint;
+ $("home-location-result").textContent=homeDraftPoint?t("Latitude: ","纬度：")+homeDraftPoint.lat.toFixed(5)+" · "+t("Longitude: ","经度：")+homeDraftPoint.lon.toFixed(5):"";
+ const list=$("home-nearby");list.replaceChildren();list.hidden=!homeDraftPoint;$("home-nearby-title").hidden=!homeDraftPoint;
+ if(homeDraftPoint)for(const {c,km} of nearbyHomeCities(homeDraftPoint.lat,homeDraftPoint.lon)){
+  const b=document.createElement("button"),label=document.createElement("span"),info=document.createElement("small"),check=document.createElement("span");
+  b.type="button";b.className="atlas-btn city-option";b.setAttribute("aria-pressed",String(c.id===homeDraftId));b.classList.toggle("city-selected",c.id===homeDraftId);
+  label.textContent=name(c);info.textContent=(km<10?km.toFixed(1):Math.round(km))+" km · UTC"+E.offsetLabel(E.effective(instant(),c,state.dst));check.className="atlas-city-check";check.textContent="✓";check.hidden=c.id!==homeDraftId;check.setAttribute("aria-hidden","true");
+  b.append(label,info,check);b.onclick=()=>{homeDraftId=c.id;homeDraftPoint={...homeDraftPoint,id:c.id,zone:c.zone};syncHomePicker();};list.append(b);
+ }
+ $("city-save").disabled=isHome&&homeDraftMode==="location"&&(!homeDraftPoint||!homeDraftId);
 }
 $("home-source").onclick=e=>{
  const b=e.target.closest("button[data-source]");if(!b)return;
@@ -1538,15 +1552,13 @@ $("home-source").onclick=e=>{
 $("home-locate").onclick=()=>{
  const serial=++homeRequest,b=$("home-locate");
  const fail=()=>{if(serial!==homeRequest)return;b.disabled=false;$("home-location-result").textContent=t("Location unavailable. Your home clock is unchanged.","无法获取定位，当前时钟保持不变。");};
- if(!navigator.geolocation)return fail();b.disabled=true;
+ if(!navigator.geolocation)return fail();b.disabled=true;homeDraftId=null;homeDraftPoint=null;syncHomePicker();
  navigator.geolocation.getCurrentPosition(({coords})=>{
   if(serial!==homeRequest||!$("city-dialog").open||homeDraftMode!=="location")return;
   const lat=coords.latitude,lon=coords.longitude;
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return fail();
-  const rad=Math.PI/180,score=c=>Math.sin(lat*rad)*Math.sin(c.lat*rad)+Math.cos(lat*rad)*Math.cos(c.lat*rad)*Math.cos((lon-c.lon)*rad);
-  const candidates=cities.filter(c=>Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&E.canonical(c.zone)===canon);
-  const nearest=candidates.reduce((best,c)=>!best||score(c)>score(best)?c:best,null)||byId.get(homeDefault);
-  homeDraftId=nearest.id;homeDraftPoint={id:nearest.id,lat,lon,zone:nearest.zone};b.disabled=false;syncHomePicker();
+  if(!nearbyHomeCities(lat,lon).length)return fail();
+  homeDraftId=null;homeDraftPoint={lat,lon};b.disabled=false;syncHomePicker();
  },fail,{maximumAge:60000,timeout:12000});
 };
 function syncCityCategory(){for(const b of $("city-category").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.category===cityCategory));}

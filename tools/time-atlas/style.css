@@ -644,9 +644,9 @@ html[lang=zh-CN] :is(.atlas-city h2,.atlas-home,.atlas-landmark,.atlas-meeting-q
 .atlas-ruler-date{font-weight:600}
 
 /* Bundled, unmodified SIL OFL 1.1 variable fonts. No CDN requests. */
-@font-face{font-family:"Atlas Inter";src:url("./fonts/inter.woff2?v=20261229-71") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Atlas Manrope";src:url("./fonts/manrope.woff2?v=20261229-71") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
-@font-face{font-family:"Atlas Geist";src:url("./fonts/geist.woff2?v=20261229-71") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Inter";src:url("./fonts/inter.woff2?v=20261229-72") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Manrope";src:url("./fonts/manrope.woff2?v=20261229-72") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Geist";src:url("./fonts/geist.woff2?v=20261229-72") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root[data-atlas-typography=classic]{--atlas-ui:"Atlas Inter",var(--atlas-system);--atlas-font-cn:"Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:var(--atlas-font-cn)}
 :root[data-atlas-typography=modern]{--atlas-ui:"Atlas Inter",var(--atlas-system);--atlas-display:"Atlas Manrope",var(--atlas-ui);--atlas-font-cn:"Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:"Atlas Manrope","Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif}
 :root[data-atlas-typography=minimal]{--atlas-ui:"Atlas Geist",var(--atlas-system);--atlas-font-cn:"Atlas Geist",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:var(--atlas-font-cn)}
@@ -759,3 +759,21 @@ dialog::backdrop{touch-action:none}
 .atlas-home-source-panel{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow-wrap:anywhere}
 .atlas-home-source-panel p{margin:0}.atlas-home-source-panel #home-locate{justify-self:start}
 #city-manual{display:flex;flex-direction:column;gap:10px;min-height:0}
+
+/* Independent scroll regions and opaque modal footers. */
+#settings-dialog{height:min(680px,85dvh,calc(100dvh - 28px))}
+#settings-dialog .atlas-dialog-body{flex:1 1 0;min-height:0;overflow-y:auto;padding-top:12px;padding-bottom:12px}
+#settings-dialog .atlas-fixed-footer,#city-dialog .atlas-fixed-footer{flex:0 0 auto;margin:0;padding:10px 20px 12px;border-top:1px solid var(--line);background:var(--paper)}
+#city-dialog .atlas-dialog-body{flex:0 1 auto;min-height:0;overflow-y:auto;padding:12px 20px;gap:10px}
+#city-dialog #home-source{margin:0;flex:0 0 auto}
+#city-dialog .atlas-home-source-panel{gap:6px;padding:12px}
+#city-dialog .atlas-home-source-panel .hint{line-height:1.4}
+#city-dialog #home-browser-zone{font-size:15px}
+#city-dialog #home-browser-city{font-size:16px}
+#city-dialog #home-nearby{display:grid;gap:4px}
+#city-dialog #home-nearby .city-option{padding:8px;min-height:38px}
+#city-dialog #home-location-result{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#city-dialog #home-location-result:empty{display:none}
+#city-dialog #city-manual{flex:0 0 auto}
+#city-dialog .city-results{max-height:40dvh;overflow-y:auto}
+@media(max-width:360px){#city-dialog .atlas-dialog-body,#settings-dialog .atlas-fixed-footer,#city-dialog .atlas-fixed-footer{padding-inline:14px}}
