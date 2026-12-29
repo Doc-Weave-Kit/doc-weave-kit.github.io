@@ -563,13 +563,36 @@ function observeCards(){
  }
  queueSky();
 }
+function diskIcon(){
+ const icon=svg("svg",{class:"atlas-phase",viewBox:"-12 -12 24 24","aria-hidden":"true"});
+ icon.append(svg("circle",{r:10,fill:"currentColor","fill-opacity":.12,stroke:"currentColor","stroke-width":1.3}),svg("path",{fill:"currentColor"}));
+ return icon;
+}
+function drawDisk(icon,phase,angle){
+ const path=icon.lastChild;
+ const d=AtlasSky.disk(phase.light);
+ if(d)path.setAttribute("d",d);else path.removeAttribute("d");
+ path.setAttribute("transform","rotate("+angle+")");
+}
+function phaseText(phase){
+ return AtlasSky.phaseLabel(phase.angle,zh())+" · "+(phase.light*100).toFixed(1)+"%";
+}
+function drawPhase(ref,ms,site){
+ const phase=AtlasAstro.phase(ms),pos=AtlasAstro.hasPoint(site)?AtlasAstro.position(ms,site):null;
+ const angle=pos?pos.limb:phase.angle>180?180:0;
+ drawDisk(ref.phase.firstChild,phase,angle);
+ ref.phase.title=phaseText(phase);
+ ref.phase.setAttribute("aria-label",name(ref.c)+" · "+ref.phase.title);
+ return {phase,pos};
+}
 function paintSky(ref,ms,dark){
  const {c,a}=ref,site=point(c);
  const key=[ms,site.lat,site.lon,dark,state.dst].join("/");
  if(key===ref.skyKey)return;
  ref.skyKey=key;
- if(!AtlasAstro.valid(ms)||!AtlasAstro.hasPoint(site))return;
- const pos=AtlasAstro.position(ms,site);
+ if(!AtlasAstro.valid(ms))return;
+ const {phase,pos}=drawPhase(ref,ms,site);
+ if(!pos)return;
  const tone=AtlasSky.palette(pos.sun.alt,pos.motion,dark);
  const color=rgb=>"rgb("+rgb.join(",")+")";
  a.dataset.solar="true";
@@ -607,7 +630,9 @@ function renderCards(){
   if(lockedShare)q(".atlas-action-group").hidden=true;
   edit.onclick=()=>openDate(c);
   modify.onclick=()=>{if(lockedShare)return;if(isHome)openCity("home");else removeCityCard(id,a);};
-  cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status"),changeLabel:q(".atlas-clock-change"),meetingEnd:q(".atlas-meeting-end"),homeOffset});frag.append(a);
+  const phase=document.createElement("span");phase.className="atlas-phase-slot";phase.append(diskIcon());
+  landmark.before(phase);
+  cardRefs.push({c,a,phase,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status"),changeLabel:q(".atlas-clock-change"),meetingEnd:q(".atlas-meeting-end"),homeOffset});frag.append(a);
  }
  $("cards").replaceChildren(frag);observeCards();loadSelected();syncSky();setSortMode(sortMode);
 }

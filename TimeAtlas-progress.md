@@ -15,3 +15,6 @@ Base 277cb5b / 20261229-59. Follow TimeAtlas-todo.md in order. Each release must
 
 ## 20261229-62 — solar palette
 Visible and near-viewport cards use selected-instant topocentric positions. OKLab interpolation and contrast tests pass across both themes. Chromium 6-card paint, theme and compact toggles checked. Warm V8 probe for six observers and one phase took ~0.24 ms per sample, so no worker. Next: continuous disk then sky visibility.
+
+## 20261229-63 — phase indicator
+Selected UTC phase shared across cards. Continuous SVG with observer rotation, eight labels in both languages. Extrema and sector tests, Chromium smoke passed. Next: project sky objects separately from the phase indicator.

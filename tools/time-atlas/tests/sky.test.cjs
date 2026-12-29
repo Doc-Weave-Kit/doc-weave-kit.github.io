@@ -12,3 +12,18 @@ test("contrast and continuity around solar anchors and transit",()=>{
   }
  }
 });
+test("moon disk has stable extrema and eight bilingual sectors",()=>{
+ const {disk,phaseLabel}=AtlasSky;
+ assert.equal(disk(0),"");
+ assert.equal(disk(.5),"M0 -10A10 10 0 0 1 0 10L0 -10Z");
+ assert.equal(disk(1),"M0 -10A10 10 0 0 1 0 10A10 10 0 0 1 0 -10Z");
+ for(let i=0;i<=1000;i++)assert.doesNotMatch(disk(i/1000),/NaN|Infinity|A0 /);
+ for(const zh of [true,false]){
+  const labels=Array.from({length:8},(_,i)=>phaseLabel(i*45,zh));
+  assert.equal(new Set(labels).size,8);
+  for(let i=0;i<8;i++){
+   assert.equal(phaseLabel(45*i+22.499,zh),labels[i]);
+   assert.equal(phaseLabel(45*i+22.5,zh),labels[(i+1)%8]);
+  }
+ }
+});

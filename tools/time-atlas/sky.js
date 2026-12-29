@@ -54,5 +54,21 @@ function palette(alt,motion,dark){
  }
  return {bg,ink,line,sun,moon,morning,twilight,day};
 }
-root.AtlasSky={palette,contrast,smooth};
+const names=[
+ ["New moon","新月"],["Waxing crescent","蛾眉月"],["First quarter","上弦月"],
+ ["Waxing gibbous","盈凸月"],["Full moon","满月"],["Waning gibbous","亏凸月"],
+ ["Last quarter","下弦月"],["Waning crescent","残月"]
+];
+function phaseLabel(angle,zh){
+ return names[Math.floor((((angle%360)+360)%360+22.5)/45)%8][zh?1:0];
+}
+// A right-facing illuminated disk. Rotate the whole path toward the bright limb.
+function disk(light){
+ if(!Number.isFinite(light)||light<=0)return "";
+ const outer="M0 -10A10 10 0 0 1 0 10";
+ if(light>=1)return outer+"A10 10 0 0 1 0 -10Z";
+ const width=10*(1-2*light);
+ return outer+(Math.abs(width)<1e-6?"L0 -10":"A"+Math.abs(width)+" 10 0 0 "+(width<0?1:0)+" 0 -10")+"Z";
+}
+root.AtlasSky={disk,phaseLabel,palette,contrast,smooth};
 })(globalThis);
