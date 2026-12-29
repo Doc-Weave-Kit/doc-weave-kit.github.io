@@ -906,11 +906,18 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
  const labels={work:t("Work","工作"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日"),meeting:t("Meeting","会议")};
  const basis=Q.centeredGraphicBounds(anchor,Math.round((s.end-s.start)/M));
  const start=basis.start,end=basis.end,L=12,R=328,x=at=>L+(at-start)/(end-start)*(R-L);
- const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst),homeMeeting=E.local(s.start,home(),state.dst);
+ const homeStart=E.local(start,home(),state.dst),homeEnd=E.local(end,home(),state.dst);
  const clock=p=>pad(p.hour)+":"+pad(p.minute);
  const localRange=(a,b)=>clockLabel(a)+" – "+clockLabel(b);
- const shortDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",month:"short",day:"numeric"}),fullDate=new Intl.DateTimeFormat(locale(),{timeZone:"UTC",weekday:"short",year:"numeric",month:"short",day:"numeric"});
- const dateTag=p=>(p.year===homeMeeting.year?shortDate:fullDate).format(E.utc(p));
+ const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+ const weekdays=zh()?["周日","周一","周二","周三","周四","周五","周六"]:["Su","Mo","Tu","We","Th","Fr","Sa"];
+ const dateTag=(a,b)=>{
+  const weekday=weekdays[new Date(E.utc(a)).getUTCDay()],crossYear=a.year!==b.year,crossMonth=crossYear||a.month!==b.month,crossDay=G.dateKey(a)!==G.dateKey(b);
+  const first=zh()?(crossYear?a.year+"年":"")+a.month+"月"+a.day: (crossYear?a.year+" ":"")+months[a.month-1]+a.day;
+  if(!crossDay)return weekday+" "+first+(zh()?"日":"");
+  const last=zh()?(crossYear?b.year+"年":"")+(crossMonth?b.month+"月":"")+b.day+"日":(crossYear?b.year+" ":"")+(crossMonth?months[b.month-1]:"")+b.day;
+  return weekday+" "+first+" → "+last;
+ };
  // Retain the complete axis date range as a tooltip, not an extra visible row.
  figure.title=name(home())+" · "+dateText(homeStart,true)+(G.dateKey(homeStart)!==G.dateKey(homeEnd)?" – "+dateText(homeEnd,true):"")+(state.dst?"":" · "+t("DST Off","夏令时关闭"));
  const axis=svg("svg",{viewBox:"0 0 340 18",class:"atlas-meeting-axis","aria-hidden":"true"});
@@ -951,14 +958,12 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start){
   const local=at=>E.local(at,city,state.dst),from=local(s.start),to=local(s.end);
   const identity=document.createElement("div"),title=document.createElement("strong"),range=document.createElement("span");
   identity.className="atlas-meeting-city-label";title.textContent=name(city);identity.append(title);
-  const otherDay=G.dateKey(from)!==G.dateKey(homeMeeting),crossDay=G.dateKey(from)!==G.dateKey(to);
-  if(otherDay||crossDay){
-   const tag=document.createElement("small");tag.className="atlas-meeting-date-tag";
-   tag.textContent=dateTag(from)+(crossDay?" → "+dateTag(to):"");identity.append(tag);
-  }
+  const details=document.createElement("div"),tag=document.createElement("small");
+  details.className="atlas-meeting-local-details";tag.className="atlas-meeting-date-tag";
+  tag.textContent=dateTag(from,to);
   range.className="atlas-meeting-local-range";range.textContent=localRange(from,to);
-  range.title=localLabel(s.start,id)+" – "+localLabel(s.end,id);
-  head.append(identity,range);row.append(head);
+  range.title=localLabel(s.start,id)+" – "+localLabel(s.end,id);tag.title=range.title;
+  details.append(tag,range);head.append(identity,details);row.append(head);
   const graph=svg("svg",{viewBox:"0 0 340 26",role:"img","aria-label":name(city)+": "+range.title});
   for(const run of rowRuns[index]){
    const rect=svg("rect",{x:x(run.start),y:5,width:x(run.end)-x(run.start),height:16,class:"atlas-schedule-"+run.code});
