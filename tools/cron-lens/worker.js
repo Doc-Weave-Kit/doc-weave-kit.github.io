@@ -1,4 +1,4 @@
-importScripts("./engine.js?v=20261229-5");
+importScripts("./engine.js?v=20261229-6");
 const E=CronLensEngine, cache=new Map(), MAX_PER_JOB=2500;
 function parse(j){const key=j.mode+"\n"+j.expr;let c=cache.get(key);if(!c){c=E.parse(j.expr,j.mode);if(cache.size>120)cache.clear();cache.set(key,c);}return c;}
 self.onmessage=({data:m})=>{
@@ -24,6 +24,7 @@ self.onmessage=({data:m})=>{
    const clipped=events.map(e=>e.end>e.start?{id:e.id,start:Math.max(from,e.start),end:Math.min(to,e.end)}:e);
    const mutexConflicts=[];
    for(const g of m.mutexGroups||[]){const ids=new Set(g.members),matched=clipped.filter(e=>ids.has(e.id)),o=E.overlap(matched);if(o.regions.length||o.points.length)mutexConflicts.push({id:g.id,regions:o.regions,points:o.points,max:o.max});}
+   for(const j of m.jobs){if(j.reentrant!==false)continue;const o=E.overlap(clipped.filter(e=>e.id===j.id));if(o.regions.length||o.points.length)mutexConflicts.push({id:j.id,kind:"reentry",regions:o.regions,points:o.points,max:o.max});}
    self.postMessage({id:m.id,type:m.type,from,to,events,truncated,overlap:E.overlap(clipped),mutexConflicts});return;
   }
  }catch(e){self.postMessage({id:m.id,type:m.type,error:e.message,zh:e.zh});}

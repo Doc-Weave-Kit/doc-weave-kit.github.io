@@ -15,3 +15,7 @@ The icon beside the expression opens a transactional editor. Linux, Spring and Q
 ## Default examples and reset
 
 Reset replaces all jobs and mutual exclusion groups with Data Sync (02:00 daily, 1 hour), Refreshing Cache (every two hours from midnight, 2 minutes), and Daily Report (08:00 daily, instantaneous trigger). All use Quartz. The first two jobs share one mutual exclusion group; the report is independent. Existing saved configurations remain unchanged until reset. The selected timezone and display preferences are retained. When changing the displayed version, update the local asset version query strings in index.html, the worker URL in app.js, and the engine import URL in worker.js to prevent mixed cached releases.
+
+## Time zones and reentry
+
+The dropdown includes 54 curated cities with the UTC offset at the time the list is rendered, followed by fixed UTC offsets. City schedules use IANA time zones and DST; fixed offsets never change. Previously saved IANA zones outside the list are retained. Reentrant is enabled by default for existing and new jobs; disable it to flag overlapping executions of that same job, independent of group membership. Mutual exclusion groups still enforce their own one-execution rule, and a violation of both rules is counted for each rule.

@@ -4,12 +4,12 @@ const KEY="dwk-cron-lens-v1",MAX_JOBS=50,DAY=E.DAY,MIN_SPAN=10000,MAX_SPAN=366*D
 const palette=["#3478df","#1c9b83","#d58a25","#9864d1","#df627e","#0b9ac4","#9b9c31","#b16c46","#6079b8","#cc5660","#2f8560","#a458bd"];
 const units={s:1000,m:60000,h:3600000,d:DAY};
 const zoneDefault=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
-function validZone(z){try{new Intl.DateTimeFormat("en",{timeZone:z});return true}catch{return false}}
+function validZone(z){if(E.fixedOffset(z)!==null)return true;try{new Intl.DateTimeFormat("en",{timeZone:z});return true}catch{return false}}
 let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch{}
 const timelinePrefs={concurrency:stored.timeline?.concurrency!==false,overview:stored.timeline?.overview!==false,grid:stored.timeline?.grid!==false,row:[32,48,64].includes(stored.timeline?.row)?stored.timeline.row:48};
 let seq=0;const usedIds=new Set();
 function restoreId(id){if(typeof id==="string"&&/^j[\w-]{1,100}$/.test(id)&&!usedIds.has(id)){usedIds.add(id);return id;}let next;do{next="j"+Date.now().toString(36)+"-"+(++seq)}while(usedIds.has(next));usedIds.add(next);return next;}
-function newJob(expr="",mode="auto",i=0){return {id:restoreId(),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",collapsed:false};}
+function newJob(expr="",mode="auto",i=0){return {id:restoreId(),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",reentrant:true,collapsed:false};}
 function defaultJobs(){
  const examples=[newJob("0 0 2 * * ?","quartz",0),newJob("0 0 0/2 * * ?","quartz",1),newJob("0 0 8 * * ?","quartz",2)];
  Object.assign(examples[0],{name:"Data Sync",duration:1,unit:"h"});
@@ -17,21 +17,21 @@ function defaultJobs(){
  Object.assign(examples[2],{name:"Daily Report",duration:0,unit:"m"});
  return examples;
 }
-let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",collapsed:j.collapsed===true})):defaultJobs();
+let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",reentrant:j.reentrant!==false,collapsed:j.collapsed===true})):defaultJobs();
 const MAX_GROUPS=50;
 const groupIds=new Set();
 function groupId(value){let id=typeof value==="string"&&/^g[\w-]{1,100}$/.test(value)?value:"";if(!id||groupIds.has(id)){do{id="g"+Date.now().toString(36)+"-"+(++seq)}while(groupIds.has(id));}groupIds.add(id);return id;}
 function defaultMutexGroups(exampleJobs){return [{id:groupId(),name:"Data Sync / Refreshing Cache",members:exampleJobs.slice(0,2).map(j=>j.id),collapsed:true}];}
 let mutexGroups=Array.isArray(stored.jobs)&&Array.isArray(stored.mutexGroups)?stored.mutexGroups.slice(0,MAX_GROUPS).filter(g=>g&&typeof g==="object").map(g=>({id:groupId(g.id),name:String(g.name||"").slice(0,100),members:[...new Set(Array.isArray(g.members)?g.members.filter(id=>jobs.some(j=>j.id===id)):[])],collapsed:g.collapsed!==false})):Array.isArray(stored.jobs)?[]:defaultMutexGroups(jobs);
 let zone=typeof stored.zone==="string"&&validZone(stored.zone)?stored.zone:zoneDefault;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,timeline:timelinePrefs,mutexGroups}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,zoneCity:cityChoice,timeline:timelinePrefs,mutexGroups}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
 const parsed=new Map();function validate(j){
  const k=j.mode+"\n"+j.expr+"\n"+j.duration+"\n"+j.unit,old=parsed.get(j.id);if(old?.key===k)return old;
  let p={key:k};try{if(j.expr.length>512)throw Object.assign(Error("Expression too long."),{zh:"表达式过长。"});p.cron=E.parse(j.expr,j.mode);const duration=j.duration*units[j.unit];if(!Number.isFinite(duration)||duration<0||duration>365*DAY)throw Object.assign(Error("Duration must be between 0 and 365 days."),{zh:"持续时长必须介于 0 与 365 天之间。"});p.duration=duration;}catch(e){p.error=e;p.cron=null;}
  parsed.set(j.id,p);return p;
 }
 function label(j,i=jobs.indexOf(j)){return j.name.trim()||t("Job ","任务 ")+(i+1)}
-function activeJobs(){return jobs.filter(j=>j.enabled&&validate(j).cron).map(j=>({id:j.id,expr:j.expr,mode:j.mode,duration:validate(j).duration}));}
+function activeJobs(){return jobs.filter(j=>j.enabled&&validate(j).cron).map(j=>({id:j.id,expr:j.expr,mode:j.mode,duration:validate(j).duration,reentrant:j.reentrant!==false}));}
 const dialectName=x=>({linux:"Linux",spring:"Spring",quartz:"Quartz",auto:t("Auto","自动")})[x]||x;
 function el(tag,cls="",text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 function button(text,fn,cls="cl-btn small"){const b=el("button",cls,text);b.type="button";b.onclick=fn;return b}
@@ -59,7 +59,7 @@ function updateCardSummary(j){
  const a=refs.get(j.id);if(!a)return;const p=validate(j);
  a.title.textContent=label(j);
  a.previewExpr.textContent=j.expr||t("No expression","未填写表达式");
- a.previewMeta.textContent=dialectName(p.cron?.mode||j.mode)+" · "+j.duration+" "+({s:t("sec","秒"),m:t("min","分钟"),h:t("hour","小时"),d:t("day","天")}[j.unit]);
+ a.previewMeta.textContent=dialectName(p.cron?.mode||j.mode)+" · "+j.duration+" "+({s:t("sec","秒"),m:t("min","分钟"),h:t("hour","小时"),d:t("day","天")}[j.unit])+" · "+(j.reentrant!==false?t("Reentrant","可重入"):t("Non-Reentrant","不可重入"));
 }
 function applyFold(j){
  const a=refs.get(j.id);if(!a)return;
@@ -101,7 +101,12 @@ function renderJobs(){
   const builderButton=button("",()=>CronLensBuilder.open({expression:j.expr,mode:j.mode,zone,preview:async(expression,dialect)=>{const r=await work("next",{job:{expr:expression,mode:dialect},after:Date.now(),zone});return r.times.slice(0,5)},format:ms=>dateFmt(ms),apply:(expression,dialect)=>{j.expr=expression;j.mode=dialect;expr.value=expression;mode.value=dialect;changed(j,true)}}),"cl-btn cl-icon-btn cb-launch");
   builderButton.append(CronLensBuilder.icon());setLabel(builderButton,"Configure Cron Expression","配置 Cron 表达式");builderButton.title=t("Cron Builder","Cron 构建器");
   exprField.append(exprWrap);exprWrap.append(expr,builderButton);
-  form.append(field(j,"name",t("Job name","任务名称"),name,"cl-field-wide"),exprField,field(j,"dialect",t("Dialect","方言"),mode),durField);
+  const reentrant=button("",()=>{j.reentrant=j.reentrant===false;syncReentrant();changed(j,true)},"cl-btn cl-reentrant-switch");
+  reentrant.setAttribute("role","switch");reentrant.append(el("span","cl-job-toggle-track"));setLabel(reentrant,"Reentrant","可重入");
+  function syncReentrant(){reentrant.setAttribute("aria-checked",String(j.reentrant!==false));reentrant.title=j.reentrant!==false?t("Allow overlapping runs of this job","允许同一任务重复并发执行"):t("Do not allow overlapping runs of this job","禁止同一任务重复并发执行");}
+  syncReentrant();
+  const settingsRow=el("div","cl-job-settings-row cl-field-wide");settingsRow.append(field(j,"dialect",t("Dialect","方言"),mode),durField,field(j,"reentrant",t("Reentrant","可重入"),reentrant,"cl-reentrant-field"));
+  form.append(field(j,"name",t("Job name","任务名称"),name,"cl-field-wide"),exprField,settingsRow);
   const schedule=button(t("Schedule","触发表"),()=>openSchedule(j),"cl-text-link"),explain=button(t("Explain","解释"),()=>openExplain(j),"cl-text-link");
   body.append(form);
   const footer=el("div","cl-card-footer"),msg=el("div","cl-message"),links=el("div","cb-footer-links");msg.setAttribute("role","status");links.append(explain,schedule);footer.append(msg,links);row.append(top,preview,body,footer);
@@ -156,10 +161,30 @@ $("reset-confirm").onclick=()=>{
 };
 $("add-many").onclick=()=>{$("bulk-input").value="";$("bulk-dialog").showModal();$("bulk-input").focus()};$("bulk-cancel").onclick=()=>$("bulk-dialog").close();
 $("bulk-apply").onclick=()=>{const lines=$("bulk-input").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=/^(linux|spring|quartz|auto)\s*:\s*(.*)$/i.exec(s);return m?{mode:m[1].toLowerCase(),expr:m[2]}:{mode:"auto",expr:s}});$("bulk-dialog").close();if(lines.length)addJobs(lines)};
-function renderZones(){const list=new Set(["UTC",zoneDefault,zone,...(Intl.supportedValuesOf?.("timeZone")||["America/New_York","Europe/London","Europe/Paris","Asia/Shanghai","Asia/Hong_Kong","Asia/Tokyo","Asia/Kolkata","Australia/Sydney"])]);$("zone").replaceChildren(...[...list].filter(validZone).sort().map(z=>{const o=el("option","",z);o.value=z;return o}));$("zone").value=zone}
-$("zone").onchange=()=>{zone=$("zone").value;save();fit()};
+const zoneCities=[["Honolulu","檀香山","Pacific/Honolulu"],["Anchorage","安克雷奇","America/Anchorage"],["Vancouver","温哥华","America/Vancouver"],["Los Angeles","洛杉矶","America/Los_Angeles"],["San Francisco","旧金山","America/Los_Angeles"],["Denver","丹佛","America/Denver"],["Mexico City","墨西哥城","America/Mexico_City"],["Chicago","芝加哥","America/Chicago"],["Toronto","多伦多","America/Toronto"],["New York","纽约","America/New_York"],["Miami","迈阿密","America/New_York"],["Bogotá","波哥大","America/Bogota"],["Lima","利马","America/Lima"],["Santiago","圣地亚哥","America/Santiago"],["Buenos Aires","布宜诺斯艾利斯","America/Argentina/Buenos_Aires"],["São Paulo","圣保罗","America/Sao_Paulo"],["Reykjavík","雷克雅未克","Atlantic/Reykjavik"],["London","伦敦","Europe/London"],["Dublin","都柏林","Europe/Dublin"],["Lisbon","里斯本","Europe/Lisbon"],["Madrid","马德里","Europe/Madrid"],["Paris","巴黎","Europe/Paris"],["Brussels","布鲁塞尔","Europe/Brussels"],["Amsterdam","阿姆斯特丹","Europe/Amsterdam"],["Berlin","柏林","Europe/Berlin"],["Zurich","苏黎世","Europe/Zurich"],["Rome","罗马","Europe/Rome"],["Warsaw","华沙","Europe/Warsaw"],["Stockholm","斯德哥尔摩","Europe/Stockholm"],["Athens","雅典","Europe/Athens"],["Istanbul","伊斯坦布尔","Europe/Istanbul"],["Moscow","莫斯科","Europe/Moscow"],["Cairo","开罗","Africa/Cairo"],["Johannesburg","约翰内斯堡","Africa/Johannesburg"],["Nairobi","内罗毕","Africa/Nairobi"],["Dubai","迪拜","Asia/Dubai"],["Karachi","卡拉奇","Asia/Karachi"],["New Delhi","新德里","Asia/Kolkata"],["Kathmandu","加德满都","Asia/Kathmandu"],["Dhaka","达卡","Asia/Dhaka"],["Bangkok","曼谷","Asia/Bangkok"],["Ho Chi Minh City","胡志明市","Asia/Ho_Chi_Minh"],["Jakarta","雅加达","Asia/Jakarta"],["Singapore","新加坡","Asia/Singapore"],["Kuala Lumpur","吉隆坡","Asia/Kuala_Lumpur"],["Beijing","北京","Asia/Shanghai"],["Shanghai","上海","Asia/Shanghai"],["Guangzhou","广州","Asia/Shanghai"],["Hong Kong","香港","Asia/Hong_Kong"],["Taipei","台北","Asia/Taipei"],["Seoul","首尔","Asia/Seoul"],["Tokyo","东京","Asia/Tokyo"],["Sydney","悉尼","Australia/Sydney"],["Auckland","奥克兰","Pacific/Auckland"]];
+function utcLabel(ms){const n=Math.round(ms/60000),a=Math.abs(n);return "UTC"+(n<0?"-":"+")+String(Math.floor(a/60)).padStart(2,"0")+":"+String(a%60).padStart(2,"0");}
+function zoneOptions(now=Date.now()){
+ const entries=zoneCities.filter(c=>validZone(c[2])).map(([en,cn,z],i)=>({id:"city:"+i,zone:z,city:t(en,cn),offset:E.offset(now,z)}));
+ // Keep a previously saved IANA zone that is outside the curated list.
+ if(E.fixedOffset(zone)===null&&zone!=="UTC"&&!entries.some(e=>e.zone===zone))entries.push({id:"saved:"+zone,zone,city:zone.replaceAll("_"," "),offset:E.offset(now,zone)});
+ entries.sort((a,b)=>a.offset-b.offset||a.city.localeCompare(b.city,loc()));
+ const fixed=[...new Set([...Array.from({length:27},(_,i)=>(i-12)*60),-570,-210,210,270,330,345,390,525,570,630,765])].sort((a,b)=>a-b).map(n=>({id:n===0?"UTC":utcLabel(n*60000),zone:n===0?"UTC":utcLabel(n*60000),city:utcLabel(n*60000)}));
+ return {entries,fixed};
+}
+let cityChoice=typeof stored.zoneCity==="string"?stored.zoneCity:"";
+function renderZones(){
+ const {entries,fixed}=zoneOptions(),select=$("zone"),cityGroup=el("optgroup"),fixedGroup=el("optgroup");
+ cityGroup.label=t("Cities","城市");fixedGroup.label=t("Fixed UTC Offsets","固定 UTC 偏移");
+ for(const item of entries){const o=el("option","",item.city+" ("+utcLabel(item.offset)+")");o.value=item.id;o.dataset.zone=item.zone;cityGroup.append(o);}
+ for(const item of fixed){const o=el("option","",item.city);o.value=item.id;o.dataset.zone=item.zone;fixedGroup.append(o);}
+ select.replaceChildren(cityGroup,fixedGroup);
+ const preferred=entries.find(e=>e.id===cityChoice&&e.zone===zone)||entries.find(e=>e.zone===zone&&(zone!=="Asia/Shanghai"||e.city===t("Shanghai","上海")))||entries.find(e=>e.zone===zone);
+ select.value=preferred?.id||fixed.find(e=>e.zone===zone||E.fixedOffset(zone)===0&&e.zone==="UTC")?.id||"UTC";
+ cityChoice=preferred?.id||"";
+}
+$("zone").onchange=()=>{const o=$("zone").selectedOptions[0];if(!o)return;zone=o.dataset.zone;cityChoice=o.value.startsWith("city:")||o.value.startsWith("saved:")?o.value:"";save();fit()};
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-5");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-6");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
@@ -169,7 +194,7 @@ const spans=[10000,30000,60000,300000,900000,1800000,3600000,7200000,21600000,43
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function setView(start,span){span=clamp(span,MIN_SPAN,MAX_SPAN);view={start:clamp(start,MIN_DATE,MAX_DATE-span),span};}
 function durationText(ms){const pairs=[[DAY,"d","天"],[3600000,"h","小时"],[60000,"min","分钟"],[1000,"s","秒"]];for(const [u,a,b] of pairs)if(ms>=u)return (+((ms/u).toFixed(1)))+" "+t(a,b);return "0 "+t("s","秒")}
-const dateFormatters=new Map();function dateFmt(ms,seconds=true,z=zone){const key=[loc(),z,seconds].join("|");let f=dateFormatters.get(key);if(!f){f=new Intl.DateTimeFormat(loc(),{timeZone:z,year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{}),hourCycle:"h23"});dateFormatters.set(key,f);}return f.format(ms)}
+const dateFormatters=new Map();function dateFmt(ms,seconds=true,z=zone){const fixed=E.fixedOffset(z),formatZone=fixed===null?z:"UTC";const key=[loc(),formatZone,seconds].join("|");let f=dateFormatters.get(key);if(!f){f=new Intl.DateTimeFormat(loc(),{timeZone:formatZone,year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{}),hourCycle:"h23"});dateFormatters.set(key,f);}return f.format(ms+(fixed??0))}
 function localInput(ms){const p=E.parts(ms,zone),pad=n=>String(n).padStart(2,"0");return p.year+"-"+pad(p.month)+"-"+pad(p.day)+"T"+pad(p.hour)+":"+pad(p.minute)}
 function renderZoom(){const z=$("zoom");const options=[...new Set([...spans,Math.round(view.span)])].sort((a,b)=>a-b);z.replaceChildren(...options.map(s=>{const o=el("option","",durationText(s));o.value=String(s);return o}));z.value=String(Math.round(view.span));renderWindowLabel();$("range-start").value=localInput(view.start);}
 function legend(j){const n=el("span","cl-dot");n.dataset.jobId=j.id;n.dataset.duration=String(Number(j.duration)*units[j.unit]>0);n.style.backgroundColor=j.color;n.setAttribute("aria-hidden","true");return n;}
@@ -202,17 +227,17 @@ function draw(){
  ctx.fillStyle="#8291a51a";if(st<data.from)ctx.fillRect(0,HEAD,Math.min(w,x(data.from)),h-HEAD);if(en>data.to){const a=Math.max(0,x(data.to));ctx.fillRect(a,HEAD,w-a,h-HEAD);}
 }
 function renderMutexConflicts(count,lower){
- const target=$("mutex-conflicts");target.replaceChildren();$("mutex-conflict-heading").textContent=t("Mutual exclusion conflicts","互斥冲突")+" ("+(lower?"≥ ":"")+count+")";
- const all=(data.mutexConflicts||[]).flatMap(g=>[...g.regions.map(q=>({...q,groupId:g.id,point:false})),...g.points.map(q=>({start:q.time,end:q.time,count:q.count,groupId:g.id,point:true}))]).sort((a,b)=>a.start-b.start);
- if(!all.length){target.append(el("p","cl-hint",!mutexGroups.some(g=>g.members.length)?t("No mutual exclusion rules configured.","尚未配置互斥规则。"):lower?t("No violation found in sampled data.","已计算数据中未发现互斥冲突。"):t("No mutual exclusion conflicts in this window.","当前窗口没有互斥冲突。")));return;}
- const outer=el("div","cl-conflicts"),table=el("table"),thead=el("thead"),header=el("tr");for(const s of [t("Group","互斥组"),t("Time range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])header.append(el("th","",s));thead.append(header);table.append(thead);
- const body=el("tbody");for(const q of all.slice(0,50)){const group=mutexGroups.find(g=>g.id===q.groupId);if(!group)continue;const ids=new Set(group.members),involved=[...new Set(data.events.filter(e=>ids.has(e.id)&&(e.end>e.start?e.start<=(q.point?q.start:q.end-1)&&e.end>q.start:q.point&&e.start===q.start)).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
- const row=el("tr"),cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(el("td","",mutexLabel(group)),cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row);}
- table.append(body);outer.append(table);target.append(outer);if(all.length>50)target.append(el("p","cl-hint",t("First 50 conflicts shown. Zoom in for details.","仅展示前 50 条互斥冲突，放大查看详情。")));
+ const target=$("mutex-conflicts");target.replaceChildren();$("mutex-conflict-heading").textContent=t("Execution Conflicts","执行冲突")+" ("+(lower?"≥ ":"")+count+")";
+ const all=(data.mutexConflicts||[]).flatMap(g=>[...g.regions.map(q=>({...q,groupId:g.id,kind:g.kind,point:false})),...g.points.map(q=>({start:q.time,end:q.time,count:q.count,groupId:g.id,kind:g.kind,point:true}))]).sort((a,b)=>a.start-b.start);
+ if(!all.length){target.append(el("p","cl-hint",!mutexGroups.some(g=>g.members.length)&&!jobs.some(j=>j.reentrant===false)?t("No conflict rules configured.","尚未配置冲突规则。"):lower?t("No violation found in sampled data.","已计算数据中未发现互斥冲突。"):t("No conflicts in this window.","当前窗口没有执行冲突。")));return;}
+ const outer=el("div","cl-conflicts"),table=el("table"),thead=el("thead"),header=el("tr");for(const s of [t("Rule","规则"),t("Time range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])header.append(el("th","",s));thead.append(header);table.append(thead);
+ const body=el("tbody");for(const q of all.slice(0,50)){const group=q.kind==="reentry"?null:mutexGroups.find(g=>g.id===q.groupId),job=q.kind==="reentry"?jobs.find(j=>j.id===q.groupId):null;if(!group&&!job)continue;const ruleName=job?t("Non-Reentrant: ","不可重入：")+label(job):mutexLabel(group),ids=new Set(job?[job.id]:group.members),involved=[...new Set(data.events.filter(e=>ids.has(e.id)&&(e.end>e.start?e.start<=(q.point?q.start:q.end-1)&&e.end>q.start:q.point&&e.start===q.start)).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
+ const row=el("tr"),cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" — "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(el("td","",ruleName),cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row);}
+ table.append(body);outer.append(table);target.append(outer);if(all.length>50)target.append(el("p","cl-hint",t("First 50 conflicts shown. Zoom in for details.","仅展示前 50 条执行冲突，放大查看详情。")));
 }
 function updateSummary(){
  const o=data.overlap,overlaps=o.regions.length+o.points.length,lower=data.truncated.length>0,violations=(data.mutexConflicts||[]).reduce((n,g)=>n+g.regions.length+g.points.length,0);
- const metrics=[[t("Triggers","触发次数"),data.events.filter(e=>e.start>=data.from&&e.start<data.to).length],[t("Overlaps","重叠"),overlaps],[t("Peak Runs","并发峰值"),o.max],[t("Conflicts","互斥冲突"),violations]];
+ const metrics=[[t("Triggers","触发次数"),data.events.filter(e=>e.start>=data.from&&e.start<data.to).length],[t("Overlaps","重叠"),overlaps],[t("Peak Runs","并发峰值"),o.max],[t("Conflicts","冲突"),violations]];
  $("summary").replaceChildren(...metrics.map(([caption,value],i)=>{const box=el("div","cl-metric"+(i===3&&value?" warn":i===1&&value?" cl-overlap-metric":""));box.append(el("strong","cl-metric-value",(lower?"≥ ":"")+value),el("span","cl-metric-label",caption));return box}));
  renderMutexConflicts(violations,lower);
  $("overlap-heading").textContent=t("Execution overlaps","执行重叠")+" ("+(lower?"≥ ":"")+overlaps+")";
@@ -260,7 +285,7 @@ function shortRange(start,end,z=zone,chinese=zh()){
  const from=date(a)+(chinese?" ":", ")+time(a),to=sameDay?time(b):sameMonth?(chinese?b.day+"日 ":b.day+", ")+time(b):date(b)+(chinese?" ":", ")+time(b);
  return {text:from+" – "+to,year:sameYear?String(a.year):a.year+"–"+b.year};
 }
-function renderWindowLabel(){const range=shortRange(view.start,view.start+view.span);$("window-label").textContent=range.text;$("timeline-zone").textContent=range.year+" · "+zone;}
+function renderWindowLabel(){const range=shortRange(view.start,view.start+view.span);$("window-label").textContent=range.text;$("timeline-zone").textContent=range.year+" · "+(zone==="UTC"?"UTC+00:00":zone);}
 function canvasContext(c,h){const width=Math.max(1,c.clientWidth),dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(width*dpr),ph=Math.round(h*dpr);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;}const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,h);return {g,w:width,h};}
 function colors(){const s=getComputedStyle(document.documentElement);return {ink:s.getPropertyValue("--ink").trim(),muted:s.getPropertyValue("--muted").trim(),line:s.getPropertyValue("--line").trim(),brand:s.getPropertyValue("--brand").trim()};}
 function drawConcurrency(){
@@ -351,7 +376,7 @@ function describe(f,c){
 let explainJob=null;
 function renderExplain(){const j=explainJob,c=j&&validate(j).cron;if(!c)return;$("explain-dialect").textContent=dialectName(c.mode)+(c.macro?" · "+c.macro+" → "+c.expression:"");const grid=el("div","cl-field-grid");grid.style.setProperty("--fields",String(c.fields.length));for(const f of c.fields){const card=el("div","cl-field-card");card.append(el("div","cl-field-token",f.raw),el("div","cl-connector"),el("div","cl-field-name",E.names[f.key][zh()?1:0]),el("div","cl-field-desc",describe(f,c)));grid.append(card)}$("explain-fields").replaceChildren(grid);$("explain-note").textContent=c.mode==="linux"?t("Linux uses OR when both day fields are restricted; otherwise both applicable conditions must match. Seconds = 0.","Linux 的两个日期字段均受限时按 OR 匹配；否则满足适用的两个条件。秒固定为 0。"):c.mode==="quartz"?t("Quartz weekdays: 1 = Sunday, 7 = Saturday. Exactly one day field is '?'. Year range: 1970–2099.","Quartz 星期编号：1 为周日，7 为周六。恰好一个日期字段使用 ?。年份范围 1970–2099。"):t("Spring weekdays: 0 or 7 = Sunday; 1 = Monday. Day fields both match.","Spring 星期编号：0 或 7 为周日，1 为周一。两个日期字段同时匹配。");}
 function openExplain(j){explainJob=j;renderExplain();$("explain-dialog").showModal()}$("explain-close").onclick=()=>$("explain-dialog").close();
-window.addEventListener("dwk-language",()=>{renderTimelineOptions();renderJobs();refreshTracks();renderZoom();updateSummary();if($("schedule-dialog").open&&schedule?.pages[schedule.index])renderSchedule();if($("explain-dialog").open)renderExplain();});
+window.addEventListener("dwk-language",()=>{renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();updateSummary();if($("schedule-dialog").open&&schedule?.pages[schedule.index])renderSchedule();if($("explain-dialog").open)renderExplain();});
 new ResizeObserver(resize).observe(wrap);
 renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();fit();
 })();

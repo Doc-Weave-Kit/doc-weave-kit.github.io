@@ -91,13 +91,20 @@ function dayMatches(cron,y,m,d){
  return dom&&dow;
 }
 const formatters=new Map(), offsetCache=new Map();
+function fixedOffset(zone){
+ const m=/^UTC([+-])(\d{2}):(\d{2})$/.exec(zone);if(!m)return null;
+ const h=+m[2],min=+m[3],n=h*60+min;if(min>=60||n>(m[1]==="-"?720:840))return null;
+ return (m[1]==="-"?-1:1)*n*60000;
+}
 function parts(ms,zone){
+ const fixed=fixedOffset(zone);if(fixed!==null){const d=new Date(ms+fixed);return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate(),hour:d.getUTCHours(),minute:d.getUTCMinutes(),second:d.getUTCSeconds()};}
  let f=formatters.get(zone);
  if(!f){f=new Intl.DateTimeFormat("en-GB",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});formatters.set(zone,f);}
  const p={};for(const v of f.formatToParts(ms))if(v.type!=="literal")p[v.type]=+v.value;return p;
 }
-function offset(ms,zone){const p=parts(ms,zone);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/SEC)*SEC;}
+function offset(ms,zone){const fixed=fixedOffset(zone);if(fixed!==null)return fixed;const p=parts(ms,zone);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/SEC)*SEC;}
 function dayOffsets(day,zone){
+ const fixed=fixedOffset(zone);if(fixed!==null)return [fixed];
  const key=zone+"|"+day;let a=offsetCache.get(key);if(a)return a;
  // Probe across the full UTC range of a local day including large offsets.
  const set=new Set();for(let h=-36;h<=48;h+=6)set.add(offset(day+h*3600000,zone));a=[...set];
@@ -146,5 +153,5 @@ function overlap(events){
  }
  return {regions,points,max};
 }
-root.CronLensEngine={parse,dialect,dayMatches,parts,offset,getOccurrences,next,overlap,names,DAY,SEC};
+root.CronLensEngine={parse,dialect,dayMatches,parts,offset,fixedOffset,getOccurrences,next,overlap,names,DAY,SEC};
 })(globalThis);
