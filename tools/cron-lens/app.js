@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const E=CronLensEngine,$=id=>document.getElementById(id),zh=()=>document.documentElement.lang==="zh-CN",t=(a,b)=>zh()?b:a,loc=()=>zh()?"zh-CN":"en-US";
-const KEY="dwk-cron-lens-v1",MAX_JOBS=50,DAY=E.DAY,MIN_SPAN=10000,MAX_SPAN=366*DAY,MIN_DATE=Date.UTC(1970,0,1),MAX_DATE=Date.UTC(2399,11,31);
+const KEY="dwk-cron-lens-v1",MAX_JOBS=50,DAY=E.DAY,MIN_SPAN=10000,MAX_SPAN=366*DAY,MIN_DATE=Date.UTC(1970,0,1),MAX_DATE=Date.UTC(2400,0,1);
 const palette=["#3478df","#1c9b83","#d58a25","#9864d1","#df627e","#0b9ac4","#9b9c31","#b16c46","#6079b8","#cc5660","#2f8560","#a458bd"];
 const units={s:1000,m:60000,h:3600000,d:DAY};
 function validZone(z){if(typeof z!=="string"||!z)return false;if(E.fixedOffset(z)!==null)return true;try{new Intl.DateTimeFormat("en",{timeZone:z});return true}catch{return false}}
@@ -18,7 +18,7 @@ function defaultJobs(){
  Object.assign(examples[2],{name:"Daily Report",duration:0,unit:"m"});
  return examples;
 }
-let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["linux","spring","quartz"].includes(j.mode)?j.mode:"",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",reentrant:j.reentrant!==false,collapsed:j.collapsed===true})):defaultJobs();
+let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["linux","spring","quartz"].includes(j.mode)?j.mode:"",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:j.duration==null?0:Number.isFinite(+j.duration)?+j.duration:-1,unit:units[j.unit]?j.unit:"m",reentrant:j.reentrant!==false,collapsed:j.collapsed===true})):defaultJobs();
 const MAX_GROUPS=50;
 const groupIds=new Set();
 function groupId(value){let id=typeof value==="string"&&/^g[\w-]{1,100}$/.test(value)?value:"";if(!id||groupIds.has(id)){do{id="g"+Date.now().toString(36)+"-"+(++seq)}while(groupIds.has(id));}groupIds.add(id);return id;}
@@ -28,7 +28,7 @@ const initialZone=resolveZonePreference(stored,browserZone());let zone=initialZo
 function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,zoneMode,zoneCity:cityChoice,timeline:timelinePrefs,mutexGroups}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
 const parsed=new Map();function validate(j){
  const k=j.mode+"\n"+j.expr+"\n"+j.duration+"\n"+j.unit,old=parsed.get(j.id);if(old?.key===k)return old;
- let p={key:k};try{if(j.expr.length>512)throw Object.assign(Error("Expression too long."),{zh:"表达式过长。"});p.cron=E.parse(j.expr,j.mode);const duration=j.duration*units[j.unit];if(!Number.isFinite(duration)||duration<0||duration>365*DAY)throw Object.assign(Error("Duration must be between 0 and 365 days."),{zh:"持续时长必须介于 0 与 365 天之间。"});p.duration=duration;}catch(e){p.error=e;p.cron=null;}
+ let p={key:k};try{if(j.expr.length>512)throw Object.assign(Error("Expression too long."),{zh:"表达式过长。"});p.cron=E.parse(j.expr,j.mode);const duration=j.duration*units[j.unit];if(!Number.isFinite(duration)||duration<0||duration>365*DAY)throw Object.assign(Error("Duration must be between 0 and 365 days."),{zh:"持续时长必须介于 0 与 365 天之间。"});p.duration=Math.round(duration);}catch(e){p.error=e;p.cron=null;}
  parsed.set(j.id,p);return p;
 }
 function label(j,i=jobs.indexOf(j)){return j.name.trim()||t("Job ","任务 ")+(i+1)}
@@ -46,7 +46,7 @@ function rowStatus(j){
  a.msg.textContent=p.error?(zh()?p.error.zh||p.error.message:p.error.message):t("Valid · ","有效 · ")+dialectName(p.cron.mode);
  a.schedule.disabled=a.explain.disabled=!!p.error;a.builderButton.disabled=!["linux","spring","quartz"].includes(j.mode);updateCardSummary(j);
 }
-function changed(j,immediate=false){++fitVersion;++rangeVersion;rowStatus(j);updateLegendShapes(j);save();if(changeTimer)clearTimeout(changeTimer);changeTimer=setTimeout(()=>{changeTimer=0;refreshTracks();if(autoMode)fit();else loadRange()},immediate?0:220);}
+function changed(j,immediate=false){++fitVersion;++rangeVersion;invalidate();rowStatus(j);updateLegendShapes(j);save();if(changeTimer)clearTimeout(changeTimer);changeTimer=setTimeout(()=>{changeTimer=0;refreshTracks();if(autoMode)fit();else loadRange()},immediate?0:220);}
 function icon(name){
  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
@@ -174,7 +174,7 @@ $("reset-confirm").onclick=()=>{
  if(changeTimer){clearTimeout(changeTimer);changeTimer=0;}
  ++fitVersion;++rangeVersion;++overviewVersion;cancelMotion();navGesture=null;overview=null;overviewPending=null;mainSeries=null;
  jobs=defaultJobs();mutexGroups=defaultMutexGroups(jobs);parsed.clear();$("mutex-panel").open=false;
- data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0};
+ data={from:0,to:0};
  $("overview-status").textContent="";save();renderJobs();refreshTracks();updateSummary();fit();$("reset-jobs").focus();
 };
 CronLensBulkUI.bind({capacity:()=>MAX_JOBS-jobs.length,groups:()=>mutexGroups,maxGroups:MAX_GROUPS,add:addJobs,exportJobs:()=>CronLensBulk.exportDefinitions(jobs.map(j=>({...j,name:j.name.trim()?j.name:label(j)})),mutexGroups)});
@@ -221,7 +221,7 @@ function renderZones(){
 function commitZone(mode,z,choice){
  const next=mode==="auto"?browserZone():z;if(!validZone(next))return false;
  const changed=next!==zone;zone=next;zoneMode=mode;cityChoice=mode==="manual"?choice:"";save();renderZones();
- if(changed){++overviewVersion;overview=null;overviewPending=null;mainSeries=null;data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0};updateSummary();fit();}
+ if(changed){++overviewVersion;overview=null;overviewPending=null;mainSeries=null;data={from:0,to:0};updateSummary();fit();}
  return true;
 }
 $("zone-edit").onclick=()=>{renderZoneOptions();CronLensDialogs.open($("zone-dialog"));};
@@ -231,16 +231,14 @@ $("zone-apply").onclick=()=>{const o=$("zone").selectedOptions[0];if(!o)return;c
 function refreshBrowserZone(){if(document.visibilityState==="hidden")return;const detected=browserZone();if(zoneMode==="auto"&&detected!==zone)commitZone("auto",detected,"");else renderZones();}
 window.addEventListener("focus",refreshBrowserZone);
 document.addEventListener("visibilitychange",refreshBrowserZone);
-let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-30");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
-function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
+const requests=CronLensRequests(()=>new Worker("./worker.js?v=20261229-31"));
+function work(type,payload,lane=type==="next"?"preview":"main"){return requests.send(lane,type,payload)}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
-const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
-let ROW=timelinePrefs.row;const HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0},rangeVersion=0,fitVersion=0;
+let ROW=timelinePrefs.row;const HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={from:0,to:0},rangeVersion=0,fitVersion=0;
 let motion=0,panFrame=0,wheelTimer=0,pointers=new Map(),gesture=null;
 const spans=[10000,30000,60000,300000,900000,1800000,3600000,7200000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,MAX_SPAN];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-function setView(start,span){span=clamp(span,MIN_SPAN,MAX_SPAN);view={start:clamp(start,MIN_DATE,MAX_DATE-span),span};}
+function setView(start,span){span=clamp(Math.round(span),MIN_SPAN,MAX_SPAN);view={start:clamp(Math.round(start),MIN_DATE,MAX_DATE-span),span};}
 function durationText(ms){const pairs=[[DAY,"d","天"],[3600000,"h","小时"],[60000,"Min","分钟"],[1000,"s","秒"]];for(const [u,a,b] of pairs)if(ms>=u)return (+((ms/u).toFixed(1)))+" "+t(a,b);return "0 "+t("s","秒")}
 const dateMonths=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],datePad=n=>String(n).padStart(2,"0");
 function datePart(p,kind="full"){
@@ -312,11 +310,29 @@ function draw(){
  if(timelinePrefs.grid)for(let i=0;i<=tracks.length;i++){ctx.beginPath();ctx.moveTo(0,HEAD+i*ROW);ctx.lineTo(w,HEAD+i*ROW);ctx.stroke();}
  if(!tracks.length){ctx.fillStyle=muted;ctx.fillText(t("No enabled valid jobs","没有启用的有效任务"),10,HEAD+22);return;}
  ctx.save();ctx.beginPath();ctx.rect(0,HEAD,w,h-HEAD);ctx.clip();
- for(const q of data.overlap.regions){if(q.end<=st||q.start>=en)continue;const a=Math.max(0,x(q.start)),b=Math.min(w,x(q.end));ctx.fillStyle="#dba83b20";ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);ctx.fillStyle=ctx.createPattern(hatch,"repeat");ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);}
- for(const q of data.overlap.points){if(q.time<st||q.time>=en)continue;ctx.fillStyle="#dba83b90";ctx.fillRect(x(q.time)-1,HEAD,2,h-HEAD);}
- for(const g of data.mutexConflicts||[]){for(const q of g.regions){if(q.end<=st||q.start>=en)continue;const a=Math.max(0,x(q.start)),b=Math.min(w,x(q.end));ctx.fillStyle="#d64c523b";ctx.fillRect(a,HEAD,Math.max(1,b-a),h-HEAD);}for(const q of g.points){if(q.time<st||q.time>=en)continue;ctx.fillStyle="#d64c52";ctx.fillRect(x(q.time)-1,HEAD,2,h-HEAD);}}
+ const bins=data.render?.bins;
+ if(bins){
+  const width=(data.to-data.from)/bins.active.length;
+  for(let i=0;i<bins.active.length;i++){
+   if(Math.max(bins.active[i],bins.points[i])<2)continue;
+   ctx.fillStyle=bins.violations[i]?"#d64c523b":"#dba83b35";
+   ctx.fillRect(x(data.from+i*width),HEAD,Math.max(1,width/view.span*w),h-HEAD);
+  }
+ }
  const index=new Map(tracks.map((j,i)=>[j.id,{i,color:j.color}]));
- for(const e of data.events){const row=index.get(e.id);if(!row||e.end<st||e.start>=en)continue;const y=HEAD+row.i*ROW+ROW/2,a=x(e.start);ctx.fillStyle=row.color;
+ for(const track of data.render?.tracks||[]){
+  const row=index.get(track.id);if(!row)continue;
+  const step=w/track.bins.length;
+  ctx.fillStyle=row.color;
+  const y=HEAD+row.i*ROW+ROW/2;
+  for(let i=0;i<track.bins.length;i++){
+   if(!track.bins[i])continue;
+   let end=i+1;
+   while(track.bins[end])end++;
+   ctx.fillRect(i*step,y-5,Math.max(1,(end-i)*step),10);i=end-1;
+  }
+ }
+ for(const e of data.render?.events||[]){const row=index.get(e.id);if(!row||e.end<st||e.start>=en)continue;const y=HEAD+row.i*ROW+ROW/2,a=x(e.start);ctx.fillStyle=row.color;
   if(e.end>e.start){const l=Math.max(0,a),r=Math.min(w,x(e.end));if(r>l){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(l,y-7,Math.max(2,r-l),14,Math.min(3,(r-l)/2));else ctx.rect(l,y-7,Math.max(2,r-l),14);ctx.fill();}}
   else if(a>=0&&a<=w){ctx.beginPath();ctx.arc(a,y,3.6,0,Math.PI*2);ctx.fill();}
  }
@@ -325,36 +341,104 @@ function draw(){
  // Clearly distinguish unloaded area while dragging instead of suggesting no events.
  ctx.fillStyle="#8291a51a";if(st<data.from)ctx.fillRect(0,HEAD,Math.min(w,x(data.from)),h-HEAD);if(en>data.to){const a=Math.max(0,x(data.to));ctx.fillRect(a,HEAD,w-a,h-HEAD);}
 }
-function renderMutexConflicts(count,lower){
- const target=$("mutex-conflicts");target.replaceChildren();$("mutex-conflict-heading").textContent=t("Execution Conflicts","执行冲突")+" ("+(lower?"≥ ":"")+count+")";
- const all=(data.mutexConflicts||[]).flatMap(g=>[...g.regions.map(q=>({...q,groupId:g.id,kind:g.kind,point:false})),...g.points.map(q=>({start:q.time,end:q.time,count:q.count,groupId:g.id,kind:g.kind,point:true}))]).sort((a,b)=>a.start-b.start);
- if(!all.length){target.append(el("p","cl-hint",!mutexGroups.some(g=>g.members.length)&&!jobs.some(j=>j.reentrant===false)?t("No conflict rules configured.","尚未配置冲突规则。"):lower?t("No violation found in sampled data.","已计算数据中未发现互斥冲突。"):t("No conflicts in this window.","当前窗口没有执行冲突。")));return;}
- const outer=el("div","cl-conflicts"),table=el("table"),thead=el("thead"),header=el("tr");for(const s of [t("Rule","规则"),t("Time Range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])header.append(el("th","",s));thead.append(header);table.append(thead);
- const body=el("tbody");for(const q of all.slice(0,50)){const group=q.kind==="reentry"?null:mutexGroups.find(g=>g.id===q.groupId),job=q.kind==="reentry"?jobs.find(j=>j.id===q.groupId):null;if(!group&&!job)continue;const ruleName=job?t("Non-Reentrant: ","不可重入：")+label(job):mutexLabel(group),ids=new Set(job?[job.id]:group.members),involved=[...new Set(data.events.filter(e=>ids.has(e.id)&&(e.end>e.start?e.start<=(q.point?q.start:q.end-1)&&e.end>q.start:q.point&&e.start===q.start)).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
- const row=el("tr"),cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" → "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(el("td","",ruleName),cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row);}
- table.append(body);outer.append(table);target.append(outer);if(all.length>50)target.append(el("p","cl-hint",t("First 50 conflicts shown. Zoom in for details.","仅展示前 50 条执行冲突，放大查看详情。")));
+function detailTime(ms){
+ return dateFmt(ms)+(ms%1000?"."+String(ms%1000).padStart(3,"0"):"");
+}
+function details(key,heading,target,totals,invalid){
+ const rules=key==="constraints",p=data[key];
+ $(heading).textContent=(rules?t("Execution Conflicts","执行冲突"):t("Execution Overlaps","执行重叠"))+
+  " · "+totals.episodes+t(" episodes"," 次连续区间")+" · "+totals.segments+t(" segments"," 段参与明细")+" · "+totals.points+t(" points"," 个瞬时点");
+ const div=$(target);div.replaceChildren();
+ if(!p.total){
+  div.append(el("p","cl-hint",invalid?t("Some jobs were excluded. Check their configuration.","部分任务已排除，请检查配置。"):
+   rules?t("No rule violations in this window.","当前窗口没有规则冲突。"):t("No overlapping executions in this window.","当前窗口内没有执行重叠。")));
+  return;
+ }
+ const names=new Map(jobs.map(j=>[j.id,label(j)])),groups=new Map(mutexGroups.map(g=>[g.id,mutexLabel(g)]));
+ const outer=el("div","cl-conflicts"),table=el("table"),head=el("thead"),tr=el("tr");
+ if(rules)tr.append(el("th","",t("Rule","规则")));
+ for(const v of [t("Time Range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])tr.append(el("th","",v));
+ head.append(tr);table.append(head);
+ const body=el("tbody");
+ for(const q of p.rows){
+  const row=el("tr"),cell=el("td");
+  if(rules)row.append(el("td","",q.kind==="reentry"?t("Non-Reentrant · ","不可重入 · ")+names.get(q.id):groups.get(q.id)));
+  const link=button(detailTime(q.start)+(q.point?"":" → "+detailTime(q.end)),()=>{
+   userView();
+   const span=clamp(Math.max(view.span/8,(q.end-q.start)*3),MIN_SPAN,MAX_SPAN);
+   setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true});
+  },"cl-overlap-link");
+  cell.append(link);
+  const involved=q.participants.map(([id,count])=>names.get(id)+(count>1?" × "+count:""));
+  row.append(cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row);
+ }
+ table.append(body);outer.append(table);div.append(outer);
+ if(p.total<=p.size)return;
+ const bar=el("div","cl-page-controls");
+ function turn(direction){
+  loadRange({global:data.global.offset,constraints:data.constraints.offset,[key]:p.offset+direction*p.size});
+ }
+ const prev=button(t("Previous","上一页"),()=>turn(-1)),next=button(t("Next","下一页"),()=>turn(1));
+ prev.disabled=!p.offset;next.disabled=p.offset+p.size>=p.total;
+ bar.append(prev,el("span","cl-hint",(p.offset+1)+"–"+(p.offset+p.rows.length)+" / "+p.total),next);div.append(bar);
 }
 function updateSummary(){
- const o=data.overlap,overlaps=o.regions.length+o.points.length,lower=data.truncated.length>0,violations=(data.mutexConflicts||[]).reduce((n,g)=>n+g.regions.length+g.points.length,0);
- const metrics=[[t("Triggers","触发次数"),data.events.filter(e=>e.start>=data.from&&e.start<data.to).length],[t("Overlaps","重叠"),overlaps],[t("Peak Runs","并发峰值"),o.max],[t("Conflicts","冲突"),violations]];
- $("summary").replaceChildren(...metrics.map(([caption,value],i)=>{const box=el("div","cl-metric"+(i===3&&value?" warn":i===1&&value?" cl-overlap-metric":""));box.append(el("strong","cl-metric-value",(lower?"≥ ":"")+value),el("span","cl-metric-label",caption));return box}));
- renderMutexConflicts(violations,lower);
- $("overlap-heading").textContent=t("Execution Overlaps","执行重叠")+" ("+(lower?"≥ ":"")+overlaps+")";
- const all=[...o.regions.map(q=>({...q,point:false})),...o.points.map(q=>({start:q.time,end:q.time,count:q.count,point:true}))].sort((a,b)=>a.start-b.start),div=$("conflicts");div.replaceChildren();
- if(!all.length){div.append(el("p","cl-hint",lower?t("No overlap found in the sampled data.","已计算数据中未发现重叠。"):t("No overlapping executions in this window.","当前窗口内没有执行重叠。")));return;}
- const outer=el("div","cl-conflicts"),table=el("table"),head=el("thead"),tr=el("tr");for(const v of [t("Time Range","时间范围"),t("Runs","执行数"),t("Jobs","任务")])tr.append(el("th","",v));head.append(tr);table.append(head);
- const body=el("tbody");for(const q of all.slice(0,50)){const row=el("tr"),involved=[...new Set(data.events.filter(e=>e.end>e.start?e.start<=q.start&&e.end>q.start:e.start===q.start).map(e=>e.id))].map(id=>jobs.find(j=>j.id===id)).filter(Boolean).map(j=>label(j));
- const cell=el("td"),link=button(dateFmt(q.start)+(q.point?"":" → "+dateFmt(q.end)),()=>{userView();const span=clamp(Math.max(view.span/8,(q.end-q.start)*3,MIN_SPAN),MIN_SPAN,MAX_SPAN);setView((q.start+q.end)/2-span/2,span);loadRange();wrap.focus({preventScroll:true})},"cl-overlap-link");cell.append(link);row.append(cell,el("td","",String(q.count)),el("td","",involved.join(", ")));body.append(row)}table.append(body);outer.append(table);div.append(outer);if(all.length>50)div.append(el("p","cl-hint",t("First 50 overlaps shown. Zoom in for details.","仅展示前 50 条重叠，放大查看详情。")));
+ const note=$("analysis-note"),exact=data.status==="exact";
+ const invalid=jobs.filter(j=>j.enabled&&!validate(j).cron).length;
+ note.dataset.warning=String(!!invalid||!exact&&data.status!=="pending");
+ if(!exact){
+  note.textContent=data.status==="incomplete"?t("Calculation limit reached. Metrics unknown. Try a shorter range.","计算达到上限，指标未知。请尝试缩短范围。"):
+   data.status==="error"?t("Calculation failed. Metrics unknown.","计算失败，指标未知。"):t("Calculating schedule…","正在计算调度…");
+  for(const id of ["summary","conflicts","mutex-conflicts"])$(id).replaceChildren();
+  $("overlap-heading").textContent=t("Execution Overlaps","执行重叠")+" (—)";
+  $("mutex-conflict-heading").textContent=t("Execution Conflicts","执行冲突")+" (—)";
+  return;
+ }
+ const o=data.global,violations={episodes:0,segments:0,points:0};
+ for(const r of data.rules)for(const k of Object.keys(violations))violations[k]+=r[k];
+ const metrics=[[t("Triggers","触发次数"),data.triggerCount],[t("Overlap episodes + points","重叠区间 + 瞬时点"),o.episodes+o.points],
+  [t("Peak runs incl. points","并发峰值（含瞬时）"),data.peakConcurrency],[t("Rule episodes + points","各规则冲突区间 + 瞬时点"),violations.episodes+violations.points]];
+ $("summary").replaceChildren(...metrics.map(([caption,value],i)=>{
+  const box=el("div","cl-metric"+(i===3&&value?" warn":i===1&&value?" cl-overlap-metric":""));
+  box.append(el("strong","cl-metric-value",String(value)),el("span","cl-metric-label",caption));return box;
+ }));
+ note.textContent=[
+  invalid?invalid+t(" invalid jobs excluded. Results cover valid jobs only."," 个无效任务已排除。仅统计有效任务。"):"",
+  data.executionCount+t(" executions including "," 次执行，含 ")+data.carryInCount+t(" carry-in."," 次跨入。"),
+  t("Each rule is counted separately.","各规则独立计数。"),
+  data.render.mode==="aggregated"?t("Grouped display shows occupied buckets. Counts and peaks are exact.","按时间格显示执行分布，计数及峰值精确。"):""
+ ].filter(Boolean).join(" ");
+ details("constraints","mutex-conflict-heading","mutex-conflicts",violations,invalid);
+ details("global","overlap-heading","conflicts",o,invalid);
 }
 function cancelMotion(){if(motion)cancelAnimationFrame(motion);if(panFrame)cancelAnimationFrame(panFrame);if(wheelTimer)clearTimeout(wheelTimer);motion=panFrame=wheelTimer=0;gesture=null;pointers.clear();}
-async function loadRange(){
- const version=++rangeVersion;const from=Math.floor(view.start),to=Math.ceil(view.start+view.span);renderZoom();$("timeline-status").textContent=t("Calculating schedule…","正在计算调度…");
- try{const result=await work("range",{jobs:activeJobs(),from,to,zone,mutexGroups:mutexRules()});if(version!==rangeVersion)return;data=result;mainSeries=CronLensTimeline.series(data.events,data.from,data.to);updateSummary();draw();refreshOverview();$("timeline-status").textContent=result.truncated.length?t("Dense schedule: up to 2,500 triggers per job per window, plus carry-in. Counts and conflicts are lower bounds; zoom in for complete results.","任务过密：每项任务每个窗口最多计算 2,500 次触发，另计跨入窗口的执行。次数及冲突为下限，请放大以查看完整结果。"):"";}
- catch(e){if(version===rangeVersion){$("timeline-status").textContent=zh()?e.zh||e.message:e.message;}}
+function invalidate(){
+ requests.cancel("main");requests.cancel("overview");
+ ++overviewVersion;overviewPending=null;
+ $("overview-status").textContent="";
+ $("chart-tip").hidden=true;
+ if(data.status==="pending")return;
+ data={status:"pending",from:0,to:0};mainSeries=null;
+ updateSummary();draw();
 }
-async function fit(){autoMode=true;cancelMotion();const ver=++fitVersion;++rangeVersion;const now=Date.now();$("timeline-status").textContent=t("Finding a useful range…","正在寻找合适的时间范围…");try{const r=await work("fit",{jobs:activeJobs(),now,zone});if(ver!==fitVersion)return;setView(r.start,r.span);await loadRange()}catch(e){if(ver===fitVersion)$("timeline-status").textContent=zh()?e.zh||e.message:e.message}}
+async function loadRange(offsets={}){
+ const version=++rangeVersion;
+ invalidate();
+ const from=view.start,to=from+view.span;
+ renderZoom();$("timeline-status").textContent="";
+ try{
+  const result=await work("range",{jobs:activeJobs(),from,to,zone,mutexGroups:mutexRules(),offsets,bins:clamp(wrap.clientWidth,64,1536)});
+  if(version!==rangeVersion)return;
+  data=result;mainSeries=result.status==="exact"?result:null;
+  updateSummary();draw();refreshOverview();
+ }catch(e){
+  if(version!==rangeVersion||e.name==="AbortError")return;
+  data={status:"error",from,to};updateSummary();draw();
+ }
+}
+async function fit(){autoMode=true;cancelMotion();const ver=++fitVersion;++rangeVersion;invalidate();const now=Date.now();$("timeline-status").textContent=t("Finding a useful range…","正在寻找合适的时间范围…");try{const r=await work("fit",{jobs:activeJobs(),now,zone});if(ver!==fitVersion)return;setView(r.start,r.span);await loadRange()}catch(e){if(ver===fitVersion&&e.name!=="AbortError"){data={status:"error"};updateSummary();$("timeline-status").textContent=""}}}
 function zoomBy(factor,at=.5){const anchor=view.start+view.span*at,span=clamp(view.span*factor,MIN_SPAN,MAX_SPAN);setView(anchor-span*at,span);}
-function userView(){autoMode=false;++fitVersion;++rangeVersion;cancelMotion();}
+function userView(){autoMode=false;++fitVersion;++rangeVersion;invalidate();cancelMotion();}
 $("prev-window").onclick=()=>{userView();setView(view.start-view.span,view.span);loadRange()};$("next-window").onclick=()=>{userView();setView(view.start+view.span,view.span);loadRange()};
 $("auto-fit").onclick=fit;$("now").onclick=()=>{userView();setView(Date.now(),view.span);loadRange()};$("zoom-in").onclick=()=>{userView();zoomBy(.5);loadRange()};$("zoom-out").onclick=()=>{userView();zoomBy(2);loadRange()};
 $("zoom").onchange=()=>{userView();zoomBy(Number($("zoom").value)/view.span);loadRange()};
@@ -373,9 +457,9 @@ function finishPan(ev,cancel=false){if(!pointers.has(ev.pointerId)||!gesture)ret
  function frame(now){if(began===null)began=now;const p=Math.min(1,(now-began)/duration);setView(start+distance*(1-(1-p)**3),span);preview();if(p<1)motion=requestAnimationFrame(frame);else{motion=0;loadRange();}}motion=requestAnimationFrame(frame);
 }
 wrap.addEventListener("pointerup",ev=>finishPan(ev));wrap.addEventListener("pointercancel",ev=>finishPan(ev,true));wrap.addEventListener("lostpointercapture",ev=>finishPan(ev,true));
-wrap.addEventListener("wheel",ev=>{if(pointers.size||!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&Math.abs(ev.deltaX)<=Math.abs(ev.deltaY))return;ev.preventDefault();autoMode=false;++fitVersion;++rangeVersion;if(motion)cancelAnimationFrame(motion);motion=0;const rect=wrap.getBoundingClientRect();if(ev.ctrlKey||ev.metaKey)zoomBy(Math.exp(clamp(ev.deltaY,-100,100)*.005),clamp((ev.clientX-rect.left)/rect.width,0,1));else setView(view.start+(ev.deltaX||ev.deltaY)/rect.width*view.span,view.span);preview();if(wheelTimer)clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{wheelTimer=0;loadRange()},150);},{passive:false});
+wrap.addEventListener("wheel",ev=>{if(pointers.size||!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&Math.abs(ev.deltaX)<=Math.abs(ev.deltaY))return;ev.preventDefault();autoMode=false;++fitVersion;++rangeVersion;invalidate();if(motion)cancelAnimationFrame(motion);motion=0;const rect=wrap.getBoundingClientRect();if(ev.ctrlKey||ev.metaKey)zoomBy(Math.exp(clamp(ev.deltaY,-100,100)*.005),clamp((ev.clientX-rect.left)/rect.width,0,1));else setView(view.start+(ev.deltaX||ev.deltaY)/rect.width*view.span,view.span);preview();if(wheelTimer)clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{wheelTimer=0;loadRange()},150);},{passive:false});
 wrap.addEventListener("keydown",ev=>{if(!["ArrowLeft","ArrowRight","+","=","-","Home"].includes(ev.key))return;ev.preventDefault();if(ev.key==="Home"){$("now").click();return;}userView();if(ev.key==="+"||ev.key==="=")zoomBy(.5);else if(ev.key==="-")zoomBy(2);else setView(view.start+(ev.key==="ArrowLeft"?-.25:.25)*view.span,view.span);loadRange()});
-wrap.addEventListener("pointermove",ev=>{if(pointers.size||motion||ev.pointerType==="touch")return;const rect=wrap.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top,j=tracks[Math.floor((y-HEAD)/ROW)],tip=$("chart-tip");if(!j){tip.hidden=true;return;}const ms=view.start+x/rect.width*view.span,tolerance=8/rect.width*view.span;let e=data.events.find(q=>q.id===j.id&&ms>=q.start-tolerance&&ms<=q.end+tolerance);if(!e){tip.hidden=true;return;}tip.textContent=label(j)+"\n"+dateFmt(e.start)+(e.end>e.start?"\n"+t("Ends: ","结束：")+dateFmt(e.end):"");tip.style.left=Math.min(Math.max(0,x+9),Math.max(0,rect.width-220))+"px";tip.style.top=Math.max(0,y-60)+"px";tip.hidden=false});wrap.addEventListener("pointerleave",()=>{$("chart-tip").hidden=true});
+wrap.addEventListener("pointermove",ev=>{if(pointers.size||motion||ev.pointerType==="touch")return;const rect=wrap.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top,j=tracks[Math.floor((y-HEAD)/ROW)],tip=$("chart-tip");if(!j){tip.hidden=true;return;}const ms=view.start+x/rect.width*view.span,tolerance=8/rect.width*view.span;let e=data.render?.events.find(q=>q.id===j.id&&ms>=q.start-tolerance&&ms<=q.end+tolerance);if(!e){tip.hidden=true;return;}tip.textContent=label(j)+"\n"+dateFmt(e.start)+(e.end>e.start?"\n"+t("Ends: ","结束：")+dateFmt(e.end):"");tip.style.left=Math.min(Math.max(0,x+9),Math.max(0,rect.width-220))+"px";tip.style.top=Math.max(0,y-60)+"px";tip.hidden=false});wrap.addEventListener("pointerleave",()=>{$("chart-tip").hidden=true});
 // Timeline dashboard and navigator. Main and overview results use the same worker and limits.
 const TL=CronLensTimeline,overviewCanvas=$("overview-chart"),concurrencyCanvas=$("concurrency-chart");
 let mainSeries=null,overview=null,overviewPending=null,overviewVersion=0,navGesture=null,fullScreen=false;
@@ -403,7 +487,7 @@ function canvasContext(c,h){const width=Math.max(1,c.clientWidth),dpr=Math.min(2
 function colors(){const s=getComputedStyle(document.documentElement);return {ink:s.getPropertyValue("--ink").trim(),muted:s.getPropertyValue("--muted").trim(),line:s.getPropertyValue("--line").trim(),brand:s.getPropertyValue("--brand").trim()};}
 function drawConcurrency(){
  if(!timelinePrefs.concurrency||!concurrencyCanvas.clientWidth)return;
- const {g,w,h}=canvasContext(concurrencyCanvas,108),c=colors(),st=view.start,en=st+view.span,n=Math.max(1,Math.floor(w)),bin=TL.bins(mainSeries,st,en,n),max=Math.max(1,bin.max),top=12,bottom=h-14,y=k=>bottom-(bottom-top)*k/max,x=i=>i*w/n;
+ const {g,w,h}=canvasContext(concurrencyCanvas,108),c=colors(),st=view.start,en=st+view.span,bin=TL.bins(mainSeries),n=bin.active.length,max=Math.max(1,bin.max),top=12,bottom=h-14,y=k=>bottom-(bottom-top)*k/max,x=i=>i*w/n;
  g.font="10px system-ui";g.textBaseline="top";for(const k of [...new Set([0,Math.ceil(max/2),max])]){g.strokeStyle=c.line;g.beginPath();g.moveTo(0,y(k));g.lineTo(w,y(k));g.stroke();g.fillStyle=c.muted;g.fillText(String(k),3,Math.max(0,y(k)-11));}
  g.fillStyle=c.brand;g.globalAlpha=.12;g.beginPath();g.moveTo(0,bottom);for(let i=0;i<n;i++){g.lineTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));}g.lineTo(w,bottom);g.closePath();g.fill();g.globalAlpha=1;
  g.strokeStyle=c.brand;g.lineWidth=1.5;g.beginPath();for(let i=0;i<n;i++){if(i===0)g.moveTo(0,y(bin.active[i]));else g.lineTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));}g.stroke();
@@ -417,16 +501,24 @@ async function refreshOverview(){
  if(overview?.key===key&&view.start>=overview.from&&view.start+view.span<=overview.to&&span/view.span>=1.5&&span/view.span<=16){drawOverview();return;}
  const wantedSpan=Math.min(MAX_DATE-MIN_DATE,view.span*4),from=Math.floor(clamp(view.start-(wantedSpan-view.span)/2,MIN_DATE,MAX_DATE-wantedSpan)),to=Math.ceil(from+wantedSpan),pendingKey=JSON.stringify([key,from,to]);
  if(overviewPending===pendingKey)return;
- overviewPending=pendingKey;const token=++overviewVersion;$("overview-status").textContent=t("Loading overview…","正在计算导航范围…");drawOverview();
- try{const r=await work("range",{jobs:activeJobs(),from,to,zone});if(token!==overviewVersion)return;overviewPending=null;if(key!==overviewKey())return;overview={key,from,to,series:TL.series(r.events,from,to),truncated:r.truncated.length>0};$("overview-status").textContent=overview.truncated?t("Dense overview: sampled lower bounds.","导航范围内任务过密，图中数值为下限。"):"";drawOverview();}
+ overview=null;overviewPending=pendingKey;const token=++overviewVersion;$("overview-status").textContent=t("Loading overview…","正在计算导航范围…");drawOverview();
+ try{
+  const r=await work("range",{jobs:activeJobs(),from,to,zone,bins:clamp(overviewCanvas.clientWidth,64,1024),pageSize:0,renderLimit:0},"overview");
+  if(token!==overviewVersion)return;
+  overviewPending=null;
+  if(key!==overviewKey())return;
+  overview=r.status==="exact"?{key,from,to,series:r}:null;
+  $("overview-status").textContent=overview?"":t("Overview unknown. Try a shorter range.","导航范围结果未知，请尝试缩短范围。");
+  drawOverview();
+ }
  catch(e){if(token===overviewVersion){overviewPending=null;$("overview-status").textContent=t("Overview unavailable; timeline still works.","导航数据暂不可用，时间轴仍可使用。");}}
 }
 function drawOverview(){
  if(!timelinePrefs.overview||!overviewCanvas.clientWidth)return;
  const {g,w}=canvasContext(overviewCanvas,88),h=54,c=colors(),bounds=overviewBounds(),span=bounds.to-bounds.from,x=ms=>(ms-bounds.from)/span*w;
  const valid=overview&&overview.key===overviewKey()&&overview.from===bounds.from&&overview.to===bounds.to;
- const bin=TL.bins(valid?overview.series:null,bounds.from,bounds.to,Math.max(1,Math.floor(w))),max=Math.max(1,bin.max);
- g.fillStyle=c.brand;g.globalAlpha=.38;for(let i=0;i<bin.active.length;i++){const v=Math.max(bin.active[i],bin.points[i]);if(v)g.fillRect(i,h-3-v/max*(h-6),1,v/max*(h-6));}g.globalAlpha=1;
+ const bin=TL.bins(valid?overview.series:null),max=Math.max(1,bin.max);
+ g.fillStyle=c.brand;g.globalAlpha=.38;for(let i=0;i<bin.active.length;i++){const v=Math.max(bin.active[i],bin.points[i]);if(v)g.fillRect(i*w/bin.active.length,h-3-v/max*(h-6),Math.max(1,w/bin.active.length),v/max*(h-6));}g.globalAlpha=1;
  const l=clamp(x(view.start),0,w),r=clamp(x(view.start+view.span),0,w);g.fillStyle="#8291a52a";g.fillRect(0,0,l,h);g.fillRect(r,0,w-r,h);
  g.strokeStyle=c.brand;g.lineWidth=1.5;g.strokeRect(l+.75,.75,Math.max(1,r-l-1.5),h-1.5);g.fillStyle=c.brand;g.globalAlpha=.8;g.fillRect(l, h/2-9, Math.min(4,r-l),18);g.fillRect(Math.max(l,r-4),h/2-9,Math.min(4,r-l),18);g.globalAlpha=1;
  drawTimeAxis(g,bounds.from,bounds.to,w,h,h,"bottom");
@@ -455,7 +547,7 @@ function renderTimelineOptions(){
  const full=$("timeline-fullscreen"),title=fullScreen?t("Exit Full Screen","退出全屏"):t("Full Screen","全屏");full.setAttribute("aria-label",title);full.title=title;full.querySelector("path").setAttribute("d",fullScreen?"M4 8h4V4m12 4h-4V4M8 20v-4H4m12 4v-4h4":"M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4");setLabel($("timeline-settings"),"Timeline Settings","时间轴设置");$("timeline-settings").title=t("Timeline Settings","时间轴设置");
 }
 $("show-concurrency").onchange=()=>{timelinePrefs.concurrency=$("show-concurrency").checked;renderTimelineOptions();save();draw()};
-$("show-overview").onchange=()=>{timelinePrefs.overview=$("show-overview").checked;renderTimelineOptions();save();if(timelinePrefs.overview)refreshOverview();draw()};
+$("show-overview").onchange=()=>{timelinePrefs.overview=$("show-overview").checked;renderTimelineOptions();save();if(timelinePrefs.overview)refreshOverview();else{requests.cancel("overview");++overviewVersion;overviewPending=null}draw()};
 $("show-grid").onchange=()=>{timelinePrefs.grid=$("show-grid").checked;save();draw()};
 $("row-density").onchange=()=>{ROW=Number($("row-density").value);timelinePrefs.row=ROW;renderTimelineOptions();save();resize()};
 function toggleFullscreen(value){fullScreen=value;$("timeline-panel").classList.toggle("cl-fullscreen",value);document.body.classList.toggle("cl-timeline-fullscreen",value);$("timeline-fullscreen").setAttribute("aria-pressed",String(value));renderTimelineOptions();requestAnimationFrame(resize);}

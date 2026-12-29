@@ -282,3 +282,8 @@ html.cl-dialog-scroll-lock .cl-timeline-panel.cl-fullscreen{overflow:hidden}
 .cl-time-heading #window-label{overflow-wrap:normal}
 .cl-overlap-link{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .cl-chart-tip,.cb-times{font-variant-numeric:tabular-nums}
+#analysis-note:empty{display:none}
+#analysis-note[data-warning=true]{color:#b52d35;font-weight:600}
+:root[data-theme=dark] #analysis-note[data-warning=true]{color:#ffaaa9}
+.cl-summary .cl-metric-value{overflow-wrap:anywhere}
+.cl-page-controls{display:flex;align-items:center;gap:10px;margin-block:8px;flex-wrap:wrap}

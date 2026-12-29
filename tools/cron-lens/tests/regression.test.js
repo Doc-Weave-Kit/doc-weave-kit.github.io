@@ -1,7 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-require('../engine');require('../schedule-analysis');
-const worker=CronLensAnalysis.analyze;
-const {job,request,from}=require('./harness');
+const {worker,job,request,from}=require('./harness');
 const oracle=require('./oracle');
 test('steady state includes 3599 prior runs and one new trigger',()=>{
  const q=request([job('A')]),r=worker(q);

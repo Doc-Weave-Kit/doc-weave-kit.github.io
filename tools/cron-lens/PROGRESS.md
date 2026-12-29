@@ -10,3 +10,6 @@ Commit IDs refer to the preceding checkpoint. The current checkpoint is the comm
 
 - [x] 3. UTC slices, counted carry-in, compressed periodic sweeps with net-balance checks, bounded results and explicit budget failures. 10/10 Node tests pass. Exact 50 jobs/year = 1,576,800,000 starts and 180,000 peak. Five annual workload classes completed exactly in local probes.
   Previous SHA 999d518049ddc1b4da1d102f076204a43e3a96af. Next: Replace worker range path, wire pages, task supersession and exact bins to UI.
+
+- [x] 4. Worker and UI now use v1, cancel superseded lanes, page exact details and display localized states. 10 engine/worker tests and 1 request lifecycle test passed. Local browser launcher lacks executable. Browser coverage pending CI.
+  Previous SHA c08d3cdecf72d99e46b5392bd6096d211324b225. Next: Audit syntax, calendars, bounded search and randomized equivalence.

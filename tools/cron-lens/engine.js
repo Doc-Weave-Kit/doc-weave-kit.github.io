@@ -159,17 +159,5 @@ function next(cron,after,zone,count=10){
  while(from<cap){const end=Math.min(cap,from+span),r=getOccurrences(cron,from,end,zone,count);result=r.times;if(result.length>=count||end===cap)break;span*=4;}
  return result;
 }
-function overlap(events){
- // Half-open intervals [start,end), instantaneous triggers are zero duration.
- // Count simultaneous triggers and active executions, including self-overlap.
- const map=new Map(),at=t=>{let x=map.get(t);if(!x){x={start:0,end:0,point:0};map.set(t,x);}return x;};
- for(const e of events){if(e.end>e.start){at(e.start).start++;at(e.end).end++;}else at(e.start).point++;}
- const times=[...map.keys()].sort((a,b)=>a-b),regions=[],points=[];let active=0,max=0;
- for(let i=0;i<times.length;i++){const t=times[i],x=map.get(t);active-=x.end;active+=x.start;const count=active+x.point;max=Math.max(max,count);
-  if(x.point&&count>=2)points.push({time:t,count});
-  if(active>=2&&i+1<times.length){const end=times[i+1],last=regions[regions.length-1];if(last&&last.end===t&&last.count===active)last.end=end;else regions.push({start:t,end,count:active});}
- }
- return {regions,points,max};
-}
-root.CronLensEngine={parse,dialect,dayMatches,parts,offset,fixedOffset,blocks,getOccurrences,next,overlap,names,DAY,SEC};
+root.CronLensEngine={parse,dialect,dayMatches,parts,offset,fixedOffset,blocks,getOccurrences,next,names,DAY,SEC};
 })(globalThis);
