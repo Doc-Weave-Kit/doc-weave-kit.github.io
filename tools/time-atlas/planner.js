@@ -1,7 +1,7 @@
 /* Independent group configuration, validated local backups, and work status. */
 (function(root){
 "use strict";
-const E=root.TimeAtlasEngine, typography=value=>root.TimeAtlasPreferences.typography(value), groupKeys=["home","others","step","format","dst","offsetMode","compact","dockCollapsed","showWork","showDst","animateSky","profiles","typography"];
+const E=root.TimeAtlasEngine, typography=value=>root.TimeAtlasPreferences.typography(value), groupKeys=["home","others","step","format","dst","offsetMode","compact","dockCollapsed","showWork","showDst","showSolar","animateSky","profiles","typography"];
 const defaultProfile=()=>({note:"",contacts:[],start:540,end:1020,contactStart:420,contactEnd:1320,days:[1,2,3,4,5],restDates:[]});
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const plain=o=>o&&typeof o==="object"&&!Array.isArray(o);
@@ -13,11 +13,12 @@ function validateProfile(p){
  return {note:p.note,contacts:[...p.contacts],start:p.start,end:p.end,contactStart:p.contactStart,contactEnd:p.contactEnd,days:[...p.days],restDates:[...p.restDates]};
 }
 function snapshot(s){
- const result={};for(const k of groupKeys)result[k]=k==="typography"?typography(s[k]):s[k]===undefined?(k==="profiles"?{}:false):clone(s[k]);
+ const result={};for(const k of groupKeys)result[k]=k==="typography"?typography(s[k]):s[k]===undefined?(k==="profiles"?{}:k==="showSolar"):clone(s[k]);
  return result;
 }
 function validateConfig(s,hasCity){
  if(!plain(s)||typeof s.home!=="string"||!hasCity(s.home)||!Array.isArray(s.others)||s.others.length>500||s.others.some(id=>typeof id!=="string"||!hasCity(id)||id===s.home)||new Set(s.others).size!==s.others.length||![1,5,10,15,30,60].includes(s.step)||![12,24].includes(s.format)||!["home","utc"].includes(s.offsetMode)||["dst","compact","dockCollapsed","showWork","showDst","animateSky"].some(k=>typeof s[k]!=="boolean")||!plain(s.profiles)||Object.keys(s.profiles).length>500)throw Error("group config");
+ if(own(s,"showSolar")&&typeof s.showSolar!=="boolean")throw Error("showSolar");
  if(s.typography!==undefined&&typography(s.typography)!==s.typography)throw Error("typography");
  const out=snapshot(s);out.profiles=Object.create(null);
  for(const [id,p] of Object.entries(s.profiles)){if(!hasCity(id))throw Error("city profile");out.profiles[id]=validateProfile(p);}
@@ -50,7 +51,7 @@ function resetItems(s,d,selected,now=Date.now()){
  const copy=keys=>{for(const k of keys)s[k]=clone(d[k]);};
  if(selected.has("clock"))copy(["format","dst","offsetMode"]);
  if(selected.has("ruler"))copy(["step","dockCollapsed"]);
- if(selected.has("appearance"))copy(["compact","showWork","showDst","animateSky","typography"]);
+ if(selected.has("appearance"))copy(["compact","showWork","showDst","showSolar","animateSky","typography"]);
  if(selected.has("home"))copy(["home"]);
  if(selected.has("cities"))copy(["others"]);
  if(selected.has("home")||selected.has("cities"))s.others=[...new Set(s.others)].filter(id=>id!==s.home);

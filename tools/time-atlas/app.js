@@ -135,13 +135,13 @@ const fallback={id:"browser-local",en:zoneTail,zh:zoneTail,zone:canon,landmark:"
 byId.set(fallback.id,fallback);
 const homeDefault=(detected||fallback).id;
 const G=globalThis.TimeAtlasPlanner;
-const defaults={typography:"modern",showWork:false,showDst:true,animateSky:true,profiles:{},home:homeDefault,others:["new-york","london","sydney","tokyo","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
+const defaults={typography:"modern",showWork:false,showDst:true,showSolar:true,animateSky:true,profiles:{},home:homeDefault,others:["new-york","london","sydney","tokyo","hong-kong"].filter(id=>id!==homeDefault),step:30,format:24,dst:true,offsetMode:"home",compact:true,dockCollapsed:false,live:true,instant:Date.now()};
 let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
 const validInstant=x=>typeof x==="number"&&Number.isFinite(x)&&x>=Date.UTC(1899,11,30)&&x<=Date.UTC(2101,0,2);
 const state={typography:globalThis.TimeAtlasPreferences.typography(saved.typography),home:byId.has(saved.home)?saved.home:defaults.home,others:Array.isArray(saved.others)?saved.others:defaults.others,step:[1,5,10,15,30,60].includes(saved.step)?saved.step:30,format:saved.format===12?12:24,dst:saved.dst!==false,offsetMode:saved.offsetMode==="utc"?"utc":"home",compact:saved.compact!==false,dockCollapsed:saved.dockCollapsed===true,live:saved.live!==false,instant:validInstant(saved.instant)?saved.instant:Date.now()};
 function clean(){state.others=[...new Set(state.others)].filter(id=>typeof id==="string"&&byId.has(id)&&id!==state.home);}
 clean();
-Object.assign(state,{showWork:false,showDst:true,animateSky:true,profiles:{}});
+Object.assign(state,{showWork:false,showDst:true,showSolar:true,animateSky:true,profiles:{}});
 try{Object.assign(state,G.validateGroups(saved,id=>byId.has(id)));G.applyGroup(state,state.activeGroup);}catch{Object.assign(state,G.migrate(state));}
 // The old release defaulted both features to off. Apply the new defaults once,
 // then respect any explicit choices made in this release or later.
@@ -307,7 +307,7 @@ function clockChangeLabel(change,now){
  const delta=(change.delta>0?"+":"−")+(h?h+"h":"")+(m?m+"m":"");
  return zh()?("时钟变更 · "+count.value+unit+"后 · "+delta):("Clock change in "+count.value+" "+unit+" · "+delta);
 }
-function syncSky(){cardGrid.classList.toggle("atlas-animate-sky",state.animateSky);cardGrid.classList.toggle("atlas-sky-paused",document.hidden);}
+function syncSky(){cardGrid.classList.toggle("atlas-show-solar",state.showSolar);cardGrid.classList.toggle("atlas-animate-sky",state.animateSky);cardGrid.classList.toggle("atlas-sky-paused",document.hidden);}
 function updateClockChanges(now=Date.now()){
  for(const {c,changeLabel} of cardRefs){
   if(!state.showDst||!state.dst){changeLabel.hidden=true;continue;}
@@ -554,8 +554,57 @@ function drawObjects(ref,pos,phase){
  drawDisk(moon,phase,pos.limb);
  stars.style.opacity=String(.92*AtlasSky.smooth((-pos.sun.alt-3)/9));
 }
+function solarTime(at,c){
+ return clockLabel(E.local(Math.round(at/M)*M,c,true));
+}
+function civilTimeNote(){
+ return t("These times use local civil time. With DST off, your card may differ.","这里显示当地实际民用时间，关闭夏令时后可能与卡片时间不同。");
+}
+function addSolarRows(slot){
+ for(const arrow of ["M12 9V2m-3 3 3-3 3 3","M12 2v7m-3-3 3 3 3-3"]){
+  const row=document.createElement("span");
+  row.setAttribute("role","img");
+  const icon=svg("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":1.8,
+   "stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});
+  icon.append(svg("path",{d:arrow+" M2 18h20M6 18a6 6 0 0 1 12 0M5 21h14M2 14l1.5.5M22 14l-1.5.5M5 9l1.5 1.5M19 9l-1.5 1.5"}));
+  row.append(icon,document.createTextNode(""));slot.append(row);
+ }
+}
+function paintSolar(ref,ms,site){
+ if(!state.showSolar)return;
+ const {c,solar}=ref;
+ if(!AtlasAstro.hasPoint(site)||!AtlasAstro.valid(ms)){
+  if(ref.events){solar.removeAttribute("data-ready");ref.events=null;}
+  return;
+ }
+ // The returned civil-day interval includes short and long DST days.
+ // Keep one result per card; AtlasAstro owns the bounded multi-day cache.
+ let e=ref.events;
+ if(!e||site!==ref.site||ms<e.start||ms>=e.end){
+  const day=G.dateKey(E.local(ms,c,true));
+  if(day<"1900-01-01"||day>"2100-12-31"){
+   solar.removeAttribute("data-ready");ref.events=null;return;
+  }
+  e=ref.events=AtlasAstro.solar(day,site);
+  ref.site=site;
+ }else if(ref.eventFormat===state.format&&ref.eventDst===state.dst)return;
+ ref.eventFormat=state.format;ref.eventDst=state.dst;
+ const missing=e.state==="always-above"?t("Polar day","极昼"):e.state==="always-below"?t("Polar night","极夜"):t("No crossing today","当日无此事件");
+ const note=state.dst?"":" · "+civilTimeNote();
+ function fill(row,label,at){
+  const time=at===null?"—":solarTime(at,c);
+  row.lastChild.data=time;
+  row.title=label+" · "+(at===null?missing:time)+note;
+  row.setAttribute("aria-label",row.title);
+ }
+ if(!solar.firstChild)addSolarRows(solar);
+ fill(solar.firstChild,t("Sunrise","日出"),e.rise);
+ fill(solar.lastChild,t("Sunset","日落"),e.set);
+ solar.dataset.ready="true";
+}
 function paintSky(ref,ms,dark){
  const {c,a}=ref,site=point(c);
+ paintSolar(ref,ms,site);
  const key=[ms,site.lat,site.lon,dark,state.dst].join("/");
  if(key===ref.skyKey)return;
  ref.skyKey=key;
@@ -595,7 +644,7 @@ function skyDetails(){
  }
  const A=AtlasAstro;
  const local=E.local(ms,c,true),has=A.hasPoint(site);
- const day=[local.year,pad(local.month),pad(local.day)].join("-");
+ const day=G.dateKey(local);
  if(!A.valid(ms)||local.year<1900||local.year>2100){
   info.textContent=t("Supported dates: 1900–2100.","仅支持 1900 至 2100 年。");return;
  }
@@ -613,7 +662,7 @@ function skyDetails(){
  if(!has)notes.push(t("No location for this clock. Sky colors follow approximate local hours. Choose a city for solar events.","此时钟没有坐标，配色按当地钟点估算。请选择具体城市查看日出日落。"));
  else{
   const e=A.solar(day,site);
-  const eventTime=at=>at===null?t("No crossing","当日无此事件"):clockLabel(E.local(Math.round(at/M)*M,c,true));
+  const eventTime=at=>at===null?t("No crossing","当日无此事件"):solarTime(at,c);
   const add=(title,value)=>{
    const term=document.createElement("dt"),data=document.createElement("dd");
    term.textContent=title;data.textContent=value;list.append(term,data);
@@ -629,7 +678,7 @@ function skyDetails(){
   notes.push(site===localPoint?t("Using your device location.","使用设备定位。"):t("Using city reference coordinates.","使用城市参考坐标。"));
   notes.push(t("Standard horizon estimates. Terrain, elevation and weather affect visibility.","按标准地平线估算，实际可见性受地形、海拔和天气影响。"));
  }
- if(!state.dst&&!Number.isInteger(c.fixedOffset))notes.unshift(t("These times use local civil time. With DST off, your card may differ.","这里显示当地实际民用时间，关闭夏令时后可能与卡片时间不同。"));
+ if(!state.dst&&!Number.isInteger(c.fixedOffset))notes.unshift(civilTimeNote());
  info.textContent=notes.join(" ");
 }
 function openSky(c){
@@ -691,7 +740,8 @@ function renderCards(){
   modify.onclick=()=>{if(lockedShare)return;if(isHome)openCity("home");else removeCityCard(id,a);};
   const phase=document.createElement("button");phase.type="button";phase.onclick=()=>openSky(c);phase.setAttribute("aria-label",name(c)+t(" · Sun & Moon"," · 日月详情"));phase.className="atlas-phase-slot";phase.append(diskIcon());
   landmark.before(phase);
-  cardRefs.push({c,a,phase,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status"),changeLabel:q(".atlas-clock-change"),meetingEnd:q(".atlas-meeting-end"),homeOffset});frag.append(a);
+  const solar=document.createElement("div");solar.className="atlas-solar";q(".atlas-card-actions").before(solar);
+  cardRefs.push({c,a,phase,solar,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status"),changeLabel:q(".atlas-clock-change"),meetingEnd:q(".atlas-meeting-end"),homeOffset});frag.append(a);
  }
  $("cards").replaceChildren(frag);observeCards();loadSelected();syncSky();setSortMode(sortMode);
 }
@@ -914,12 +964,12 @@ function syncTypography(){
 }
 function syncSettings(){
  syncTypography();
- syncCompactView();syncDock();localizeOptions();syncGroups();syncSky();$("show-work").checked=state.showWork;$("show-dst").checked=state.showDst;$("animate-sky").checked=state.animateSky; $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
+ syncCompactView();syncDock();localizeOptions();syncGroups();syncSky();$("show-work").checked=state.showWork;$("show-solar").checked=state.showSolar;$("show-dst").checked=state.showDst;$("animate-sky").checked=state.animateSky; $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
-function openSettings(){if(lockedShare)return;finishMotion();syncSettings();$("city-cards-section").open=false;$("typography-section").open=false;$("backup-section").open=false;$("offline-section").open=false;openDialog("settings-dialog");
+function openSettings(){if(lockedShare)return;finishMotion();syncSettings();for(const section of $("settings-dialog").querySelectorAll(".atlas-settings-fold"))section.open=false;openDialog("settings-dialog");
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
-for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value],["show-work","showWork",el=>el.checked],["show-dst","showDst",el=>el.checked],["animate-sky","animateSky",el=>el.checked]])$(id).onchange=()=>{state[prop]=read($(id));syncSky();persist();update();};
+for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value],["show-work","showWork",el=>el.checked],["show-solar","showSolar",el=>el.checked],["show-dst","showDst",el=>el.checked],["animate-sky","animateSky",el=>el.checked]])$(id).onchange=()=>{state[prop]=read($(id));syncSky();persist();update();};
 
 $("typography-options").addEventListener("change",event=>{
  const input=event.target;if(input.name!=="atlas-typography"||!input.checked||!P.typographyModes.includes(input.value))return;
@@ -1399,7 +1449,7 @@ function addGroup(source=null){
  if(!label){groupError(t("Enter a group name.","请输入分组名称。"));return;}
  G.syncGroup(state);
  const config=source?G.snapshot(source.config):G.snapshot(state);
- if(!source){config.others=[];config.profiles={};config.showDst=true;config.animateSky=true;}
+ if(!source){config.others=[];config.profiles={};config.showDst=true;config.showSolar=true;config.animateSky=true;}
  const id="g-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);
  state.groups.push({id,name:label,config});switchGroup(id);renamingGroup=null;$("group-name").value="";groupError("");groupForm();
 }
