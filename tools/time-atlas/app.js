@@ -488,7 +488,7 @@ function syncTimeOffset(ms=instant()){
  if(homeOffset){
   const amount=delta.minutes===0?t("0m","0分"):(delta.minutes<0?"−":"+")+compactParts.join(t(" ",""));
   homeOffset.querySelector(".atlas-home-offset-amount").textContent=amount;
-  homeOffset.querySelector(".atlas-home-offset-caption").textContent=t("From now","距离现在");
+  homeOffset.querySelector(".atlas-home-offset-caption").textContent=t("From Now","距离现在");
   homeOffset.title=value;homeOffset.setAttribute("aria-label",value);
  }
  for(const label of [el,collapsed]){
