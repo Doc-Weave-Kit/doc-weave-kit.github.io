@@ -156,6 +156,7 @@ def analysis(page):
     expect(page.locator("#overview-status")).to_contain_text("unknown")
     page.locator("#lang").click()
     expect(page.locator("#analysis-note")).to_contain_text("指标未知")
+    expect(page.locator("#overview-status")).to_contain_text("导航范围结果未知")
 
 
 def benchmark(page):

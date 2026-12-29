@@ -42,7 +42,7 @@ function setLabel(n,en,cn){n.setAttribute("aria-label",t(en,cn));}
 const refs=new Map();let changeTimer=0;
 function rowStatus(j){
  const a=refs.get(j.id);if(!a)return;const p=validate(j);
- a.row.dataset.invalid=String(!!p.error);a.row.dataset.enabled=String(j.enabled);a.row.dataset.duration=String(Number(j.duration)*units[j.unit]>0);a.expr.setAttribute("aria-invalid",String(!!p.error));
+ a.row.dataset.invalid=String(!!p.error);a.row.dataset.enabled=String(j.enabled);a.row.dataset.duration=String(Math.round(Number(j.duration)*units[j.unit])>0);a.expr.setAttribute("aria-invalid",String(!!p.error));
  a.msg.textContent=p.error?(zh()?p.error.zh||p.error.message:p.error.message):t("Valid · ","有效 · ")+dialectName(p.cron.mode);
  a.schedule.disabled=a.explain.disabled=!!p.error;a.builderButton.disabled=!["linux","spring","quartz"].includes(j.mode);updateCardSummary(j);
 }
@@ -175,7 +175,7 @@ $("reset-confirm").onclick=()=>{
  ++fitVersion;++rangeVersion;++overviewVersion;cancelMotion();navGesture=null;overview=null;overviewPending=null;mainSeries=null;
  jobs=defaultJobs();mutexGroups=defaultMutexGroups(jobs);parsed.clear();$("mutex-panel").open=false;
  data={from:0,to:0};
- $("overview-status").textContent="";save();renderJobs();refreshTracks();updateSummary();fit();$("reset-jobs").focus();
+ overviewStatus("");save();renderJobs();refreshTracks();updateSummary();fit();$("reset-jobs").focus();
 };
 CronLensBulkUI.bind({capacity:()=>MAX_JOBS-jobs.length,groups:()=>mutexGroups,maxGroups:MAX_GROUPS,add:addJobs,exportJobs:()=>CronLensBulk.exportDefinitions(jobs.map(j=>({...j,name:j.name.trim()?j.name:label(j)})),mutexGroups)});
 const zoneCities=[["Honolulu","檀香山","Pacific/Honolulu"],["Anchorage","安克雷奇","America/Anchorage"],["Vancouver","温哥华","America/Vancouver"],["Los Angeles","洛杉矶","America/Los_Angeles"],["San Francisco","旧金山","America/Los_Angeles"],["Denver","丹佛","America/Denver"],["Mexico City","墨西哥城","America/Mexico_City"],["Chicago","芝加哥","America/Chicago"],["Toronto","多伦多","America/Toronto"],["New York","纽约","America/New_York"],["Miami","迈阿密","America/New_York"],["Bogotá","波哥大","America/Bogota"],["Lima","利马","America/Lima"],["Santiago","圣地亚哥","America/Santiago"],["Buenos Aires","布宜诺斯艾利斯","America/Argentina/Buenos_Aires"],["São Paulo","圣保罗","America/Sao_Paulo"],["Reykjavík","雷克雅未克","Atlantic/Reykjavik"],["London","伦敦","Europe/London"],["Dublin","都柏林","Europe/Dublin"],["Lisbon","里斯本","Europe/Lisbon"],["Madrid","马德里","Europe/Madrid"],["Paris","巴黎","Europe/Paris"],["Brussels","布鲁塞尔","Europe/Brussels"],["Amsterdam","阿姆斯特丹","Europe/Amsterdam"],["Berlin","柏林","Europe/Berlin"],["Zurich","苏黎世","Europe/Zurich"],["Rome","罗马","Europe/Rome"],["Warsaw","华沙","Europe/Warsaw"],["Stockholm","斯德哥尔摩","Europe/Stockholm"],["Athens","雅典","Europe/Athens"],["Istanbul","伊斯坦布尔","Europe/Istanbul"],["Moscow","莫斯科","Europe/Moscow"],["Cairo","开罗","Africa/Cairo"],["Johannesburg","约翰内斯堡","Africa/Johannesburg"],["Nairobi","内罗毕","Africa/Nairobi"],["Dubai","迪拜","Asia/Dubai"],["Karachi","卡拉奇","Asia/Karachi"],["New Delhi","新德里","Asia/Kolkata"],["Kathmandu","加德满都","Asia/Kathmandu"],["Dhaka","达卡","Asia/Dhaka"],["Bangkok","曼谷","Asia/Bangkok"],["Ho Chi Minh City","胡志明市","Asia/Ho_Chi_Minh"],["Jakarta","雅加达","Asia/Jakarta"],["Singapore","新加坡","Asia/Singapore"],["Kuala Lumpur","吉隆坡","Asia/Kuala_Lumpur"],["Beijing","北京","Asia/Shanghai"],["Shanghai","上海","Asia/Shanghai"],["Guangzhou","广州","Asia/Shanghai"],["Hong Kong","香港","Asia/Hong_Kong"],["Taipei","台北","Asia/Taipei"],["Seoul","首尔","Asia/Seoul"],["Tokyo","东京","Asia/Tokyo"],["Sydney","悉尼","Australia/Sydney"],["Auckland","奥克兰","Pacific/Auckland"]];
@@ -262,8 +262,8 @@ function fitAxisLabel(ms,step,width,measure,z=zone,minKind="short"){
 }
 function localInput(ms){const p=E.parts(ms,zone),pad=n=>String(n).padStart(2,"0");return p.year+"-"+pad(p.month)+"-"+pad(p.day)+"T"+pad(p.hour)+":"+pad(p.minute)}
 function renderZoom(){const z=$("zoom");const options=[...new Set([...spans,Math.round(view.span)])].sort((a,b)=>a-b);z.replaceChildren(...options.map(s=>{const o=el("option","",durationText(s));o.value=String(s);return o}));z.value=String(Math.round(view.span));renderWindowLabel();$("range-start").value=localInput(view.start);}
-function legend(j){const n=el("span","cl-dot");n.dataset.jobId=j.id;n.dataset.duration=String(Number(j.duration)*units[j.unit]>0);n.style.backgroundColor=j.color;n.setAttribute("aria-hidden","true");return n;}
-function updateLegendShapes(j){const hasDuration=String(Number(j.duration)*units[j.unit]>0);for(const n of document.querySelectorAll(".cl-dot[data-job-id]"))if(n.dataset.jobId===j.id){n.dataset.duration=hasDuration;n.style.backgroundColor=j.color;}const a=refs.get(j.id);if(a)a.row.dataset.duration=hasDuration;}
+function legend(j){const n=el("span","cl-dot");n.dataset.jobId=j.id;n.dataset.duration=String(Math.round(Number(j.duration)*units[j.unit])>0);n.style.backgroundColor=j.color;n.setAttribute("aria-hidden","true");return n;}
+function updateLegendShapes(j){const hasDuration=String(Math.round(Number(j.duration)*units[j.unit])>0);for(const n of document.querySelectorAll(".cl-dot[data-job-id]"))if(n.dataset.jobId===j.id){n.dataset.duration=hasDuration;n.style.backgroundColor=j.color;}const a=refs.get(j.id);if(a)a.row.dataset.duration=hasDuration;}
 function refreshTracks(){tracks=jobs.filter(j=>j.enabled&&validate(j).cron);const labels=tracks.map(j=>{const l=el("div","cl-track-label"),dot=legend(j),name=el("span","",label(j));l.title=j.expr;l.append(dot,name);return l});$("track-labels").replaceChildren(...labels);resize();}
 function resize(){const w=Math.max(1,wrap.clientWidth),h=HEAD+ROW*Math.max(1,tracks.length),dpr=Math.min(2,window.devicePixelRatio||1);canvas.style.height=h+"px";canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);renderWindowLabel();draw();}
 const axisSteps=[1000,2000,5000,10000,15000,30000,60000,120000,300000,600000,900000,1800000,3600000,7200000,10800000,21600000,43200000,DAY,2*DAY,7*DAY,14*DAY,30*DAY,90*DAY,180*DAY,365*DAY,730*DAY];
@@ -415,7 +415,7 @@ function cancelMotion(){if(motion)cancelAnimationFrame(motion);if(panFrame)cance
 function invalidate(){
  requests.cancel("main");requests.cancel("overview");
  ++overviewVersion;overviewPending=null;
- $("overview-status").textContent="";
+ overviewStatus("");
  $("chart-tip").hidden=true;
  if(data.status==="pending")return;
  data={status:"pending",from:0,to:0};mainSeries=null;
@@ -462,7 +462,7 @@ wrap.addEventListener("keydown",ev=>{if(!["ArrowLeft","ArrowRight","+","=","-","
 wrap.addEventListener("pointermove",ev=>{if(pointers.size||motion||ev.pointerType==="touch")return;const rect=wrap.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top,j=tracks[Math.floor((y-HEAD)/ROW)],tip=$("chart-tip");if(!j){tip.hidden=true;return;}const ms=view.start+x/rect.width*view.span,tolerance=8/rect.width*view.span;let e=data.render?.events.find(q=>q.id===j.id&&ms>=q.start-tolerance&&ms<=q.end+tolerance);if(!e){tip.hidden=true;return;}tip.textContent=label(j)+"\n"+dateFmt(e.start)+(e.end>e.start?"\n"+t("Ends: ","结束：")+dateFmt(e.end):"");tip.style.left=Math.min(Math.max(0,x+9),Math.max(0,rect.width-220))+"px";tip.style.top=Math.max(0,y-60)+"px";tip.hidden=false});wrap.addEventListener("pointerleave",()=>{$("chart-tip").hidden=true});
 // Timeline dashboard and navigator. Main and overview results use the same worker and limits.
 const TL=CronLensTimeline,overviewCanvas=$("overview-chart"),concurrencyCanvas=$("concurrency-chart");
-let mainSeries=null,overview=null,overviewPending=null,overviewVersion=0,navGesture=null,fullScreen=false;
+let overviewState="",mainSeries=null,overview=null,overviewPending=null,overviewVersion=0,navGesture=null,fullScreen=false;
 const labelMeasure=document.createElement("canvas").getContext("2d");
 function measuredRange(start,end,node,width,minKind="short"){
  const style=getComputedStyle(node);
@@ -488,30 +488,37 @@ function colors(){const s=getComputedStyle(document.documentElement);return {ink
 function drawConcurrency(){
  if(!timelinePrefs.concurrency||!concurrencyCanvas.clientWidth)return;
  const {g,w,h}=canvasContext(concurrencyCanvas,108),c=colors(),st=view.start,en=st+view.span,bin=TL.bins(mainSeries),n=bin.active.length,max=Math.max(1,bin.max),top=12,bottom=h-14,y=k=>bottom-(bottom-top)*k/max,x=i=>i*w/n;
+ if(!mainSeries){g.fillStyle="#8291a525";g.fillRect(0,0,w,h);return}
  g.font="10px system-ui";g.textBaseline="top";for(const k of [...new Set([0,Math.ceil(max/2),max])]){g.strokeStyle=c.line;g.beginPath();g.moveTo(0,y(k));g.lineTo(w,y(k));g.stroke();g.fillStyle=c.muted;g.fillText(String(k),3,Math.max(0,y(k)-11));}
  g.fillStyle=c.brand;g.globalAlpha=.12;g.beginPath();g.moveTo(0,bottom);for(let i=0;i<n;i++){g.lineTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));}g.lineTo(w,bottom);g.closePath();g.fill();g.globalAlpha=1;
  g.strokeStyle=c.brand;g.lineWidth=1.5;g.beginPath();for(let i=0;i<n;i++){if(i===0)g.moveTo(0,y(bin.active[i]));else g.lineTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));}g.stroke();
  for(let i=0;i<n;i++){if(bin.active[i]>=2){g.strokeStyle="#c18b31";g.beginPath();g.moveTo(x(i),y(bin.active[i]));g.lineTo(x(i+1),y(bin.active[i]));g.stroke();}if(bin.points[i]){g.fillStyle=bin.points[i]>=2?"#c18b31":c.brand;g.beginPath();g.arc(x(i)+.5,y(bin.points[i]),2,0,Math.PI*2);g.fill();}}
- g.fillStyle="#8291a525";if(!mainSeries)g.fillRect(0,0,w,h);else{if(st<mainSeries.from)g.fillRect(0,0,clamp((mainSeries.from-st)/view.span*w,0,w),h);if(en>mainSeries.to){const px=clamp((mainSeries.to-st)/view.span*w,0,w);g.fillRect(px,0,w-px,h);}}
+
 }
 function overviewKey(){return JSON.stringify([zone,activeJobs()]);}
 function overviewBounds(){if(navGesture)return navGesture.bounds;const st=view.start,en=st+view.span;if(overview&&st>=overview.from&&en<=overview.to)return overview;const span=Math.min(MAX_DATE-MIN_DATE,view.span*4),from=clamp(st-(span-view.span)/2,MIN_DATE,MAX_DATE-span);return {from:Math.floor(from),to:Math.ceil(from+span)};}
+function overviewStatus(state){
+ overviewState=state;
+ $("overview-status").textContent=state==="pending"?t("Loading overview…","正在计算导航范围…"):
+  state==="incomplete"?t("Overview unknown. Try a shorter range.","导航范围结果未知，请尝试缩短范围。"):
+  state==="error"?t("Overview unavailable.","导航数据暂不可用。"):"";
+}
 async function refreshOverview(){
  if(!timelinePrefs.overview)return;const key=overviewKey(),bounds=overviewBounds(),span=bounds.to-bounds.from;
  if(overview?.key===key&&view.start>=overview.from&&view.start+view.span<=overview.to&&span/view.span>=1.5&&span/view.span<=16){drawOverview();return;}
  const wantedSpan=Math.min(MAX_DATE-MIN_DATE,view.span*4),from=Math.floor(clamp(view.start-(wantedSpan-view.span)/2,MIN_DATE,MAX_DATE-wantedSpan)),to=Math.ceil(from+wantedSpan),pendingKey=JSON.stringify([key,from,to]);
  if(overviewPending===pendingKey)return;
- overview=null;overviewPending=pendingKey;const token=++overviewVersion;$("overview-status").textContent=t("Loading overview…","正在计算导航范围…");drawOverview();
+ overview=null;overviewPending=pendingKey;const token=++overviewVersion;overviewStatus("pending");drawOverview();
  try{
   const r=await work("range",{jobs:activeJobs(),from,to,zone,bins:clamp(overviewCanvas.clientWidth,64,1024),pageSize:0,renderLimit:0},"overview");
   if(token!==overviewVersion)return;
   overviewPending=null;
   if(key!==overviewKey())return;
   overview=r.status==="exact"?{key,from,to,series:r}:null;
-  $("overview-status").textContent=overview?"":t("Overview unknown. Try a shorter range.","导航范围结果未知，请尝试缩短范围。");
+  overviewStatus(overview?"":r.status==="incomplete"?"incomplete":"error");
   drawOverview();
  }
- catch(e){if(token===overviewVersion){overviewPending=null;$("overview-status").textContent=t("Overview unavailable; timeline still works.","导航数据暂不可用，时间轴仍可使用。");}}
+ catch(e){if(token===overviewVersion){overviewPending=null;overviewStatus("error");}}
 }
 function drawOverview(){
  if(!timelinePrefs.overview||!overviewCanvas.clientWidth)return;
@@ -583,7 +590,7 @@ let explainJob=null;
 function renderExplain(){const j=explainJob,c=j&&validate(j).cron;if(!c)return;$("explain-dialect").textContent=dialectName(c.mode)+(c.macro?" · "+c.macro+" → "+c.expression:"");const grid=el("div","cl-field-grid");grid.style.setProperty("--fields",String(c.fields.length));for(const f of c.fields){const card=el("div","cl-field-card");card.append(el("div","cl-field-token",f.raw),el("div","cl-connector"),el("div","cl-field-name",E.names[f.key][zh()?1:0]),el("div","cl-field-desc",describe(f,c)));grid.append(card)}$("explain-fields").replaceChildren(grid);$("explain-note").textContent=c.mode==="linux"?t("Linux uses OR when both day fields are restricted; otherwise both applicable conditions must match. Seconds = 0.","Linux 的两个日期字段均受限时按 OR 匹配；否则满足适用的两个条件。秒固定为 0。"):c.mode==="quartz"?t("Quartz weekdays: 1 = Sunday, 7 = Saturday. Exactly one day field is '?'. Year range: 1970–2099.","Quartz 星期编号：1 为周日，7 为周六。恰好一个日期字段使用 ?。年份范围 1970–2099。"):t("Spring weekdays: 0 or 7 = Sunday; 1 = Monday. Day fields both match.","Spring 星期编号：0 或 7 为周日，1 为周一。两个日期字段同时匹配。");}
 function openExplain(j){explainJob=j;renderExplain();CronLensDialogs.open($("explain-dialog"))}$("explain-close").onclick=()=>$("explain-dialog").close();
 function renderHeadingActions(){for(const [id,en,cn] of [["add-many","Bulk Add","批量添加"],["export-jobs","Export","导出"],["add-one","Add Job","添加任务"],["reset-jobs","Reset","重置"],["add-mutex","Add Group","添加互斥组"]]){const b=$(id),name=t(en,cn);b.title=name;b.setAttribute("aria-label",name);}}
-window.addEventListener("dwk-language",()=>{renderHeadingActions();renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();updateSummary();if($("schedule-dialog").open&&schedule?.pages[schedule.index])renderSchedule();if($("explain-dialog").open)renderExplain();});
+window.addEventListener("dwk-language",()=>{overviewStatus(overviewState);renderHeadingActions();renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();updateSummary();if($("schedule-dialog").open&&schedule?.pages[schedule.index])renderSchedule();if($("explain-dialog").open)renderExplain();});
 new ResizeObserver(resize).observe(wrap);
 renderHeadingActions();renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();fit();
 })();
