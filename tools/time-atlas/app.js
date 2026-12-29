@@ -286,6 +286,27 @@ window.atlasPainted=new Promise(resolve=>requestAnimationFrame(()=>requestAnimat
  painted=true;
  resolve({selected:loadSelected()});
 })));
+// Keep clocks independent of the ephemeris, including during interrupted preparation.
+const scripts=new Map();
+function deferredScript(path){
+ if(!scripts.has(path))scripts.set(path,new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="./"+path+"?v="+release;
+  script.onload=resolve;
+  script.onerror=()=>{scripts.delete(path);script.remove();reject(Error(path));};
+  document.head.append(script);
+ }));
+ return scripts.get(path);
+}
+async function initAstronomy(){
+ try{
+  await deferredScript("vendor/astronomy.browser.min.js");
+  await deferredScript("astronomy.js");
+  window.dispatchEvent(new Event("atlas-astronomy"));
+ }catch{/* Retry with the same release after recovery. */}
+}
+window.atlasPainted.then(initAstronomy);
+for(const event of ["online","atlas-cached"])window.addEventListener(event,initAstronomy);
 function sky(c){
  if(c.bundle)return outlineSky(bundles.get(c.bundle)?.[c.id]||genericCityArt);
  if(c.type==="zone"||c.type==="fixed")return globalThis.TimeAtlasZoneArt.render(c,svg);
