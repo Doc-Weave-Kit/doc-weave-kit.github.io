@@ -92,10 +92,14 @@ function renderJobs(){
   dur.oninput=()=>{j.duration=dur.value===""?0:Number(dur.value);changed(j)};unit.onchange=()=>{j.unit=unit.value;changed(j,true)};
   const durField=el("div","cl-field"),durLabel=el("label","cl-label",t("Duration","持续时长"));dur.id=j.id+"-duration";durLabel.htmlFor=dur.id;duration.append(dur,unit);durField.append(durLabel,duration);
   const form=el("div","cl-card-fields");
-  form.append(field(j,"name",t("Job name","任务名称"),name,"cl-field-wide"),field(j,"expr",t("Cron expression","Cron 表达式"),expr,"cl-field-wide"),field(j,"dialect",t("Dialect","方言"),mode),durField);
-  const actions=el("div","cl-actions cl-card-actions"),schedule=button(t("Schedule","触发表"),()=>openSchedule(j),"cl-text-link"),explain=button(t("Explain","解释"),()=>openExplain(j));actions.append(explain);
-  body.append(form,actions);
-  const footer=el("div","cl-card-footer"),msg=el("div","cl-message");msg.setAttribute("role","status");footer.append(msg,schedule);row.append(top,preview,body,footer);
+  const exprField=field(j,"expr",t("Cron expression","Cron 表达式"),expr,"cl-field-wide"),exprWrap=el("div","cb-expression-entry");
+  const builderButton=button("",()=>CronLensBuilder.open({expression:j.expr,mode:j.mode,zone,preview:async(expression,dialect)=>{const r=await work("next",{job:{expr:expression,mode:dialect},after:Date.now(),zone});return r.times.slice(0,5)},format:ms=>dateFmt(ms),apply:(expression,dialect)=>{j.expr=expression;j.mode=dialect;expr.value=expression;mode.value=dialect;changed(j,true)}}),"cl-btn cl-icon-btn cb-launch");
+  builderButton.append(CronLensBuilder.icon());setLabel(builderButton,"Configure cron expression","配置 Cron 表达式");builderButton.title=t("Cron Builder","Cron 构建器");
+  exprField.append(exprWrap);exprWrap.append(expr,builderButton);
+  form.append(field(j,"name",t("Job name","任务名称"),name,"cl-field-wide"),exprField,field(j,"dialect",t("Dialect","方言"),mode),durField);
+  const schedule=button(t("Schedule","触发表"),()=>openSchedule(j),"cl-text-link"),explain=button(t("Explain","解释"),()=>openExplain(j),"cl-text-link");
+  body.append(form);
+  const footer=el("div","cl-card-footer"),msg=el("div","cl-message"),links=el("div","cb-footer-links");msg.setAttribute("role","status");links.append(explain,schedule);footer.append(msg,links);row.append(top,preview,body,footer);
   refs.set(j.id,{row,expr,msg,schedule,explain,title,preview,previewExpr,previewMeta,body,fold});frag.append(row);rowStatus(j);applyFold(j);
  });
  if(!jobs.length)frag.append(el("p","cl-hint",t("Add a cron expression to begin.","添加 Cron 表达式以开始。")));
