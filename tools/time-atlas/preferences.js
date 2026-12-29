@@ -11,8 +11,8 @@ function dateText(p,zh=false,short=false){
 }
 function compactDateText(p,currentYear,zh=false){
  const d=new Date(0);d.setUTCFullYear(p.year,p.month-1,p.day);d.setUTCHours(0,0,0);
- const weekday=d.getUTCDay(),sameYear=p.year===currentYear,pad=n=>String(n).padStart(2,"0");
- return zh?(sameYear?p.month+"月"+p.day+"日":p.year+"/"+pad(p.month)+"/"+pad(p.day))+" 周"+zhDays[weekday]:days[weekday]+", "+p.day+" "+monthName(p.month)+(sameYear?"":" '"+String(p.year).slice(-2));
+ const weekday=d.getUTCDay(),sameYear=p.year===currentYear;
+ return zh?(sameYear?"":String(p.year).slice(-2)+"年")+p.month+"月"+p.day+"日"+" 周"+zhDays[weekday]:days[weekday]+", "+p.day+" "+monthName(p.month)+(sameYear?"":" '"+String(p.year).slice(-2));
 }
 root.TimeAtlasPreferences={dateText,compactDateText,monthName};
 })(globalThis);

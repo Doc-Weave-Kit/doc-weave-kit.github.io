@@ -680,7 +680,7 @@ function localizeOptions(){$("step").setAttribute("aria-label",t("Ruler Step","å
 function syncSettings(){
  syncCompactView();syncDock();localizeOptions();syncGroups();syncSky();$("show-work").checked=state.showWork;$("show-dst").checked=state.showDst;$("animate-sky").checked=state.animateSky; $("step").value=String(state.step);$("hour-format").value=String(state.format);$("dst").checked=state.dst;$("offset-mode").value=state.offsetMode;
 }
-function openSettings(){if(lockedShare)return;finishMotion();syncSettings();$("backup-section").open=false;$("offline-section").open=false;openDialog("settings-dialog");
+function openSettings(){if(lockedShare)return;finishMotion();syncSettings();$("city-cards-section").open=false;$("backup-section").open=false;$("offline-section").open=false;openDialog("settings-dialog");
 }
 $("settings").onclick=openSettings;$("settings-close").onclick=()=>$("settings-dialog").close();
 for(const [id,prop,read] of [["step","step",el=>+el.value],["hour-format","format",el=>+el.value],["dst","dst",el=>el.checked],["offset-mode","offsetMode",el=>el.value],["show-work","showWork",el=>el.checked],["show-dst","showDst",el=>el.checked],["animate-sky","animateSky",el=>el.checked]])$(id).onchange=()=>{state[prop]=read($(id));syncSky();persist();update();};
