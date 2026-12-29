@@ -13,3 +13,6 @@ Commit IDs refer to the preceding checkpoint. The current checkpoint is the comm
 
 - [x] 4. Worker and UI now use v1, cancel superseded lanes, page exact details and display localized states. 10 engine/worker tests and 1 request lifecycle test passed. Local browser launcher lacks executable. Browser coverage pending CI.
   Previous SHA c08d3cdecf72d99e46b5392bd6096d211324b225. Next: Audit syntax, calendars, bounded search and randomized equivalence.
+
+- [x] 5. 17 tests passed including 96 deterministic randomized oracle checks (two paths), window stitching, caps, day fields, IANA transitions, upstream Spring and Quartz examples, bulk and builder. Fixed weekday range/step handling, Quartz year and offset days, jump and bounded next search.
+  Previous SHA a2a36f06fda6a090d406dba816e178fec5d47df5. Next: Run full benchmark matrix and browser CI, inspect failures and fix any regressions.
