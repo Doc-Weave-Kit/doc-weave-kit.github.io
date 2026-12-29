@@ -3,6 +3,10 @@
 "use strict";
 const MIN=60000, DAY=86400000, formatters=new Map();
 function parts(ms,zone){
+ if(zone==="UTC"){
+  const d=new Date(ms);
+  return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate(),hour:d.getUTCHours(),minute:d.getUTCMinutes(),second:d.getUTCSeconds()};
+ }
  let f=formatters.get(zone);
  if(!f){f=new Intl.DateTimeFormat("en-GB",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});formatters.set(zone,f);}
  const p={};for(const x of f.formatToParts(ms))if(x.type!=="literal")p[x.type]=+x.value;

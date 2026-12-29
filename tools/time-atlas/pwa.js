@@ -69,7 +69,7 @@ if(sw)sw.addEventListener("controllerchange",()=>{
  // A first installation must not interrupt the user's session. An activated update reloads
  // existing controlled tabs so HTML and assets always come from one release.
  if(hadController||applying){location.reload();return;}
- hadController=!!sw.controller;installing=false;failed=false;repair();render();
+ hadController=!!sw.controller;installing=false;failed=false;sw.controller?.postMessage({type:"atlas-fill"});render();
 });
 window.addEventListener("online",()=>{render();checkForUpdate(true);});
 window.addEventListener("offline",render);
@@ -82,11 +82,25 @@ function retry(){
  clearTimeout(retryTimer);
  retryTimer=setTimeout(()=>{if(!document.hidden&&navigator.onLine)checkForUpdate(true);},30000);
 }
-sw?.addEventListener("message",({data})=>{
+let reportNumber=0;
+sw?.addEventListener("message",async ({data})=>{
  if(data?.type!=="atlas-cache")return;
  if(data.version!==VERSION){
   if(data.state==="invalid-update"){applying=false;failed=true;registration?.waiting?.postMessage({type:"atlas-repair"});}
   return;
+ }
+ const sequence=++reportNumber;
+ if(data.state==="ready"){
+  // Check the window's view too. A worker that survived a failed installation
+  // can see cached entries that are absent after reopening the page in WebKit.
+  let count=0;
+  try{
+   const cache=await caches.open("dwk-time-atlas-"+VERSION);
+   const stored=new Set((await cache.keys()).map(k=>k.url));
+   count=data.urls.filter(url=>stored.has(url)).length;
+  }catch{/* Storage denied or evicted. */}
+  if(sequence!==reportNumber)return;
+  if(count!==data.total)data={...data,count,state:"incomplete"};
  }
  progress=data;
  if(data.state==="ready"){clearTimeout(retryTimer);window.dispatchEvent(new Event("atlas-cached"));}
@@ -98,7 +112,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted)repair();});
 $("offline-section").addEventListener("toggle",()=>{if($("offline-section").open)repair();});
 window.atlasPainted.then(async ({selected})=>{
  await Promise.race([selected,new Promise(done=>setTimeout(done,1500))]);
- started=true;lastCheck=Date.now();await init();if(hadController)checkForUpdate(true);
+ started=true;lastCheck=Date.now();await init();if(hadController&&navigator.onLine)checkForUpdate(true);
 });
 render();
 })();

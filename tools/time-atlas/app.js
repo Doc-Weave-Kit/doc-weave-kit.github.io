@@ -1,5 +1,6 @@
 (()=>{"use strict";
-const E=globalThis.TimeAtlasEngine, Z=globalThis.TimeAtlasZones, cities=globalThis.TimeAtlasCities.filter(c=>E.canonical(c.zone)), M=E.MIN, key="dwk-time-atlas-v1";
+const supportedZones=new Set(Intl.supportedValuesOf?.("timeZone")||[]);
+const E=globalThis.TimeAtlasEngine, Z=globalThis.TimeAtlasZones, cities=globalThis.TimeAtlasCities.filter(c=>supportedZones.has(c.zone)||E.canonical(c.zone)), M=E.MIN, key="dwk-time-atlas-v1";
 const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang==="zh-CN", t=(a,b)=>zh()?b:a, byId=new Map([...cities,...Z.regional,...Z.fixed].map(c=>[c.id,c]));
 
 /* Freeze the document even when a short modal has no scrollable content.
@@ -128,7 +129,8 @@ $("shared-reshare").onclick=()=>{if(lockedShare)openShare(lockedShare.instant,lo
 
 const browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC", canon=E.canonical(browserZone)||"UTC";
 const zoneTail=browserZone.split("/").pop().replace(/_/g," ");
-const detected=cities.find(c=>E.canonical(c.zone)===canon&&c.en.toLowerCase()===zoneTail.toLowerCase())||cities.find(c=>E.canonical(c.zone)===canon);
+const detected=cities.find(c=>c.en.toLowerCase()===zoneTail.toLowerCase()&&E.canonical(c.zone)===canon)
+ ||cities.find(c=>c.zone===canon)||cities.find(c=>E.canonical(c.zone)===canon);
 const fallback={id:"browser-local",en:zoneTail,zh:zoneTail,zone:canon,landmark:"Local skyline",path:"M90 90V52h40v38M145 90V31h70v59M230 90V62h40v28M155 42h15m15 0h15m-45 15h15m15 0h15"};
 byId.set(fallback.id,fallback);
 const homeDefault=(detected||fallback).id;
@@ -238,7 +240,12 @@ async function enhance({c,a}){
   a.querySelector(".atlas-sky").replaceWith(outlineSky(art));
   a.dataset.art="ready";
   a.dispatchEvent(new Event("atlas-art",{bubbles:true}));
- }catch{/* The generic illustration stays in its reserved slot. */}
+ }catch{
+  if(a.isConnected&&!a.dataset.art){
+   a.querySelector(".atlas-sky").replaceWith(outlineSky(genericCityArt));
+   a.dataset.art="fallback";a.dispatchEvent(new Event("atlas-art",{bubbles:true}));
+  }
+ }
 }
 function loadSelected(){
  if(painted)return Promise.all(cardRefs.map(enhance));
@@ -272,7 +279,15 @@ window.atlasPainted.then(initAstronomy);
 for(const event of ["online","atlas-cached"])window.addEventListener(event,initAstronomy);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!window.AtlasAstro)initAstronomy();});
 function sky(c){
- if(c.bundle)return outlineSky(bundles.get(c.bundle)?.[c.id]||genericCityArt);
+ if(c.bundle){
+  const art=bundles.get(c.bundle)?.[c.id];
+  if(art)return outlineSky(art);
+  // First paint only needs the two outline strokes. Avoid building then discarding
+  // masks, animated stars and 8 solar rays on every unhydrated card.
+  const slot=svg("svg",{class:"atlas-sky atlas-outline",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true",fill:"none",stroke:"currentColor","stroke-linejoin":"round"});
+  slot.append(svg("path",{d:genericCityArt.path,"stroke-width":1.65}),svg("path",{d:genericCityArt.detailPath,"stroke-width":1.1}));
+  return slot;
+ }
  if(c.type==="zone"||c.type==="fixed")return globalThis.TimeAtlasZoneArt.render(c,svg);
  return outlineSky(genericCityArt);
 }

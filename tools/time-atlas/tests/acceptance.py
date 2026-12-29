@@ -12,7 +12,8 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
  click('#add');assert p.locator('.city-option').count()>=110
  click('#city-close')
  expect("document.querySelector('#atlas-offline-status').dataset.state==='incomplete'")
- assert not p.evaluate('!!navigator.serviceWorker.controller')
+ assert p.evaluate('!!navigator.serviceWorker.controller')
+ assert 0<h.cache(p)[0]<31
  p.close();h.fail='';p=h.page(ctx);h.load(p,h.url+'?view=standalone');h.ready(p)
  print('partial preparation resumed',h.cache(p))
  assert p.evaluate('document.querySelectorAll("[data-art=ready]").length===6')
