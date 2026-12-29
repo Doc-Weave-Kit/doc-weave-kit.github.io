@@ -104,7 +104,7 @@ function renderJobs(){
   exprField.append(exprWrap);exprWrap.append(expr,builderButton);
   const reentrant=button("",()=>{j.reentrant=j.reentrant===false;syncReentrant();changed(j,true)},"cl-btn cl-reentrant-switch");
   reentrant.setAttribute("role","switch");setLabel(reentrant,"Reentrant","可重入");
-  function syncReentrant(){reentrant.setAttribute("aria-checked",String(j.reentrant!==false));reentrant.textContent=j.reentrant!==false?t("Yes","是"):t("No","否");reentrant.title=j.reentrant!==false?t("Allow overlapping runs of this job","允许同一任务重复并发执行"):t("Do not allow overlapping runs of this job","禁止同一任务重复并发执行");}
+  function syncReentrant(){reentrant.setAttribute("aria-checked",String(j.reentrant!==false));reentrant.textContent=j.reentrant!==false?"Yes":"No";reentrant.title=j.reentrant!==false?t("Allow overlapping runs of this job","允许同一任务重复并发执行"):t("Do not allow overlapping runs of this job","禁止同一任务重复并发执行");}
   syncReentrant();
   const settingsRow=el("div","cl-job-settings-row cl-field-wide");settingsRow.append(field(j,"dialect",t("Dialect","方言"),mode),durField,field(j,"reentrant",t("Reentrant","可重入"),reentrant,"cl-reentrant-field"));
   form.append(field(j,"name",t("Job Name","任务名称"),name,"cl-field-wide"),exprField,settingsRow);
@@ -200,7 +200,7 @@ function renderZones(){
 }
 $("zone").onchange=()=>{const o=$("zone").selectedOptions[0];if(!o)return;zone=o.dataset.zone;cityChoice=o.value.startsWith("city:")||o.value.startsWith("saved:")?o.value:"";save();fit()};
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-20");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-21");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
