@@ -2,11 +2,33 @@
 const E=globalThis.TimeAtlasEngine, Z=globalThis.TimeAtlasZones, cities=globalThis.TimeAtlasCities.filter(c=>E.canonical(c.zone)), M=E.MIN, key="dwk-time-atlas-v1";
 const $=id=>document.getElementById(id), zh=()=>document.documentElement.lang==="zh-CN", t=(a,b)=>zh()?b:a, byId=new Map([...cities,...Z.regional,...Z.fixed].map(c=>[c.id,c]));
 
+/* Freeze the document even when a short modal has no scrollable content.
+   Keep the lock across nested dialogs and restore the original viewport. */
+let modalScroll=null;
+function lockModalScroll(){
+ if(modalScroll)return;
+ const body=document.body;
+ modalScroll={x:window.scrollX,y:window.scrollY,top:body.style.top,left:body.style.left};
+ body.style.top=-modalScroll.y+"px";body.style.left=-modalScroll.x+"px";
+ document.documentElement.classList.add("atlas-modal-open");
+}
+function unlockModalScroll(){
+ if(!modalScroll||document.querySelector("dialog[open]"))return;
+ const saved=modalScroll;modalScroll=null;
+ const body=document.body;
+ body.style.top=saved.top;body.style.left=saved.left;
+ document.documentElement.classList.remove("atlas-modal-open");
+ window.scrollTo({left:saved.x,top:saved.y,behavior:"instant"});
+}
+for(const dialog of document.querySelectorAll("dialog"))dialog.addEventListener("close",unlockModalScroll);
+
 /* Focus the static heading before any native input can receive modal autofocus. */
 function openDialog(id){
  const dialog=$(id);if(dialog.open)return;
  const heading=dialog.querySelector("h2");
- dialog.showModal();dialog.querySelector(".atlas-dialog-body").scrollTop=0;
+ lockModalScroll();
+ try{dialog.showModal();}catch(error){unlockModalScroll();throw error;}
+ dialog.querySelector(".atlas-dialog-body").scrollTop=0;
  heading.focus({preventScroll:true});
 }
 
@@ -862,9 +884,9 @@ function finishMeetingGraph(event){
  if(meetingDragHost.hasPointerCapture(id))meetingDragHost.releasePointerCapture(id);
 }
 meetingDragHost.addEventListener("pointerdown",event=>{
- const track=event.target.closest(".atlas-meeting-drag-track");
+ const track=event.target.closest(".atlas-meeting-drag-region");
  if(!track||!event.isPrimary||event.button!==0||!meetingSliderBounds)return;
- const rect=track.getBoundingClientRect(),target=meetingTarget();
+ const rect=track.querySelector(".atlas-meeting-axis").getBoundingClientRect(),target=meetingTarget();
  if(!rect.width||!meetingChoices.includes(target))return;
  meetingDrag={id:event.pointerId,x:event.clientX,y:event.clientY,width:rect.width*338/340,minutes:1440+meetingDuration(),target,last:target,active:false};
  meetingDragHost.setPointerCapture(event.pointerId);
@@ -937,6 +959,9 @@ function renderMeetingSummary(card,s,ids){
 }
 function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
  const figure=document.createElement("figure");figure.className="atlas-meeting-graphic";
+ const region=document.createElement("div");region.className="atlas-meeting-timelines";
+ if(preferred)region.classList.add("atlas-meeting-drag-region");
+ figure.append(region);
  const labels={work:t("Work","工作"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日"),meeting:t("Meeting","会议")};
  const basis=Q.centeredGraphicBounds(anchor,Math.round((s.end-s.start)/M));
  const start=basis.start,end=basis.end,L=1,R=339,x=at=>L+(at-start)/(end-start)*(R-L);
@@ -976,8 +1001,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
   const display=clock(part);
   const label=svg("text",{x:x(at),y:12,"text-anchor":x(at)<16?"start":x(at)>324?"end":"middle",class:"atlas-schedule-label"});label.textContent=display;axis.append(label);
  }
- if(preferred)axis.classList.add("atlas-meeting-drag-track");
- figure.append(axis);
+ region.append(axis);
  const rowRuns=ids.map(id=>{
   const k=id+"|"+start+"|"+end;let runs=cache.get(k);
   if(!runs){runs=Q.scheduleRuns(start,end,byId.get(id),G.profile(state,id),state.dst);cache.set(k,runs);}
@@ -1002,8 +1026,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
  }
  for(const at of ticks)aggregateGraph.append(svg("line",{x1:x(at),y1:5,x2:x(at),y2:29,class:"atlas-schedule-grid"}));
  aggregateGraph.append(svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:30,rx:2,class:"atlas-schedule-meeting"}));
- if(preferred)aggregateGraph.classList.add("atlas-meeting-drag-track");
- aggregate.append(aggregateGraph);figure.append(aggregate);
+ aggregate.append(aggregateGraph);region.append(aggregate);
  for(const [index,id] of ids.entries()){
   const city=byId.get(id),row=document.createElement("div");row.className="atlas-meeting-graph-row";
   const head=document.createElement("div");head.className="atlas-meeting-graph-head";
@@ -1026,8 +1049,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
   for(const at of midnightTicks(city))graph.append(svg("line",{x1:x(at),y1:3,x2:x(at),y2:23,class:"atlas-schedule-midnight"}));
   const outline=svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:22,rx:2,class:"atlas-schedule-meeting"});
   const tip=svg("title");tip.textContent=labels.meeting+": "+range.title;outline.append(tip);graph.append(outline);
-  if(preferred)graph.classList.add("atlas-meeting-drag-track");
-  row.append(graph);figure.append(row);
+  row.append(graph);region.append(row);
  }
  const legend=document.createElement("div");legend.className="atlas-meeting-legend";
  for(const key of ["work","contact","rest","off","meeting"]){

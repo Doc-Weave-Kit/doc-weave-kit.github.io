@@ -416,7 +416,7 @@ body{-webkit-user-select:none;user-select:none}
 .atlas-meeting-graph-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:12px;padding-inline:3.5%;overflow-wrap:anywhere}
 .atlas-meeting-graph-head strong,.atlas-meeting-graph-head span{min-width:0}
 .atlas-meeting-graph-head span{font-variant-numeric:tabular-nums;text-align:right;margin-left:auto}
-.atlas-schedule-grid{stroke:currentColor;stroke-opacity:.22;stroke-width:.7;stroke-dasharray:2 3;pointer-events:none}
+.atlas-schedule-grid{stroke:currentColor;stroke-opacity:.46;stroke-width:.85;stroke-dasharray:1.5 1.5;pointer-events:none}
 .atlas-schedule-meeting{fill:#3b82f6;fill-opacity:.22;stroke:#3b82f6;stroke-width:1.8}
 .atlas-meeting-legend{padding-inline:1%;margin-top:2px}
 @media(max-width:360px){.atlas-meeting-legend{font-size:9px;gap:3px}.atlas-meeting-legend span{gap:2px}.atlas-meeting-legend i{width:9px;height:9px;flex-basis:9px}}
@@ -686,7 +686,12 @@ html[lang=zh-CN] :is(.atlas-head h1,.atlas-city h2,.atlas-typography-city strong
 
 /* Meeting graphs align to the same content edges as the summary. */
 .atlas-meeting-graph-head,.atlas-meeting-graphic figcaption,.atlas-meeting-legend{padding-inline:0}
-.atlas-meeting-drag-track{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.atlas-meeting-timelines{display:grid;gap:5px;min-width:0}
+.atlas-meeting-drag-region{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+html.atlas-modal-open{overflow:hidden;overscroll-behavior:none;scroll-behavior:auto}
+html.atlas-modal-open body{position:fixed;width:100%;overflow:hidden;overscroll-behavior:none}
+.atlas-dialog-body{overscroll-behavior-y:contain}
+dialog::backdrop{touch-action:none}
 
 /* Local midnight marks a civil-day boundary, extending beyond the colored bar. */
 .atlas-schedule-midnight{stroke:#9ca3af;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
