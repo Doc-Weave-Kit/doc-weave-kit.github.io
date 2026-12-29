@@ -25,3 +25,6 @@ Commit IDs refer to the preceding checkpoint. The current checkpoint is the comm
 
 - [x] 6c. 19 Node tests passed. Guard periodic skipping at discontinuities and cover 366-day windows. Chromium worker p95 42/7/81 ms on the 30-day mix and 1/50 dense year jobs, no measured edit/navigation long tasks. Scroll assertion raced site smooth scrolling. Set starting position instantly and collect all browser failures.
   Previous SHA 1d25d199fdcde9e122fb82495f6aaa46fc91396f. Next: Verify all four browser/viewport combinations, including scroll restoration.
+
+- [x] 6d. All browser configurations passed edit, migration, navigation and modal checks. The injected zero budget did not affect an already exact cached overview. Force a new window for the adverse case. Document timings and verify the actual published worker from main CI.
+  Previous SHA b60146c41d331a88abdec2690763b737cd599562. Next: Confirm fresh overview shows unknown and all three browser scenarios pass on all targets.

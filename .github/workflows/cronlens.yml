@@ -29,3 +29,6 @@ jobs:
           name: cronlens-browser-traces
           path: browser-artifacts/
           if-no-files-found: ignore
+      - name: Verify published CronLens and worker on Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python tools/cron-lens/tests/live.py

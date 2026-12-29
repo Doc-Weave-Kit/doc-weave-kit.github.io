@@ -142,7 +142,8 @@ def analysis(page):
         return post.call(this,m);
       };
     }""")
-    page.locator("#zoom-out").click()
+    # Leave the cached 40-second overview so both lanes request new work.
+    page.locator("#zoom").select_option("86400000")
     expect(page.locator("#analysis-note")).to_contain_text("Metrics unknown")
     expect(page.locator(".cl-metric-value")).to_have_count(0)
     expect(page.locator("#overview-status")).to_contain_text("unknown")
