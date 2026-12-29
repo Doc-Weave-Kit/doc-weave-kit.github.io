@@ -180,7 +180,7 @@ const P=globalThis.TimeAtlasPreferences;
 function clockLabel(p){return P.clockLabel(clockText(p),state.format===12?meridiem(p):"",zh());}
 function dateText(p,short=false){return P.dateText(p,zh(),short);}
 function dayDelta(p,base){return Math.round((E.utc({year:p.year,month:p.month,day:p.day})-E.utc({year:base.year,month:base.month,day:base.day}))/E.DAY);}
-function dayRelation(delta){return delta===-1?t("Yesterday","昨天"):delta===1?t("Tomorrow","明天"):delta>1?"+"+delta+t(" days"," 天"):delta< -1?delta+t(" days"," 天"):"";}
+function dayRelation(delta){return delta===-1?t("Ytr","昨天"):delta===1?t("Tmr","明天"):delta>1?"+"+delta+t(" days"," 天"):delta< -1?delta+t(" days"," 天"):"";}
 function period(p){return p.hour<6||p.hour>=19?"night":p.hour<8?"dawn":p.hour>=17?"dusk":"day";}
 const svgNS="http://www.w3.org/2000/svg";
 function svg(tag,attrs={}){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
@@ -802,7 +802,7 @@ function update(force=true){
    setText(time,clockText(p));setText(ampm,state.format===12?meridiem(p):"");setText(date,state.compact?P.compactDateText(p,E.local(now,c,state.dst).year,zh()):dateText(p));date.title=dateText(p);
    meetingEnd.hidden=!lockedShare?.duration;
    if(lockedShare?.duration){const end=E.local(ms+lockedShare.duration*M,c,state.dst);meetingEnd.textContent=t("Ends ","结束 ")+clockLabel(end)+(dayDelta(end,p)?" · "+dateText(end,true):"");}
-   const delta=dayDelta(p,homeParts);setText(relation,dayRelation(delta));relation.hidden=delta===0;relation.title=relation.hidden?"":t("Calendar date relative to home city","相对于当前城市的日期");
+   const delta=dayDelta(p,homeParts);setText(relation,dayRelation(delta));relation.hidden=delta===0;relation.title=relation.hidden?"":delta===-1?t("Yesterday","昨天"):delta===1?t("Tomorrow","明天"):t("Calendar date relative to home city","相对于当前城市的日期");if(!relation.hidden)relation.setAttribute("aria-label",delta===-1||delta===1?relation.title:dayRelation(delta));else relation.removeAttribute("aria-label");
    const abbr=Z.abbreviation(c,ms,state.dst);const offsetText=(state.offsetMode==="utc"?"UTC":(home().type?t("Home ","当前时钟 "):t("Home ","当前城市 ")))+E.offsetLabel(state.offsetMode==="utc"?o:o-base);setText(offset,(abbr?abbr+" · ":"")+offsetText);const nextPeriod=period(p);if(a.dataset.period!==nextPeriod)a.dataset.period=nextPeriod;
    work.hidden=!state.showWork;if(state.showWork){const status=G.status(p,G.profile(state,c.id));work.dataset.status=status;work.textContent=({work:t("Working","工作中"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日")})[status];}
   }
