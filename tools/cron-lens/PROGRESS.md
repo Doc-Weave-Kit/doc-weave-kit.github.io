@@ -16,3 +16,6 @@ Commit IDs refer to the preceding checkpoint. The current checkpoint is the comm
 
 - [x] 5. 17 tests passed including 96 deterministic randomized oracle checks (two paths), window stitching, caps, day fields, IANA transitions, upstream Spring and Quartz examples, bulk and builder. Fixed weekday range/step handling, Quartz year and offset days, jump and bounded next search.
   Previous SHA a2a36f06fda6a090d406dba816e178fec5d47df5. Next: Run full benchmark matrix and browser CI, inspect failures and fix any regressions.
+
+- [x] 6a. Node matrix completed exactly for all 60 scenarios, CSV included. Playwright desktop/mobile Chromium and WebKit suite and scoped CI ready for runner verification. No physical iPhone available.
+  Previous SHA 4748d32abf1724823a63925ce666593f60301338. Next: Inspect CI job logs for this SHA and resolve any failures before release.
