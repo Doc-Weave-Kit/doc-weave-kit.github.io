@@ -11,3 +11,7 @@ Each group allows at most one execution at a time, including repeated runs of th
 ## Cron Builder
 
 The icon beside the expression opens a transactional editor. Linux, Spring and Quartz have separate drafts; Quartz has an optional year and enforces the day-field question-mark rule. Existing macros and mixed field syntax are preserved until changed. Use Custom expression for mixed field tokens, or raw mode for full expressions. The existing engine validates the result and the worker calculates the next five triggers in the selected zone. Apply commits the expression and explicit dialect; Cancel discards the draft. No third-party dependencies.
+
+## Default examples and reset
+
+Reset replaces all jobs and mutual exclusion groups with Data Sync (02:00 daily, 1 hour), Refreshing Cache (every two hours from midnight, 2 minutes), and Daily Report (08:00 daily, instantaneous trigger). All use Quartz. The first two jobs share one mutual exclusion group; the report is independent. Existing saved configurations remain unchanged until reset. The selected timezone and display preferences are retained. When changing the displayed version, update the local asset version query strings in index.html, the worker URL in app.js, and the engine import URL in worker.js to prevent mixed cached releases.

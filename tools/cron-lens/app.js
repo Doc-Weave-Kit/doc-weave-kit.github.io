@@ -11,14 +11,18 @@ let seq=0;const usedIds=new Set();
 function restoreId(id){if(typeof id==="string"&&/^j[\w-]{1,100}$/.test(id)&&!usedIds.has(id)){usedIds.add(id);return id;}let next;do{next="j"+Date.now().toString(36)+"-"+(++seq)}while(usedIds.has(next));usedIds.add(next);return next;}
 function newJob(expr="",mode="auto",i=0){return {id:restoreId(),expr,mode,name:"",enabled:true,color:palette[i%palette.length],duration:0,unit:"m",collapsed:false};}
 function defaultJobs(){
- const examples=[newJob("0 0 8 * * MON-FRI","spring",0),newJob("*/30 * * * *","linux",1),newJob("0 15 8 ? * MON-FRI","quartz",2)];
- examples[0].name="Morning report";examples[2].name="Data sync";return examples;
+ const examples=[newJob("0 0 2 * * ?","quartz",0),newJob("0 0 0/2 * * ?","quartz",1),newJob("0 0 8 * * ?","quartz",2)];
+ Object.assign(examples[0],{name:"Data Sync",duration:1,unit:"h"});
+ Object.assign(examples[1],{name:"Refreshing Cache",duration:2,unit:"m"});
+ Object.assign(examples[2],{name:"Daily Report",duration:0,unit:"m"});
+ return examples;
 }
 let jobs=Array.isArray(stored.jobs)?stored.jobs.slice(0,MAX_JOBS).map((j,i)=>({id:restoreId(j.id),expr:String(j.expr||"").slice(0,512),mode:["auto","linux","spring","quartz"].includes(j.mode)?j.mode:"auto",name:String(j.name||"").slice(0,100),enabled:j.enabled!==false,color:/^#[0-9a-f]{6}$/i.test(j.color)?j.color:palette[i%palette.length],duration:Number.isFinite(+j.duration)?Math.max(0,+j.duration):0,unit:units[j.unit]?j.unit:"m",collapsed:j.collapsed===true})):defaultJobs();
 const MAX_GROUPS=50;
 const groupIds=new Set();
 function groupId(value){let id=typeof value==="string"&&/^g[\w-]{1,100}$/.test(value)?value:"";if(!id||groupIds.has(id)){do{id="g"+Date.now().toString(36)+"-"+(++seq)}while(groupIds.has(id));}groupIds.add(id);return id;}
-let mutexGroups=Array.isArray(stored.mutexGroups)?stored.mutexGroups.slice(0,MAX_GROUPS).filter(g=>g&&typeof g==="object").map(g=>({id:groupId(g.id),name:String(g.name||"").slice(0,100),members:[...new Set(Array.isArray(g.members)?g.members.filter(id=>jobs.some(j=>j.id===id)):[])],collapsed:g.collapsed!==false})):[];
+function defaultMutexGroups(exampleJobs){return [{id:groupId(),name:"Data Sync / Refreshing Cache",members:exampleJobs.slice(0,2).map(j=>j.id),collapsed:true}];}
+let mutexGroups=Array.isArray(stored.jobs)&&Array.isArray(stored.mutexGroups)?stored.mutexGroups.slice(0,MAX_GROUPS).filter(g=>g&&typeof g==="object").map(g=>({id:groupId(g.id),name:String(g.name||"").slice(0,100),members:[...new Set(Array.isArray(g.members)?g.members.filter(id=>jobs.some(j=>j.id===id)):[])],collapsed:g.collapsed!==false})):Array.isArray(stored.jobs)?[]:defaultMutexGroups(jobs);
 let zone=typeof stored.zone==="string"&&validZone(stored.zone)?stored.zone:zoneDefault;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,timeline:timelinePrefs,mutexGroups}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
 const parsed=new Map();function validate(j){
@@ -148,16 +152,16 @@ $("reset-confirm").onclick=()=>{
  $("reset-dialog").close();
  if(changeTimer){clearTimeout(changeTimer);changeTimer=0;}
  ++fitVersion;++rangeVersion;++overviewVersion;cancelMotion();navGesture=null;overview=null;overviewPending=null;mainSeries=null;
- jobs=defaultJobs();for(const g of mutexGroups)g.members=[];parsed.clear();
+ jobs=defaultJobs();mutexGroups=defaultMutexGroups(jobs);parsed.clear();$("mutex-panel").open=false;
  data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0};
- $("overview-status").textContent="";save();renderJobs();refreshTracks();updateSummary();fit();
+ $("overview-status").textContent="";save();renderJobs();refreshTracks();updateSummary();fit();$("reset-jobs").focus();
 };
 $("add-many").onclick=()=>{$("bulk-input").value="";$("bulk-dialog").showModal();$("bulk-input").focus()};$("bulk-cancel").onclick=()=>$("bulk-dialog").close();
 $("bulk-apply").onclick=()=>{const lines=$("bulk-input").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=/^(linux|spring|quartz|auto)\s*:\s*(.*)$/i.exec(s);return m?{mode:m[1].toLowerCase(),expr:m[2]}:{mode:"auto",expr:s}});$("bulk-dialog").close();if(lines.length)addJobs(lines)};
 function renderZones(){const list=new Set(["UTC",zoneDefault,zone,...(Intl.supportedValuesOf?.("timeZone")||["America/New_York","Europe/London","Europe/Paris","Asia/Shanghai","Asia/Hong_Kong","Asia/Tokyo","Asia/Kolkata","Australia/Sydney"])]);$("zone").replaceChildren(...[...list].filter(validZone).sort().map(z=>{const o=el("option","",z);o.value=z;return o}));$("zone").value=zone}
 $("zone").onchange=()=>{zone=$("zone").value;save();fit()};
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-4");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
