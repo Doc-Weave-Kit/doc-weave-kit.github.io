@@ -3,8 +3,9 @@ const E=CronLensEngine,$=id=>document.getElementById(id),zh=()=>document.documen
 const KEY="dwk-cron-lens-v1",MAX_JOBS=50,DAY=E.DAY,MIN_SPAN=10000,MAX_SPAN=366*DAY,MIN_DATE=Date.UTC(1970,0,1),MAX_DATE=Date.UTC(2399,11,31);
 const palette=["#3478df","#1c9b83","#d58a25","#9864d1","#df627e","#0b9ac4","#9b9c31","#b16c46","#6079b8","#cc5660","#2f8560","#a458bd"];
 const units={s:1000,m:60000,h:3600000,d:DAY};
-const zoneDefault=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
-function validZone(z){if(E.fixedOffset(z)!==null)return true;try{new Intl.DateTimeFormat("en",{timeZone:z});return true}catch{return false}}
+function validZone(z){if(typeof z!=="string"||!z)return false;if(E.fixedOffset(z)!==null)return true;try{new Intl.DateTimeFormat("en",{timeZone:z});return true}catch{return false}}
+function browserZone(){try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;return validZone(z)?z:"UTC";}catch{return "UTC";}}
+function resolveZonePreference(saved,detected){const manual=saved.zoneMode==="manual"&&validZone(saved.zone);return {mode:manual?"manual":"auto",zone:manual?saved.zone:detected,city:manual&&typeof saved.zoneCity==="string"?saved.zoneCity:""};}
 let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch{}
 const timelinePrefs={concurrency:stored.timeline?.concurrency!==false,overview:stored.timeline?.overview!==false,grid:stored.timeline?.grid!==false,row:[32,48,64].includes(stored.timeline?.row)?stored.timeline.row:48};
 let seq=0;const usedIds=new Set();
@@ -23,8 +24,8 @@ const groupIds=new Set();
 function groupId(value){let id=typeof value==="string"&&/^g[\w-]{1,100}$/.test(value)?value:"";if(!id||groupIds.has(id)){do{id="g"+Date.now().toString(36)+"-"+(++seq)}while(groupIds.has(id));}groupIds.add(id);return id;}
 function defaultMutexGroups(exampleJobs){return [{id:groupId(),name:"Data Sync / Refreshing Cache",members:exampleJobs.slice(0,2).map(j=>j.id),collapsed:true}];}
 let mutexGroups=Array.isArray(stored.jobs)&&Array.isArray(stored.mutexGroups)?stored.mutexGroups.slice(0,MAX_GROUPS).filter(g=>g&&typeof g==="object").map(g=>({id:groupId(g.id),name:String(g.name||"").slice(0,100),members:[...new Set(Array.isArray(g.members)?g.members.filter(id=>jobs.some(j=>j.id===id)):[])],collapsed:g.collapsed!==false})):Array.isArray(stored.jobs)?[]:defaultMutexGroups(jobs);
-let zone=typeof stored.zone==="string"&&validZone(stored.zone)?stored.zone:zoneDefault;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,zoneCity:cityChoice,timeline:timelinePrefs,mutexGroups}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
+const initialZone=resolveZonePreference(stored,browserZone());let zone=initialZone.zone,zoneMode=initialZone.mode;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({jobs,zone,zoneMode,zoneCity:cityChoice,timeline:timelinePrefs,mutexGroups}));$("jobs-status").textContent=""}catch{$("jobs-status").textContent=t("Local storage unavailable; changes may be lost.","本地存储不可用，修改可能丢失。")}}
 const parsed=new Map();function validate(j){
  const k=j.mode+"\n"+j.expr+"\n"+j.duration+"\n"+j.unit,old=parsed.get(j.id);if(old?.key===k)return old;
  let p={key:k};try{if(j.expr.length>512)throw Object.assign(Error("Expression too long."),{zh:"表达式过长。"});p.cron=E.parse(j.expr,j.mode);const duration=j.duration*units[j.unit];if(!Number.isFinite(duration)||duration<0||duration>365*DAY)throw Object.assign(Error("Duration must be between 0 and 365 days."),{zh:"持续时长必须介于 0 与 365 天之间。"});p.duration=duration;}catch(e){p.error=e;p.cron=null;}
@@ -178,29 +179,59 @@ $("reset-confirm").onclick=()=>{
 CronLensBulkUI.bind({capacity:()=>MAX_JOBS-jobs.length,groups:()=>mutexGroups,maxGroups:MAX_GROUPS,add:addJobs,exportJobs:()=>CronLensBulk.exportDefinitions(jobs.map(j=>({...j,name:j.name.trim()?j.name:label(j)})),mutexGroups)});
 const zoneCities=[["Honolulu","檀香山","Pacific/Honolulu"],["Anchorage","安克雷奇","America/Anchorage"],["Vancouver","温哥华","America/Vancouver"],["Los Angeles","洛杉矶","America/Los_Angeles"],["San Francisco","旧金山","America/Los_Angeles"],["Denver","丹佛","America/Denver"],["Mexico City","墨西哥城","America/Mexico_City"],["Chicago","芝加哥","America/Chicago"],["Toronto","多伦多","America/Toronto"],["New York","纽约","America/New_York"],["Miami","迈阿密","America/New_York"],["Bogotá","波哥大","America/Bogota"],["Lima","利马","America/Lima"],["Santiago","圣地亚哥","America/Santiago"],["Buenos Aires","布宜诺斯艾利斯","America/Argentina/Buenos_Aires"],["São Paulo","圣保罗","America/Sao_Paulo"],["Reykjavík","雷克雅未克","Atlantic/Reykjavik"],["London","伦敦","Europe/London"],["Dublin","都柏林","Europe/Dublin"],["Lisbon","里斯本","Europe/Lisbon"],["Madrid","马德里","Europe/Madrid"],["Paris","巴黎","Europe/Paris"],["Brussels","布鲁塞尔","Europe/Brussels"],["Amsterdam","阿姆斯特丹","Europe/Amsterdam"],["Berlin","柏林","Europe/Berlin"],["Zurich","苏黎世","Europe/Zurich"],["Rome","罗马","Europe/Rome"],["Warsaw","华沙","Europe/Warsaw"],["Stockholm","斯德哥尔摩","Europe/Stockholm"],["Athens","雅典","Europe/Athens"],["Istanbul","伊斯坦布尔","Europe/Istanbul"],["Moscow","莫斯科","Europe/Moscow"],["Cairo","开罗","Africa/Cairo"],["Johannesburg","约翰内斯堡","Africa/Johannesburg"],["Nairobi","内罗毕","Africa/Nairobi"],["Dubai","迪拜","Asia/Dubai"],["Karachi","卡拉奇","Asia/Karachi"],["New Delhi","新德里","Asia/Kolkata"],["Kathmandu","加德满都","Asia/Kathmandu"],["Dhaka","达卡","Asia/Dhaka"],["Bangkok","曼谷","Asia/Bangkok"],["Ho Chi Minh City","胡志明市","Asia/Ho_Chi_Minh"],["Jakarta","雅加达","Asia/Jakarta"],["Singapore","新加坡","Asia/Singapore"],["Kuala Lumpur","吉隆坡","Asia/Kuala_Lumpur"],["Beijing","北京","Asia/Shanghai"],["Shanghai","上海","Asia/Shanghai"],["Guangzhou","广州","Asia/Shanghai"],["Hong Kong","香港","Asia/Hong_Kong"],["Taipei","台北","Asia/Taipei"],["Seoul","首尔","Asia/Seoul"],["Tokyo","东京","Asia/Tokyo"],["Sydney","悉尼","Australia/Sydney"],["Auckland","奥克兰","Pacific/Auckland"]];
 function utcLabel(ms){const n=Math.round(ms/60000),a=Math.abs(n);return "UTC"+(n<0?"-":"+")+String(Math.floor(a/60)).padStart(2,"0")+":"+String(a%60).padStart(2,"0");}
-function zoneOptions(now=Date.now()){
- const entries=zoneCities.filter(c=>validZone(c[2])).map(([en,cn,z],i)=>({id:"city:"+i,zone:z,city:t(en,cn),offset:E.offset(now,z)}));
- // Keep a previously saved IANA zone that is outside the curated list.
- if(E.fixedOffset(zone)===null&&zone!=="UTC"&&!entries.some(e=>e.zone===zone))entries.push({id:"saved:"+zone,zone,city:zone.replaceAll("_"," "),offset:E.offset(now,zone)});
+function zoneOptions(now=Date.now(),selectedZone=zone){
+ const entries=zoneCities.map(([en,cn,z],i)=>({en,cn,z,i})).filter(c=>validZone(c.z)).map(({en,cn,z,i})=>({id:"city:"+i,zone:z,city:t(en,cn),offset:E.offset(now,z)}));
+ if(E.fixedOffset(selectedZone)===null&&selectedZone!=="UTC"&&!entries.some(e=>e.zone===selectedZone))entries.push({id:"saved:"+selectedZone,zone:selectedZone,city:selectedZone.replaceAll("_"," "),offset:E.offset(now,selectedZone)});
  entries.sort((a,b)=>a.offset-b.offset||a.city.localeCompare(b.city,loc()));
- const fixed=[...new Set([...Array.from({length:27},(_,i)=>(i-12)*60),-570,-210,210,270,330,345,390,525,570,630,765])].sort((a,b)=>a-b).map(n=>({id:n===0?"UTC":utcLabel(n*60000),zone:n===0?"UTC":utcLabel(n*60000),city:utcLabel(n*60000)}));
+ const offsets=[...Array.from({length:27},(_,i)=>(i-12)*60),-570,-210,210,270,330,345,390,525,570,630,765];
+ const savedFixed=E.fixedOffset(selectedZone);if(savedFixed!==null)offsets.push(savedFixed/60000);
+ const fixed=[...new Set(offsets)].sort((a,b)=>a-b).map(n=>({id:n===0?"UTC":utcLabel(n*60000),zone:n===0?"UTC":utcLabel(n*60000),city:utcLabel(n*60000)}));
  return {entries,fixed};
 }
-let cityChoice=typeof stored.zoneCity==="string"?stored.zoneCity:"";
-function renderZones(){
- const zoneTitle=t("Time Zone","时区");$("zone").setAttribute("aria-label",zoneTitle);const zoneIcon=document.querySelector(".cl-zone-icon");zoneIcon.title=zoneTitle;zoneIcon.setAttribute("aria-label",zoneTitle);
- const {entries,fixed}=zoneOptions(),select=$("zone"),cityGroup=el("optgroup"),fixedGroup=el("optgroup");
+let cityChoice=initialZone.city;
+function zoneDisplayText(z,mode,choice,now=Date.now()){
+ const offset=utcLabel(E.offset(now,z));
+ if(E.fixedOffset(z)!==null||z==="UTC")return offset;
+ const city=mode==="manual"?zoneOptions(now,z).entries.find(e=>e.id===choice&&e.zone===z)?.city:null;
+ return (city||z.replaceAll("_"," "))+" ("+offset+")";
+}
+function renderZoneNote(){
+ const o=$("zone").selectedOptions[0];if(!o)return;
+ $("zone-note").textContent=o.value==="auto"?t("Automatically follows your browser’s time zone.","自动跟随浏览器时区。"):E.fixedOffset(o.dataset.zone)!==null||o.dataset.zone==="UTC"?t("Fixed UTC offset; no daylight saving changes.","固定 UTC 偏移，不随夏令时变化。"):t("Uses the selected time zone’s daylight saving rules.","使用所选时区的夏令时规则。");
+}
+function renderZoneOptions(draft=null){
+ const selectedZone=draft?.zone||zone,choice=draft?.id||cityChoice,mode=draft?.mode||zoneMode;
+ const {entries,fixed}=zoneOptions(Date.now(),selectedZone),select=$("zone"),cityGroup=el("optgroup"),fixedGroup=el("optgroup");
+ const detected=browserZone(),auto=el("option","",t("Auto (Browser)","自动（浏览器）")+" · "+zoneDisplayText(detected,"auto",""));auto.value="auto";auto.dataset.zone=detected;
  cityGroup.label=t("Cities","城市");fixedGroup.label=t("Fixed UTC Offsets","固定 UTC 偏移");
  for(const item of entries){const o=el("option","",item.city+" ("+utcLabel(item.offset)+")");o.value=item.id;o.dataset.zone=item.zone;cityGroup.append(o);}
  for(const item of fixed){const o=el("option","",item.city);o.value=item.id;o.dataset.zone=item.zone;fixedGroup.append(o);}
- select.replaceChildren(cityGroup,fixedGroup);
- const preferred=entries.find(e=>e.id===cityChoice&&e.zone===zone)||entries.find(e=>e.zone===zone&&(zone!=="Asia/Shanghai"||e.city===t("Shanghai","上海")))||entries.find(e=>e.zone===zone);
- select.value=preferred?.id||fixed.find(e=>e.zone===zone||E.fixedOffset(zone)===0&&e.zone==="UTC")?.id||"UTC";
- cityChoice=preferred?.id||"";
+ select.replaceChildren(auto,cityGroup,fixedGroup);
+ const preferred=entries.find(e=>e.id===choice&&e.zone===selectedZone)||entries.find(e=>e.zone===selectedZone&&(selectedZone!=="Asia/Shanghai"||e.city===t("Shanghai","上海")))||entries.find(e=>e.zone===selectedZone);
+ select.value=mode==="auto"?"auto":preferred?.id||fixed.find(e=>e.zone===selectedZone||E.fixedOffset(selectedZone)===0&&e.zone==="UTC")?.id||"UTC";
+ setLabel(select,"Schedule Time Zone","调度时区");renderZoneNote();
 }
-$("zone").onchange=()=>{const o=$("zone").selectedOptions[0];if(!o)return;zone=o.dataset.zone;cityChoice=o.value.startsWith("city:")||o.value.startsWith("saved:")?o.value:"";save();fit()};
+function renderZones(){
+ const current=$("zone-current"),edit=$("zone-edit"),select=$("zone"),o=select.selectedOptions[0];
+ current.textContent=zoneDisplayText(zone,zoneMode,cityChoice);current.title=(zoneMode==="auto"?t("Auto (Browser)","自动（浏览器）"):t("Manual","手动"))+" · "+current.textContent;
+ edit.title=t("Edit Time Zone","编辑时区");setLabel(edit,"Edit Time Zone","编辑时区");
+ renderZoneOptions($("zone-dialog").open&&o?{mode:o.value==="auto"?"auto":"manual",zone:o.dataset.zone,id:o.value}:null);
+}
+function commitZone(mode,z,choice){
+ const next=mode==="auto"?browserZone():z;if(!validZone(next))return false;
+ const changed=next!==zone;zone=next;zoneMode=mode;cityChoice=mode==="manual"?choice:"";save();renderZones();
+ if(changed){++overviewVersion;overview=null;overviewPending=null;mainSeries=null;data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0};updateSummary();fit();}
+ return true;
+}
+$("zone-edit").onclick=()=>{renderZoneOptions();$("zone-dialog").showModal();$("zone").focus()};
+$("zone").onchange=renderZoneNote;
+$("zone-cancel").onclick=()=>$("zone-dialog").close();
+$("zone-apply").onclick=()=>{const o=$("zone").selectedOptions[0];if(!o)return;const mode=o.value==="auto"?"auto":"manual";if(commitZone(mode,o.dataset.zone,o.value))$("zone-dialog").close();};
+function refreshBrowserZone(){if(document.visibilityState==="hidden")return;const detected=browserZone();if(zoneMode==="auto"&&detected!==zone)commitZone("auto",detected,"");else renderZones();}
+window.addEventListener("focus",refreshBrowserZone);
+document.addEventListener("visibilitychange",refreshBrowserZone);
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-21");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-22");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();

@@ -241,3 +241,15 @@
 
 .cl-groups-panel #mutex-panel:not([open])>summary{padding-right:0}
 .cl-groups-panel #mutex-panel:not([open])+.cl-add-mutex{display:none}
+
+/* Jobs header: compact time zone text and edit dialog */
+.cl-jobs-heading{flex-wrap:nowrap;gap:8px}
+.cl-jobs-heading>h2{flex:none}
+.cl-zone-display{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex:1}
+.cl-zone-current{font-size:13px;line-height:1.35;text-align:right;color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cl-zone-display .cl-icon-btn{width:28px;height:28px;min-height:28px;border-radius:6px}
+.cl-zone-display .cl-icon-btn svg{width:15px;height:15px}
+.cl-zone-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cl-zone-dialog select{box-sizing:border-box;width:100%;height:var(--cl-control-height);min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;font:inherit;font-size:var(--cl-control-font-size);padding:0 9px}
+.cl-zone-dialog select:focus-visible,.cl-zone-display .cl-icon-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:380px){.cl-zone-current{font-size:12px}}

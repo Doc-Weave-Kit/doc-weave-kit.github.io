@@ -18,7 +18,7 @@ Reset replaces all jobs and mutual exclusion groups with Data Sync (02:00 daily,
 
 ## Time zones and reentry
 
-The dropdown includes 54 curated cities with the UTC offset at the time the list is rendered, followed by fixed UTC offsets. City schedules use IANA time zones and DST; fixed offsets never change. Previously saved IANA zones outside the list are retained. Reentrant is enabled by default for existing and new jobs; disable it to flag overlapping executions of that same job, independent of group membership. Mutual exclusion groups still enforce their own one-execution rule, and a violation of both rules is counted for each rule.
+The Jobs header shows the current schedule time zone and UTC offset with an edit button. Auto (Browser) is the default and follows browser time zone changes on page load, focus and visibility changes. Manual selection persists across reloads; legacy configurations without a time zone mode migrate to Auto, preserving all jobs and groups. The editor includes 54 curated cities and fixed UTC offsets, with Apply/Cancel draft behavior. City schedules use IANA time zones and DST; fixed offsets never change. Previously saved manual IANA zones outside the list are retained. Reentrant is enabled by default for existing and new jobs; disable it to flag overlapping executions of that same job, independent of group membership. Mutual exclusion groups still enforce their own one-execution rule, and a violation of both rules is counted for each rule.
 
 ## Bulk job exchange
 
