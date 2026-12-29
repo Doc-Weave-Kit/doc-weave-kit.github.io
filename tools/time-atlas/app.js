@@ -1001,7 +1001,6 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
   }
  }
  for(const at of ticks)aggregateGraph.append(svg("line",{x1:x(at),y1:5,x2:x(at),y2:29,class:"atlas-schedule-grid"}));
- for(const at of midnightTicks(home()))aggregateGraph.append(svg("line",{x1:x(at),y1:0,x2:x(at),y2:34,class:"atlas-schedule-midnight"}));
  aggregateGraph.append(svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:30,rx:2,class:"atlas-schedule-meeting"}));
  if(preferred)aggregateGraph.classList.add("atlas-meeting-drag-track");
  aggregate.append(aggregateGraph);figure.append(aggregate);
@@ -1024,7 +1023,7 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
    rect.append(tip);graph.append(rect);
   }
   for(const at of ticks)graph.append(svg("line",{x1:x(at),y1:5,x2:x(at),y2:21,class:"atlas-schedule-grid"}));
-  for(const at of midnightTicks(city))graph.append(svg("line",{x1:x(at),y1:0,x2:x(at),y2:26,class:"atlas-schedule-midnight"}));
+  for(const at of midnightTicks(city))graph.append(svg("line",{x1:x(at),y1:3,x2:x(at),y2:23,class:"atlas-schedule-midnight"}));
   const outline=svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:22,rx:2,class:"atlas-schedule-meeting"});
   const tip=svg("title");tip.textContent=labels.meeting+": "+range.title;outline.append(tip);graph.append(outline);
   if(preferred)graph.classList.add("atlas-meeting-drag-track");
