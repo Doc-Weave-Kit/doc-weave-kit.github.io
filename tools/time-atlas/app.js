@@ -311,7 +311,7 @@ for(const event of ["online","atlas-cached"])window.addEventListener(event,initA
 function sky(c){
  if(c.bundle)return outlineSky(bundles.get(c.bundle)?.[c.id]||genericCityArt);
  if(c.type==="zone"||c.type==="fixed")return globalThis.TimeAtlasZoneArt.render(c,svg);
- if(c.generic)return outlineSky(genericCityArt);
+ if(c.generic||c.id==="browser-local")return outlineSky(genericCityArt);
  if(c.outline)return outlineSky(c);
  const s=svg("svg",{class:"atlas-sky",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});
  const seed=citySeed(c.id), layout=atlasSkies[seed%atlasSkies.length];
@@ -585,6 +585,32 @@ function drawPhase(ref,ms,site){
  ref.phase.setAttribute("aria-label",name(ref.c)+" · "+ref.phase.title);
  return {phase,pos};
 }
+function drawObjects(ref,pos,phase){
+ const {a}=ref;
+ const layer=a.querySelector(".atlas-outline > g[mask]");
+ if(!layer)return;
+ if(layer!==ref.layer){
+  ref.layer=layer;
+  const sun=layer.querySelector(".atlas-day-art");
+  const stars=layer.querySelector(".atlas-night-art");
+  const moon=diskIcon();
+  moon.setAttribute("x",-9);moon.setAttribute("y",-9);
+  moon.setAttribute("width",18);moon.setAttribute("height",18);
+  moon.setAttribute("class","atlas-sky-moon");
+  layer.append(moon);
+  ref.objects={sun,moon,stars};
+ }
+ const {sun,moon,stars}=ref.objects;
+ function place(node,body,weight){
+  const v=AtlasSky.project(body);
+  node.setAttribute("transform","translate("+v.x+" "+v.y+")");
+  node.style.opacity=String(weight*v.opacity);
+ }
+ place(sun,pos.sun,.96);
+ place(moon,pos.moon,(.55+.45*AtlasSky.smooth(-pos.sun.alt/8))*AtlasSky.smooth(phase.light/.035));
+ drawDisk(moon,phase,pos.limb);
+ stars.style.opacity=String(.92*AtlasSky.smooth((-pos.sun.alt-3)/9));
+}
 function paintSky(ref,ms,dark){
  const {c,a}=ref,site=point(c);
  const key=[ms,site.lat,site.lon,dark,state.dst].join("/");
@@ -593,6 +619,7 @@ function paintSky(ref,ms,dark){
  if(!AtlasAstro.valid(ms))return;
  const {phase,pos}=drawPhase(ref,ms,site);
  if(!pos)return;
+ drawObjects(ref,pos,phase);
  const tone=AtlasSky.palette(pos.sun.alt,pos.motion,dark);
  const color=rgb=>"rgb("+rgb.join(",")+")";
  a.dataset.solar="true";

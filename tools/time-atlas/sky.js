@@ -70,5 +70,14 @@ function disk(light){
  const width=10*(1-2*light);
  return outer+(Math.abs(width)<1e-6?"L0 -10":"A"+Math.abs(width)+" 10 0 0 "+(width<0?1:0)+" 0 -10")+"Z";
 }
-root.AtlasSky={disk,phaseLabel,palette,contrast,smooth};
+// Decorative projection, independent of the physical rise/set thresholds.
+function project(body){
+ const angle=Math.PI/180,alt=body.apparent;
+ return {
+  x:180-142*Math.sin(body.az*angle)*Math.cos(alt*angle),
+  y:55-40*Math.sin(Math.max(0,alt)*angle),
+  opacity:smooth((alt+.3)/1.2)
+ };
+}
+root.AtlasSky={project,disk,phaseLabel,palette,contrast,smooth};
 })(globalThis);

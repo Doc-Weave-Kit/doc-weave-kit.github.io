@@ -27,3 +27,12 @@ test("moon disk has stable extrema and eight bilingual sectors",()=>{
   }
  }
 });
+test("horizon and zenith projection",()=>{
+ for(let az=0;az<=360;az+=15)for(let apparent=-90;apparent<=90;apparent++){
+  const p=AtlasSky.project({apparent,az});
+  assert.ok(p.x>=38&&p.x<=322&&p.y>=15&&p.y<=55);
+  if(apparent<=-1)assert.equal(p.opacity,0);
+  if(apparent>=1)assert.equal(p.opacity,1);
+  if(apparent===90)assert.ok(Math.abs(p.x-180)<1e-8);
+ }
+});

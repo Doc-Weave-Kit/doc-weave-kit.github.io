@@ -18,3 +18,6 @@ Visible and near-viewport cards use selected-instant topocentric positions. OKLa
 
 ## 20261229-63 — phase indicator
 Selected UTC phase shared across cards. Continuous SVG with observer rotation, eight labels in both languages. Extrema and sector tests, Chromium smoke passed. Next: project sky objects separately from the phase indicator.
+
+## 20261229-64 — sky objects
+Observer-specific masked projection, fading, stars and daytime Moon. Eleven Node checks and a Chromium six-card smoke test passed. Next: localized detail dialog, local coordinate opt-in, full regression, benchmark and Pages.
