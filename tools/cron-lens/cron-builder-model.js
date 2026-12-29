@@ -56,10 +56,13 @@ function presets(mode){
  ["minute","Every Minute","每分钟","* * * * *"],
  ["five","Every 5 Minutes","每 5 分钟","*/5 * * * *"],
  ["hour","Every Hour","每小时","0 * * * *"],
+ ["twohours","Every 2 Hours","每 2 小时","0 */2 * * *"],
  ["midnight","Every Day at Midnight","每天午夜","0 0 * * *"],
+ ["daily8","Every Day at 8 AM","每天上午 8 点","0 8 * * *"],
  ["weekday","Weekdays at 9 AM","工作日上午 9 点","0 9 * * MON-FRI"],
  ["monday","Every Monday","每周一","0 0 * * MON"],
  ["first","First Day of Every Month","每月第一天","0 0 1 * *"],
+ ["first9","First Day of Every Month at 9 AM","每月 1 日上午 9 点","0 9 1 * *"],
  ["last","Last Day of Every Month","每月最后一天","0 0 L * *"]];
  return rows.filter(r=>mode!=="linux"||r[0]!=="last").map(([id,en,zh,expr])=>{const f=expr.split(" ");if(mode==="quartz"){if(f[4]!=="*")f[2]="?";else f[4]="?";}return {id,en,zh,expr:(mode==="linux"?"":"0 ")+f.join(" ")};});
 }
