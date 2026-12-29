@@ -151,7 +151,11 @@ function renderMutexGroups(){
 $("add-mutex").onclick=()=>{if(mutexGroups.length>=MAX_GROUPS)return;const g={id:groupId(),name:"",members:[],collapsed:false};mutexGroups.push(g);renderMutexGroups();save();document.getElementById(g.id+"-name")?.focus()};
 function autoColor(){const used=new Set(jobs.map(j=>j.color.toLowerCase()));for(const c of palette)if(!used.has(c))return c;for(let i=0;i<360;i++){const h=((i*137.508)%360)/60,c=.52,x=c*(1-Math.abs(h%2-1)),a=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];const hex="#"+a.map(v=>Math.round((v+.24)*255).toString(16).padStart(2,"0")).join("");if(!used.has(hex))return hex;}return palette[jobs.length%palette.length];}
 function addJobs(list){const room=MAX_JOBS-jobs.length;if(!list.length||list.length>room){$("jobs-status").textContent=t("Maximum 50 jobs. No jobs added.","最多 50 个任务，未添加任何任务。");return false;}for(const j of list){const item=newJob(j.expr.slice(0,512),j.mode,jobs.length);Object.assign(item,{name:j.name||"",duration:j.duration??0,unit:j.unit||"m",reentrant:j.reentrant!==false});item.color=autoColor();jobs.push(item);}save();renderJobs();refreshTracks();fit();return true;}
-$("add-one").onclick=()=>addJobs([{expr:"",mode:"auto"}]);
+$("add-one").onclick=()=>{
+ if(!addJobs([{expr:"",mode:"auto"}]))return;
+ const id=jobs[jobs.length-1].id;
+ requestAnimationFrame(()=>{const card=refs.get(id)?.row;if(card?.isConnected)card.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"center",inline:"nearest"});});
+};
 $("reset-jobs").onclick=()=>{$("reset-dialog").showModal();$("reset-cancel").focus()};
 $("reset-cancel").onclick=()=>$("reset-dialog").close();
 $("reset-confirm").onclick=()=>{
@@ -187,7 +191,7 @@ function renderZones(){
 }
 $("zone").onchange=()=>{const o=$("zone").selectedOptions[0];if(!o)return;zone=o.dataset.zone;cityChoice=o.value.startsWith("city:")||o.value.startsWith("saved:")?o.value:"";save();fit()};
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-11");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-12");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
