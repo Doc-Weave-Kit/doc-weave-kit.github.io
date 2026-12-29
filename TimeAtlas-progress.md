@@ -21,3 +21,6 @@ Selected UTC phase shared across cards. Continuous SVG with observer rotation, e
 
 ## 20261229-64 — sky objects
 Observer-specific masked projection, fading, stars and daytime Moon. Eleven Node checks and a Chromium six-card smoke test passed. Next: localized detail dialog, local coordinate opt-in, full regression, benchmark and Pages.
+
+## 20261229-65 — local details
+Moon control opens the localized dialog with actual civil times, day length, twilight, polar and approximation states. Location requires explicit permission on a matching home zone and stays in memory. Chromium and mobile WebKit UI scenarios passed including offline shared views and group settings. Chromium verified all 112 offline illustrations, recovery, corrupt staged update, manual activation, 31 resources. Next: verify published bytes, finish performance report and remove completed tracking files.

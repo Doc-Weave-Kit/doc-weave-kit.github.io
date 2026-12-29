@@ -180,43 +180,6 @@ function dayRelation(delta){return delta===-1?t("Yesterday","昨天"):delta===1?
 function period(p){return p.hour<6||p.hour>=19?"night":p.hour<8?"dawn":p.hour>=17?"dusk":"day";}
 const svgNS="http://www.w3.org/2000/svg";
 function svg(tag,attrs={}){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
-// Stable, city-seeded scenery. All scenery is behind the landmark silhouette.
-const atlasSkies=[
- {cloud:"M12 30q5-9 15-5q5-9 16-4q10-2 15 9H12M273 22q5-8 12-4q6-10 17-4q12-2 18 8h-47M66 13q14-4 28 0",sun:[70,17],moon:[305,14]},
- {cloud:"M17 17q8-6 18 0t21 0M37 24q13-5 26 0M248 35q11-10 24-3q6-12 20-7q12-1 19 10h-63M291 13q15-5 31 0",sun:[289,13],moon:[37,13]},
- {cloud:"M9 44q8-5 17 0t18 0M63 21q10-9 23-3q6-10 17-5q10-1 15 8H63M281 43q16-5 32 0M306 29q9-6 18 0t18 0",sun:[37,17],moon:[322,12]},
- {cloud:"M19 30q8-11 20-5q7-12 20-6q14-1 22 11H19M262 16q9-6 18 0t18 0M297 32q7-8 15-4q5-9 15-4q9 0 14 8h-44",sun:[314,13],moon:[51,13]},
- {cloud:"M7 15q16-6 32 0M12 37q15-11 31 0M84 11q9-4 18 0M240 25q8-9 20-3q6-10 18-5q12-2 19 8h-57M309 42q17-5 33 0",sun:[54,16],moon:[281,12]},
- {cloud:"M26 28q8-10 19-3q5-12 17-8q12-1 18 11H26M18 39q14-4 28 0M288 30q8-6 17 0t19 0M313 12q13-4 26 0",sun:[265,14],moon:[23,12]}
-];
-const atlasTerrain={
- coast:[
- "M0 83Q26 63 57 77T110 79M254 79Q307 53 360 73M0 92q20-4 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0M12 99q13-3 26 0m40 0q13-3 26 0m155 0q13-3 26 0m40 0q13-3 26 0",
- "M0 78Q30 52 65 71T119 76M238 77Q298 44 360 75M0 91q25-5 50 0t50 0t50 0t50 0t50 0t50 0t60 0M20 98l15-4h22l7 4m242 0 6-4h20l8 4M44 94V82l10 12",
- "M0 85Q32 70 72 82M286 83Q325 69 360 78M0 93q15-3 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0M18 100h24m31-2h31m164 0h31m26 2h24"
- ],
- mountain:[
- "M0 84L33 47 55 65 81 39 124 84M245 84l39-37 18 15 25-28 33 50M24 60l9-13 12 18m23-12 13-14 14 18m218-7 14-16 13 18M0 93q45-8 90 0t90 0t90 0t90 0",
- "M0 88Q28 50 55 65L91 29l55 59M218 88l39-49 27 29 31-24 45 44M81 39l10-10 12 14m142 10 12-14 13 14M0 97q30-7 60 0t60 0t60 0t60 0t60 0t60 0"
- ],
- hills:[
- "M0 83Q42 49 89 80T180 81T270 78T360 77M0 92q35-7 70 0t70 0t70 0t70 0t80 0M24 90V63q-12-2-12-10q0-10 12-10q12 0 12 10q0 8-12 10M331 90V69q-10-3-10-10q0-9 10-9q10 0 10 9q0 7-10 10",
- "M0 87Q35 65 68 74T136 82M224 82Q258 63 296 72T360 80M0 96Q90 83 180 96T360 96M18 88v-17m-8 10 8-15 8 15m306 7v-17m-8 10 8-15 8 15"
- ],
- urban:[
- "M0 90V66h23V49h20v41m5 0V64h27v26m5 0V55h23v35M257 90V63h22V48h27v42m5 0V70h20v20m4 0V56h25v34M27 58h12m-12 8h12m-12 8h12m18 0h14m-14 8h14m210-24h20m-20 9h20m-20 9h20M0 96H360",
- "M0 90V74h20V55h22V42h15v48m7 0V66h31v24M268 90V72h21V55h25v35m5 0V61h22V49h19v41M25 61h11m-11 9h11m12-19h6m-6 12h6m241 0h13m-13 10h13m35-14h12m-12 10h12M0 95q45-3 90 0t90 0t90 0t90 0"
- ],
- garden:[
- "M0 91H360M21 91V61q-14-1-14-12q0-10 11-13q5-12 16-4q10 5 7 14q8 14-8 15h-12M21 73l10-13M319 91V65q-13 0-13-11q0-10 12-12q7-12 16-3q10 6 5 14q7 12-7 12h-13M319 75l10-13M46 91V80h32v11m208 0V80h24v11M4 98q22-5 44 0m266 0q22-5 44 0",
- "M0 91H360M12 90q-2-9 8-11q-2-9 9-9q12 0 10 11q12-2 12 9M306 90q-2-9 8-11q-2-9 9-9q12 0 10 11q12-2 12 9M62 90V66m-10 5 10-18 10 18M293 90V66m-10 5 10-18 10 18M0 98q40-6 80 0t80 0t80 0t80 0t40 0"
- ],
- desert:[
- "M0 86Q35 62 80 84T170 86T260 84T360 80M0 96q40-9 80 0t80 0t80 0t80 0t40 0M24 78V50q-12-7-22 0m22 0q10-11 23 0m-23 0q-2-14 7-20M330 79V57q-12-7-23 0m23 0q11-11 23 0m-23 0q-2-14 7-20",
- "M0 89Q52 57 108 84T218 85T360 77M0 98Q70 80 140 98T280 98T360 98M14 82q11-4 22 0m279 3q13-4 26 0"
- ]
-};
-function citySeed(id){let h=2166136261;for(const ch of id){h=Math.imul(h^ch.charCodeAt(0),16777619);}return h>>>0;}
 let skySequence=0;
 function outlineSky(c){
  const s=svg("svg",{class:"atlas-sky atlas-outline",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});
@@ -300,53 +263,18 @@ function deferredScript(path){
 }
 async function initAstronomy(){
  try{
-  await deferredScript("vendor/astronomy.browser.min.js");
+  await Promise.all([deferredScript("vendor/astronomy.browser.min.js"),deferredScript("sky.js")]);
   await deferredScript("astronomy.js");
-  await deferredScript("sky.js");
   window.dispatchEvent(new Event("atlas-astronomy"));
  }catch{/* Retry with the same release after recovery. */}
 }
 window.atlasPainted.then(initAstronomy);
 for(const event of ["online","atlas-cached"])window.addEventListener(event,initAstronomy);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!window.AtlasAstro)initAstronomy();});
 function sky(c){
  if(c.bundle)return outlineSky(bundles.get(c.bundle)?.[c.id]||genericCityArt);
  if(c.type==="zone"||c.type==="fixed")return globalThis.TimeAtlasZoneArt.render(c,svg);
- if(c.generic||c.id==="browser-local")return outlineSky(genericCityArt);
- if(c.outline)return outlineSky(c);
- const s=svg("svg",{class:"atlas-sky",viewBox:"0 0 360 105",preserveAspectRatio:"xMidYMax meet","aria-hidden":"true"});
- const seed=citySeed(c.id), layout=atlasSkies[seed%atlasSkies.length];
- const variants=atlasTerrain[c.terrain]||atlasTerrain.urban;
- const maskId="atlas-landmark-mask-"+(++skySequence);
- const defs=svg("defs"),mask=svg("mask",{id:maskId,maskUnits:"userSpaceOnUse",maskContentUnits:"userSpaceOnUse",x:0,y:0,width:360,height:105,"mask-type":"luminance"});
- mask.append(svg("rect",{x:0,y:0,width:360,height:105,fill:"white"}));
- if(c.maskPath)mask.append(svg("path",{d:c.maskPath,fill:"black",stroke:"black","stroke-width":2,"stroke-linejoin":"round"}));
- // Clear a small halo around open strokes too (antennae, cables, tree branches).
- for(const d of [c.path,c.detailPath])if(d)mask.append(svg("path",{d,fill:"none",stroke:"black","stroke-width":3.1,"stroke-linejoin":"round","stroke-linecap":"round"}));
- defs.append(mask);s.append(defs);
- const bg=svg("g",{mask:"url(#"+maskId+")",fill:"none",stroke:"currentColor","stroke-linejoin":"round","stroke-linecap":"round"});
- const terrain=svg("g",{"stroke-width":1.05,opacity:.49});
- terrain.append(svg("path",{d:variants[(seed>>>5)%variants.length]}));
- if(c.scenePath)terrain.append(svg("path",{d:c.scenePath,opacity:.6}));
- bg.append(terrain);
- const cloud=svg("g",{class:"atlas-clouds","stroke-width":1.0});
- cloud.append(svg("path",{d:layout.cloud}));bg.append(cloud);
- const [sx,sy]=layout.sun, day=svg("g",{class:"atlas-day-art",transform:"translate("+sx+" "+sy+")"});
- day.append(svg("circle",{r:7,fill:"currentColor","fill-opacity":.16,"stroke-width":1.2}));
- for(let i=0;i<8;i++){const a=i*Math.PI/4;day.append(svg("line",{x1:Math.cos(a)*10,y1:Math.sin(a)*10,x2:Math.cos(a)*13,y2:Math.sin(a)*13,"stroke-width":.9}));}
- bg.append(day);
- const [mx,my]=layout.moon, night=svg("g",{class:"atlas-night-art"});
- night.append(svg("path",{d:"M0 -9 A9 9 0 1 0 8 5 A7 7 0 0 1 0 -9Z",transform:"translate("+mx+" "+my+")",fill:"currentColor","fill-opacity":.5,"stroke-width":.7}));
- for(let i=0;i<15;i++){const v=citySeed(c.id+"-star-"+i), x=8+v%344,y=5+(v>>>10)%44;night.append(svg("circle",{class:"atlas-star",cx:x,cy:y,r:i%5===0?1.25:.7,fill:"currentColor",stroke:"none",opacity:i%3===0?.9:.48}));}
- bg.append(night);
- const dawn=svg("g",{class:"atlas-dawn-art",transform:"translate("+ (23+seed%25)+" 42)","stroke-width":1.2});
- dawn.append(svg("path",{d:"M-9 0A9 9 0 0 1 9 0M-13 0H13M0 -12V-16M-8 -8l-3 -3M8 -8l3 -3M-9 5H9"}));bg.append(dawn);
- const dusk=svg("g",{class:"atlas-dusk-art",transform:"translate("+(312+seed%25)+" 42)","stroke-width":1.2});
- dusk.append(svg("path",{d:"M-9 0A9 9 0 0 1 9 0M-13 0H13M-10 4H10M-6 8H6"}));bg.append(dusk);
- s.append(bg);
- const g=svg("g",{fill:"none",stroke:"currentColor","stroke-width":1.6,"stroke-linejoin":"round","stroke-linecap":"round"});
- g.append(svg("path",{d:c.path}));
- if(c.detailPath)g.append(svg("path",{d:c.detailPath,opacity:.82,"stroke-width":.92}));
- s.append(g);return s;
+ return outlineSky(genericCityArt);
 }
 let cardRefs=[],cardDrag=null,sortMode=false;
 const cardGrid=$("cards");
@@ -457,7 +385,7 @@ function setSortMode(on){
   const movable=card.dataset.cityId!==state.home;
   card.classList.toggle("atlas-movable",on&&movable);
   card.tabIndex=on&&movable?0:-1;
-  for(const b of card.querySelectorAll("button"))b.disabled=on||!!lockedShare;
+  for(const b of card.querySelectorAll("button"))b.disabled=on||!!lockedShare&&!b.classList.contains("atlas-phase-slot");
  }
 }
 function stopCardDrag(commit=false){
@@ -540,7 +468,7 @@ let skyFrame=0,localPoint=null;
 const darkSky=matchMedia("(prefers-color-scheme: dark)");
 function point(c){return localPoint?.id===c.id&&state.home===c.id?localPoint:c;}
 function queueSky(){
- if(!window.AtlasSky||skyFrame||document.hidden)return;
+ if(!window.AtlasAstro||!window.AtlasSky||skyFrame||document.hidden)return;
  skyFrame=requestAnimationFrame(()=>{
   skyFrame=0;
   const ms=instant(),theme=document.documentElement.dataset.theme;
@@ -582,7 +510,7 @@ function drawPhase(ref,ms,site){
  const angle=pos?pos.limb:phase.angle>180?180:0;
  drawDisk(ref.phase.firstChild,phase,angle);
  ref.phase.title=phaseText(phase);
- ref.phase.setAttribute("aria-label",name(ref.c)+" · "+ref.phase.title);
+ ref.phase.setAttribute("aria-label",name(ref.c)+t(" · Sun & Moon · "," · 日月详情 · ")+ref.phase.title);
  return {phase,pos};
 }
 function drawObjects(ref,pos,phase){
@@ -639,7 +567,96 @@ cardGrid.addEventListener("atlas-art",event=>{
 });
 darkSky.addEventListener("change",queueSky);
 new MutationObserver(queueSky).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+let detailCity=null,locationRequest=0;
+function skyDetails(){
+ if(!detailCity)return;
+ const c=detailCity,site=point(c),ms=instant(),list=$("sky-events"),summary=$("sky-summary");
+ const info=$("sky-context"),date=$("sky-date"),loc=$("sky-location");
+ $("sky-title").textContent=name(c)+t(" · Sun & Moon"," · 日月详情");
+ list.replaceChildren();summary.replaceChildren();loc.hidden=true;date.textContent="";
+ if(!window.AtlasAstro||!window.AtlasSky){
+  info.textContent=t("Preparing astronomy data. Reconnect if the download was interrupted.","正在准备天文数据。如下载中断，请重新联网。");
+  return;
+ }
+ const A=AtlasAstro;
+ const local=E.local(ms,c,true),has=A.hasPoint(site);
+ const day=[local.year,pad(local.month),pad(local.day)].join("-");
+ if(!A.valid(ms)||local.year<1900||local.year>2100){
+  info.textContent=t("Supported dates: 1900–2100.","仅支持 1900 至 2100 年。");return;
+ }
+ date.textContent=dateText(local)+" · "+clockLabel(local);
+ const phase=A.phase(ms),icon=diskIcon(),label=document.createElement("strong");
+ drawDisk(icon,phase,has?A.position(ms,site).limb:phase.angle>180?180:0);
+ label.textContent=AtlasSky.phaseLabel(phase.angle,zh());
+ const fraction=document.createElement("span");
+ fraction.textContent=t("","亮面 ")+(phase.light*100).toFixed(1)+t("% illuminated","%");
+ summary.append(icon,label,fraction);
+ loc.hidden=sharedView||!!c.type||c.id!==state.home||E.canonical(c.zone)!==canon;
+ $("sky-locate").textContent=localPoint===site?t("Stop using location","停止使用定位"):t("Use my location","使用我的位置");
+ $("sky-privacy").textContent=t("For this home clock only. Coordinates stay in this tab and are never shared.","仅用于当前主时钟。坐标只保留在此页面，不会随链接分享。");
+ const notes=[];
+ if(!has)notes.push(t("No location for this clock. Sky colors follow approximate local hours. Choose a city for solar events.","此时钟没有坐标，配色按当地钟点估算。请选择具体城市查看日出日落。"));
+ else{
+  const e=A.solar(day,site);
+  const eventTime=at=>at===null?t("No crossing","当日无此事件"):clockLabel(E.local(Math.round(at/M)*M,c,true));
+  const add=(title,value)=>{
+   const term=document.createElement("dt"),data=document.createElement("dd");
+   term.textContent=title;data.textContent=value;list.append(term,data);
+  };
+  if(e.state!=="crossing")add(t("Sun","太阳"),e.state==="always-above"?t("Polar day","极昼"):t("Polar night","极夜"));
+  add(t("Civil dawn","民用晨光始"),eventTime(e.dawn));
+  add(t("Sunrise","日出"),eventTime(e.rise));
+  add(t("Solar noon","太阳正午"),e.noon===null?"—":eventTime(e.noon));
+  add(t("Sunset","日落"),eventTime(e.set));
+  add(t("Civil dusk","民用昏影终"),eventTime(e.dusk));
+  const minutes=Math.round(e.duration/M);
+  add(t("Daylight","白昼时长"),Math.floor(minutes/60)+t(" h "," 小时 ")+minutes%60+t(" min"," 分钟"));
+  notes.push(site===localPoint?t("Using your device location.","使用设备定位。"):t("Using city reference coordinates.","使用城市参考坐标。"));
+  notes.push(t("Standard horizon estimates. Terrain, elevation and weather affect visibility.","按标准地平线估算，实际可见性受地形、海拔和天气影响。"));
+ }
+ if(!state.dst&&!Number.isInteger(c.fixedOffset))notes.unshift(t("These times use local civil time. With DST off, your card may differ.","这里显示当地实际民用时间，关闭夏令时后可能与卡片时间不同。"));
+ info.textContent=notes.join(" ");
+}
+function openSky(c){
+ finishMotion();detailCity=c;$("sky-result").textContent="";skyDetails();openDialog("sky-dialog");
+}
+$("sky-dialog").addEventListener("close",()=>{detailCity=null;locationRequest++;$("sky-locate").disabled=false;});
+window.addEventListener("atlas-astronomy",skyDetails);
+$("sky-locate").onclick=()=>{
+ const c=detailCity,serial=++locationRequest,button=$("sky-locate");
+ if(!c||$("sky-location").hidden)return;
+ const done=value=>{
+  if(locationRequest!==serial||c!==detailCity)return;
+  localPoint=value;button.disabled=false;
+  $("sky-result").textContent="";
+  AtlasAstro.clear();renderObserver();skyDetails();
+ };
+ function unavailable(){
+  if(locationRequest!==serial)return;
+  button.disabled=false;
+  $("sky-result").textContent=t("Location unavailable. The original clock is unchanged.","无法获取定位，保留原时钟设置。");
+ }
+ if(localPoint===point(c))return done(null);
+ if(!navigator.geolocation)return unavailable();
+ button.disabled=true;
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+  const value={id:c.id,lat:coords.latitude,lon:coords.longitude,zone:c.zone};
+  if(AtlasAstro.hasPoint(value))done(value);else unavailable();
+ },unavailable,{maximumAge:60000,timeout:12000});
+};
+function renderObserver(){
+ for(const r of cardRefs){
+  r.skyKey=null;
+  if(!AtlasAstro.hasPoint(point(r.c))&&r.a.dataset.solar){
+   delete r.a.dataset.solar;
+   for(const key of ["--atlas-card-rgb","color","border-color","--sky-line","--sky-sun","--sky-moon","--sky-cloud"])r.a.style.removeProperty(key);
+   r.a.querySelector(".atlas-sky").replaceWith(sky(r.c));
+  }
+ }
+ queueSky();
+}
 function renderCards(){
+ if(localPoint&&localPoint.id!==state.home)localPoint=null;
  finishCardRemovals();stopCardDrag();
  const frag=document.createDocumentFragment();cardRefs=[];
  for(const id of [state.home,...state.others]){
@@ -657,7 +674,7 @@ function renderCards(){
   if(lockedShare)q(".atlas-action-group").hidden=true;
   edit.onclick=()=>openDate(c);
   modify.onclick=()=>{if(lockedShare)return;if(isHome)openCity("home");else removeCityCard(id,a);};
-  const phase=document.createElement("span");phase.className="atlas-phase-slot";phase.append(diskIcon());
+  const phase=document.createElement("button");phase.type="button";phase.onclick=()=>openSky(c);phase.setAttribute("aria-label",name(c)+t(" · Sun & Moon"," · 日月详情"));phase.className="atlas-phase-slot";phase.append(diskIcon());
   landmark.before(phase);
   cardRefs.push({c,a,phase,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status"),changeLabel:q(".atlas-clock-change"),meetingEnd:q(".atlas-meeting-end"),homeOffset});frag.append(a);
  }
@@ -693,6 +710,7 @@ function update(force=true){
  $("prev-step").textContent="− "+stepLabel;$("next-step").textContent="+ "+stepLabel;
  const ms=instant(), minute=Math.floor(ms/M);
  if(force||minute!==lastDisplayMinute){
+  if(detailCity)skyDetails();
   lastDisplayMinute=minute;
   const base=E.effective(ms,home(),state.dst), homeParts=E.local(ms,home(),state.dst),now=Date.now();
   for(const {c,a,time,ampm,date,relation,offset,work,meetingEnd} of cardRefs){

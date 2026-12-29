@@ -2,9 +2,10 @@
 TimeAtlas runs locally with IANA time zones provided by the browser. After the first successful online visit, its service worker caches the complete app shell and city illustrations. It handles only TimeAtlas navigations and its explicitly listed static resources; shared links retain their URL and standalone mode. It does not cache other organization pages. Browser storage eviction, private browsing, and platform restrictions may remove or prevent offline data; settings export is a separate backup.
 
 ## Release procedure
-- Change the release identifier in index.html (time-atlas-version) and sw.js (VERSION).
-- Bump query versions for changed resources in index.html and mirror exact URLs in sw.js ASSETS. Include all manifest icons and shared assets; no third-party requests.
-- Publish HTML, assets, and worker in the same commit. The worker verifies the HTML release marker and downloads all assets before installation succeeds. Never reuse a release identifier for changed resources.
+- Run `node scripts/timeatlas-release.cjs YYYYMMDD-N` at the repository root with a new release number. The script synchronizes metadata, footer, markup, fonts, icons, manifest and worker digests. Run it without arguments to check the release.
+- Publish the worker, shared assets and app together. Every upgrade reloads **all** assets including unchanged ones. The worker verifies SHA-256 before accepting them. Cached responses from the current release may serve first installation and recovery. If shared site assets change, regenerate the TimeAtlas release too.
+- After the clock paint, selected illustrations and astronomy take priority. Background preparation checks all regional JSON files, fonts, artwork and scripts. Wait for Settings → Offline & Updates to confirm coverage before disconnecting. Incomplete first installs can resume.
+- Open the Moon beside any landmark for phase and local solar events. The home clock can opt into device coordinates when its IANA zone matches the device. Closing the page discards the coordinates. See [model, sources and accuracy](ASTRONOMY.md).
 - An existing version stays active during downloads. A waiting worker can be applied from the update notice or Settings. A failed installation deletes only the incomplete new cache. Existing controlled tabs reload when the new worker activates.
 - Test online first installation, airplane-mode reopen and refresh (both normal and shared standalone URL), update waiting/apply, failed asset download, and settings export/import in real Safari and Chromium.
 
