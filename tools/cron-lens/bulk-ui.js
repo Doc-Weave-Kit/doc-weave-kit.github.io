@@ -24,15 +24,15 @@ function bind(config){
   return r;
  }
  function queue(){apply.disabled=true;clearTimeout(timer);timer=setTimeout(render,180);}
- $("add-many").onclick=()=>{input.value="";dialog.showModal();render();input.focus();};
+ $("add-many").onclick=()=>{input.value="";render();CronLensDialogs.open(dialog);};
  input.addEventListener("input",queue);
- $("bulk-example").onclick=()=>{input.value=example;render();input.focus();};
- $("bulk-clear").onclick=()=>{input.value="";render();input.focus();};
+ $("bulk-example").onclick=()=>{input.value=example;render();};
+ $("bulk-clear").onclick=()=>{input.value="";render();};
  $("bulk-cancel").onclick=()=>dialog.close();
  dialog.addEventListener("close",()=>clearTimeout(timer));
  apply.onclick=()=>{const r=render();if(!r.valid)return;if(config.add(r.jobs))dialog.close();else render();};
  const exportDialog=$("export-dialog"),exportText=$("export-text"),exportStatus=$("export-status");
- $("export-jobs").onclick=()=>{exportText.value="";exportStatus.classList.remove("cl-error");try{const list=config.exportJobs();exportText.value=M.serialize(list);const r=M.parse(exportText.value,50,[],config.maxGroups);exportStatus.textContent=r.errors.length?t("Some existing jobs are invalid. Correct them before re-importing.","部分现有任务无效，重新导入前请修正。"):t(list.length+" job definitions.",list.length+" 个任务定义。");$("export-copy").disabled=!list.length;}catch(e){$("export-copy").disabled=true;exportStatus.classList.add("cl-error");exportStatus.textContent=t(e.message,e.zh||e.message);}exportDialog.showModal();};
+ $("export-jobs").onclick=()=>{exportText.value="";exportStatus.classList.remove("cl-error");try{const list=config.exportJobs();exportText.value=M.serialize(list);const r=M.parse(exportText.value,50,[],config.maxGroups);exportStatus.textContent=r.errors.length?t("Some existing jobs are invalid. Correct them before re-importing.","部分现有任务无效，重新导入前请修正。"):t(list.length+" job definitions.",list.length+" 个任务定义。");$("export-copy").disabled=!list.length;}catch(e){$("export-copy").disabled=true;exportStatus.classList.add("cl-error");exportStatus.textContent=t(e.message,e.zh||e.message);}CronLensDialogs.open(exportDialog);};
  $("export-close").onclick=()=>exportDialog.close();
  $("export-copy").onclick=async()=>{exportText.focus();exportText.select();try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(exportText.value);}else if(!document.execCommand("copy"))throw Error("copy");exportStatus.textContent=t("Copied.","已复制。");}catch{exportStatus.textContent=t("Text selected. Copy it manually.","文本已选中，请手动复制。");}};
  window.addEventListener("dwk-language",()=>{if(dialog.open)render();});

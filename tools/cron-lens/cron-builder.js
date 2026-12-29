@@ -61,7 +61,7 @@ function update(){
  }catch(e){if(token===request&&config)controls.previewNote.textContent=t(e.message,e.zh||e.message);}},250);
 }
 function render(){
- const host=$("cb-root");host.replaceChildren();const title=el("h2","","");title.id="cb-title";title.textContent=t("Cron Builder","Cron 构建器");
+ const host=$("cb-root"),footer=$("cb-footer"),scrollTop=host.scrollTop;host.replaceChildren();footer.replaceChildren();
  const dialects=el("div","cb-dialects");for(const mode of M.modes){const b=btn(modeNames[mode],()=>{if(mode!==state.mode)changeMode(mode)},"cl-btn cb-dialect");b.setAttribute("aria-pressed",String(mode===state.mode));dialects.append(b);}
  const hint=el("p","cl-hint",t("Changing dialect opens a separate draft; it never silently converts weekday numbers. Apply saves the selected dialect.","切换方言使用独立草稿，不会静默转换星期数字。应用时保存所选方言。"));
  const preset=aria(select([["",t("Choose a Preset","选择常用预设")],...M.presets(state.mode).map(p=>[p.id,t(p.en,p.zh)])],""),t("Presets","预设"));
@@ -72,14 +72,14 @@ function render(){
  const rawToggle=btn("",()=>{if(state.raw===null){state.raw=M.generate(state);state.dirty=true;}else {const v=M.fromExpression(state.raw,state.mode);if(v.raw!==null){controls.status.textContent=t("Field count does not match this dialect.","字段数量与当前方言不匹配。");return;}state=v;}renderFields();update();},"cl-text-link");
  const rawWrap=el("div","cb-raw"),raw=aria(el("textarea"),t("Raw Expression","原始表达式"));raw.rows=2;raw.maxLength=512;raw.spellcheck=false;raw.oninput=()=>{state.raw=raw.value;state.dirty=true;update();};rawWrap.append(raw);
  const fields=el("div","cb-fields"),upcoming=el("div","cb-upcoming"),times=el("ol","cb-times"),previewNote=el("p","cl-hint");previewNote.setAttribute("role","status");upcoming.append(el("h3","",t("Upcoming Triggers","未来触发时间")),el("p","cl-hint",config.zone),times,previewNote);
- const footer=el("div","cl-actions cb-actions"),apply=btn(t("Apply","应用"),()=>{const v=M.validate(state);if(v.error||v.expr.length>512)return;const callback=config.apply,mode=state.mode;close();callback(v.expr,mode);},"cl-btn primary");
+ const apply=btn(t("Apply","应用"),()=>{const v=M.validate(state);if(v.error||v.expr.length>512)return;const callback=config.apply,mode=state.mode;close();callback(v.expr,mode);},"cl-btn primary");
  footer.append(btn(t("Cancel","取消"),close),apply);
  controls={fields,yearWrap,year,rawWrap,raw,rawToggle,preview,status,times,previewNote,apply};
- host.append(title,dialects,hint,presetWrap,generated,yearWrap,rawToggle,rawWrap,fields,upcoming,footer);renderFields();update();
+ host.append(dialects,hint,presetWrap,generated,yearWrap,rawToggle,rawWrap,fields,upcoming);renderFields();update();host.scrollTop=scrollTop;
 }
 function cleanup(){clearTimeout(timer);++request;config=null;state=null;controls=null;drafts.clear();}
 function close(){if($("cron-builder-dialog").open)$("cron-builder-dialog").close();cleanup();}
-function open(opts){cleanup();config=opts;state=M.fromExpression(opts.expression,opts.mode);$("cron-builder-dialog").showModal();render();}
+function open(opts){cleanup();config=opts;state=M.fromExpression(opts.expression,opts.mode);render();CronLensDialogs.open($("cron-builder-dialog"));}
 $("cron-builder-dialog").addEventListener("close",()=>{if(!$("cron-builder-dialog").open)cleanup();});
 window.addEventListener("dwk-language",()=>{if(config&&$("cron-builder-dialog").open)render();});
 root.CronLensBuilder={open,icon};

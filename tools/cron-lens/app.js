@@ -167,7 +167,7 @@ $("add-one").onclick=()=>{
  const id=jobs[jobs.length-1].id;
  requestAnimationFrame(()=>{const card=refs.get(id)?.row;if(card?.isConnected)card.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"center",inline:"nearest"});});
 };
-$("reset-jobs").onclick=()=>{$("reset-dialog").showModal();$("reset-cancel").focus()};
+$("reset-jobs").onclick=()=>CronLensDialogs.open($("reset-dialog"));
 $("reset-cancel").onclick=()=>$("reset-dialog").close();
 $("reset-confirm").onclick=()=>{
  $("reset-dialog").close();
@@ -224,7 +224,7 @@ function commitZone(mode,z,choice){
  if(changed){++overviewVersion;overview=null;overviewPending=null;mainSeries=null;data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0};updateSummary();fit();}
  return true;
 }
-$("zone-edit").onclick=()=>{renderZoneOptions();$("zone-dialog").showModal();$("zone").focus()};
+$("zone-edit").onclick=()=>{renderZoneOptions();CronLensDialogs.open($("zone-dialog"));};
 $("zone").onchange=renderZoneNote;
 $("zone-cancel").onclick=()=>$("zone-dialog").close();
 $("zone-apply").onclick=()=>{const o=$("zone").selectedOptions[0];if(!o)return;const mode=o.value==="auto"?"auto":"manual";if(commitZone(mode,o.dataset.zone,o.value))$("zone-dialog").close();};
@@ -232,7 +232,7 @@ function refreshBrowserZone(){if(document.visibilityState==="hidden")return;cons
 window.addEventListener("focus",refreshBrowserZone);
 document.addEventListener("visibilitychange",refreshBrowserZone);
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-23");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-24");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
@@ -429,11 +429,11 @@ $("show-grid").onchange=()=>{timelinePrefs.grid=$("show-grid").checked;save();dr
 $("row-density").onchange=()=>{ROW=Number($("row-density").value);timelinePrefs.row=ROW;renderTimelineOptions();save();resize()};
 function toggleFullscreen(value){fullScreen=value;$("timeline-panel").classList.toggle("cl-fullscreen",value);document.body.classList.toggle("cl-timeline-fullscreen",value);$("timeline-fullscreen").setAttribute("aria-pressed",String(value));renderTimelineOptions();requestAnimationFrame(resize);}
 $("timeline-fullscreen").onclick=()=>toggleFullscreen(!fullScreen);
-$("timeline-settings").onclick=()=>$("timeline-settings-dialog").showModal();$("timeline-settings-close").onclick=()=>$("timeline-settings-dialog").close();
+$("timeline-settings").onclick=()=>CronLensDialogs.open($("timeline-settings-dialog"));$("timeline-settings-close").onclick=()=>$("timeline-settings-dialog").close();
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&fullScreen&&!$("timeline-settings-dialog").open)toggleFullscreen(false)});
 new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 let schedule=null,scheduleVersion=0;
-function openSchedule(j){schedule={job:{...j},pages:[],index:0,after:Date.now(),zone};$("schedule-expr").textContent=j.expr;$("schedule-zone").textContent=zone+" · "+dialectName(validate(j).cron.mode);$("schedule-dialog").showModal();loadSchedule(0);}
+function openSchedule(j){schedule={job:{...j},pages:[],index:0,after:Date.now(),zone};$("schedule-expr").textContent=j.expr;$("schedule-zone").textContent=zone+" · "+dialectName(validate(j).cron.mode);CronLensDialogs.open($("schedule-dialog"));loadSchedule(0);}
 async function loadSchedule(i){
  const s=schedule,v=++scheduleVersion;if(!s||i<0)return;
  if(s.pages[i]){s.index=i;renderSchedule();return;}
@@ -458,7 +458,7 @@ function describe(f,c){
 }
 let explainJob=null;
 function renderExplain(){const j=explainJob,c=j&&validate(j).cron;if(!c)return;$("explain-dialect").textContent=dialectName(c.mode)+(c.macro?" · "+c.macro+" → "+c.expression:"");const grid=el("div","cl-field-grid");grid.style.setProperty("--fields",String(c.fields.length));for(const f of c.fields){const card=el("div","cl-field-card");card.append(el("div","cl-field-token",f.raw),el("div","cl-connector"),el("div","cl-field-name",E.names[f.key][zh()?1:0]),el("div","cl-field-desc",describe(f,c)));grid.append(card)}$("explain-fields").replaceChildren(grid);$("explain-note").textContent=c.mode==="linux"?t("Linux uses OR when both day fields are restricted; otherwise both applicable conditions must match. Seconds = 0.","Linux 的两个日期字段均受限时按 OR 匹配；否则满足适用的两个条件。秒固定为 0。"):c.mode==="quartz"?t("Quartz weekdays: 1 = Sunday, 7 = Saturday. Exactly one day field is '?'. Year range: 1970–2099.","Quartz 星期编号：1 为周日，7 为周六。恰好一个日期字段使用 ?。年份范围 1970–2099。"):t("Spring weekdays: 0 or 7 = Sunday; 1 = Monday. Day fields both match.","Spring 星期编号：0 或 7 为周日，1 为周一。两个日期字段同时匹配。");}
-function openExplain(j){explainJob=j;renderExplain();$("explain-dialog").showModal()}$("explain-close").onclick=()=>$("explain-dialog").close();
+function openExplain(j){explainJob=j;renderExplain();CronLensDialogs.open($("explain-dialog"))}$("explain-close").onclick=()=>$("explain-dialog").close();
 function renderHeadingActions(){for(const [id,en,cn] of [["add-many","Bulk Add","批量添加"],["export-jobs","Export","导出"],["add-one","Add Job","添加任务"],["reset-jobs","Reset","重置"],["add-mutex","Add Group","添加互斥组"]]){const b=$(id),name=t(en,cn);b.title=name;b.setAttribute("aria-label",name);}}
 window.addEventListener("dwk-language",()=>{renderHeadingActions();renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();updateSummary();if($("schedule-dialog").open&&schedule?.pages[schedule.index])renderSchedule();if($("explain-dialog").open)renderExplain();});
 new ResizeObserver(resize).observe(wrap);

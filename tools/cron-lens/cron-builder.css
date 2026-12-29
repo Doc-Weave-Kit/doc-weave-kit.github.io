@@ -3,8 +3,9 @@
 .cb-expression-entry .cl-expression{flex:1;min-width:0;width:100%}
 .cb-launch{flex:none}
 .cb-footer-links{display:flex;align-items:center;gap:12px;flex:none}
-.cb-dialog{width:min(780px,calc(100% - 24px));max-height:90dvh}
-.cb-dialog #cb-root{display:flex;flex-direction:column;gap:12px}
+.cb-dialog{width:min(780px,calc(100% - 24px));max-height:90vh;max-height:90dvh}
+.cb-dialog #cb-root{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+.cb-dialog #cb-root>*{flex:none}
 .cb-dialog h2{margin:0}
 .cb-dialects{display:flex;gap:6px}
 .cb-dialect{flex:1;min-width:0}
@@ -43,6 +44,5 @@
 .cb-upcoming h3{font-size:15px}
 .cb-times{margin:0;padding-left:24px;font-size:14px;font-variant-numeric:tabular-nums}
 .cb-times li{padding:4px 0}
-.cb-actions{position:sticky;bottom:0;background:var(--paper);padding:8px 0 0;border-top:1px solid var(--line)}
-.cb-dialog .cb-actions{margin-top:0}
-@media(max-width:480px){.cb-dialog{padding:14px}.cb-field-line{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:5px}.cb-dialog input:not([type=checkbox]),.cb-dialog select{padding-inline:5px}.cb-values{gap:2px}.cb-footer-links{gap:8px}}
+
+@media(max-width:480px){.cb-field-line{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:5px}.cb-dialog input:not([type=checkbox]),.cb-dialog select{padding-inline:5px}.cb-values{gap:2px}.cb-footer-links{gap:8px}}

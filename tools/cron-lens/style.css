@@ -204,8 +204,8 @@
 .cl-bulk-preview td strong{font-size:13px}
 .cl-bulk-cron{display:block;font-size:11px;color:var(--muted);white-space:normal;overflow-wrap:anywhere}
 .cl-bulk-warning{display:block;color:var(--muted);font-size:11px}
-.cl-bulk-footer{position:sticky;bottom:0;background:var(--paper);padding-top:8px;border-top:1px solid var(--line)}
-@media(max-width:480px){.cl-bulk-dialog{padding:14px}.cl-bulk-preview table{min-width:400px}}
+
+@media(max-width:480px){.cl-bulk-preview table{min-width:400px}}
 
 /* Compact heading actions */
 .cl-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px}
@@ -253,3 +253,17 @@
 .cl-zone-dialog select{box-sizing:border-box;width:100%;height:var(--cl-control-height);min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;font:inherit;font-size:var(--cl-control-font-size);padding:0 9px}
 .cl-zone-dialog select:focus-visible,.cl-zone-display .cl-icon-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media(max-width:380px){.cl-zone-current{font-size:12px}}
+
+/* Shared dialog shell. Only the content region scrolls; bars never overlay it. */
+.cl-dialog{--cl-dialog-pad:20px;padding:0;overflow:hidden;max-height:85vh;max-height:85dvh}
+.cl-dialog[open]{display:flex;flex-direction:column;isolation:isolate}
+.cl-dialog-header,.cl-dialog-footer{flex:none;min-width:0;background:var(--paper)}
+.cl-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--cl-dialog-pad);border-bottom:1px solid var(--line)}
+.cl-dialog-header h2{margin:0;font-size:21px;line-height:1.35;min-width:0;overflow-wrap:anywhere;outline:none}
+.cl-dialog-header .cl-dialog-close{width:28px;height:28px;min-height:28px;border-radius:6px}
+.cl-dialog-header .cl-dialog-close svg{width:16px;height:16px}
+.cl-dialog-body{flex:0 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:var(--cl-dialog-pad);-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
+.cl-dialog>.cl-dialog-footer{position:static;margin:0;padding:12px var(--cl-dialog-pad);border-top:1px solid var(--line);justify-content:flex-end;gap:8px}
+.cl-dialog-header .cl-dialog-close:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:480px){.cl-dialog{--cl-dialog-pad:14px}.cl-dialog-header,.cl-dialog>.cl-dialog-footer{padding-block:10px}.cl-dialog-header h2{font-size:20px}}
+@media(max-height:420px){.cl-dialog{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}.cl-dialog-header,.cl-dialog>.cl-dialog-footer{padding-block:7px}}
