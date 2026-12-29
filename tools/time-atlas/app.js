@@ -975,7 +975,7 @@ function finishMotion(){
 function syncPlaybackButton(){
  const b=$("play-time"),playing=!!playTimer,label=playing?t("Pause Time Playback","暂停时间播放"):t("Play Time","播放时间");
  b.setAttribute("aria-label",label);b.title=label;b.setAttribute("aria-pressed",String(playing));b.disabled=!!lockedShare;
- b.querySelector(".atlas-play-icon").hidden=playing;b.querySelector(".atlas-pause-icon").hidden=!playing;
+ // SVG icon visibility follows aria-pressed in CSS.
 }
 function stopPlayback(){
  if(!playTimer)return;

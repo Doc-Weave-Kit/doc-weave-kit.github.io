@@ -711,12 +711,12 @@ dialog::backdrop{touch-action:none}
 .atlas-card[data-solar] .atlas-sky-moon path{stroke:none}
 .atlas-card[data-solar] .atlas-sky{opacity:.75}
 .atlas-compact .atlas-card .atlas-sky,.atlas-compact .atlas-card[data-solar] .atlas-sky{opacity:.20}
-#sky-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0}
+#sky-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0}
 #sky-summary .atlas-phase{width:34px;height:34px}
 #sky-summary span{color:var(--muted);font-size:14px}
-#sky-events,#sky-moon-events{display:grid;grid-template-columns:1fr auto;margin:0 0 16px;font-size:15px}
+#sky-events,#sky-moon-events{display:grid;grid-template-columns:1fr auto;margin:0 0 8px;font-size:15px}
 #sky-events:empty,#sky-moon-events:empty,#sky-summary:empty,#sky-result:empty{display:none}
-#sky-events>*,#sky-moon-events>*{padding:9px 0;border-bottom:1px solid var(--line)}
+#sky-events>*,#sky-moon-events>*{padding:5px 0;border-bottom:1px solid var(--line)}
 #sky-events dd,#sky-moon-events dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;margin:0}
 #sky-location{margin-top:16px}
 #sky-dialog .hint{line-height:1.55}
@@ -802,6 +802,9 @@ dialog::backdrop{touch-action:none}
 .atlas-ruler-controls button{min-width:0;padding-inline:3px;white-space:normal;line-height:1.2}
 .atlas-ruler-controls #play-time{display:grid;place-items:center;min-height:32px;padding:4px}
 /* Playback changes the icon, not the button palette. */
-#play-time [hidden]{display:none!important}
+#play-time[aria-pressed="false"] .atlas-pause-icon,#play-time[aria-pressed="true"] .atlas-play-icon{display:none!important}
+#play-time[aria-pressed="true"] .atlas-pause-icon,#play-time[aria-pressed="false"] .atlas-play-icon{display:inline}
 #sky-moon-events{margin-bottom:8px}
 @media(max-width:360px){.atlas-ruler-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px minmax(0,1fr) minmax(0,1fr);gap:4px}.atlas-ruler-controls button{font-size:11px}}
+
+.atlas-release-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.atlas-release-meta .hint{margin:0}.atlas-release-meta #atlas-package-size{white-space:nowrap;font-variant-numeric:tabular-nums}

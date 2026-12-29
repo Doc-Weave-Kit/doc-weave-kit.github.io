@@ -3,6 +3,7 @@
 "use strict";
 const $=id=>document.getElementById(id),t=(en,zh)=>document.documentElement.lang==="zh-CN"?zh:en;
 const VERSION=document.querySelector('meta[name="time-atlas-version"]').content;
+const packageBytes=Number(document.querySelector('meta[name="time-atlas-package-bytes"]')?.content);
 const status=$("atlas-offline-status"),notice=$("atlas-update-notice"),applyButtons=[$("atlas-apply-update"),$("atlas-settings-update")],check=$("atlas-check-update");
 let registration=null,installing=false,checking=false,failed=false,lastCheck=0,applying=false,applyTimer=0;
 const footer=$("atlas-footer-version"),footerStatus=$("atlas-footer-update-status");let autoApply=false,footerTimer=0;
@@ -13,6 +14,10 @@ let started=false,progress=null,retryTimer=0;
 let hadController=!!sw?.controller;
 function render(){
  $("atlas-version").textContent=t("Version: ","版本：")+VERSION;
+ const size=$("atlas-package-size");
+ size.textContent=Number.isFinite(packageBytes)&&packageBytes>0?new Intl.NumberFormat(document.documentElement.lang,{maximumFractionDigits:2,minimumFractionDigits:2}).format(packageBytes/1024**2)+" MiB":"—";
+ size.title=t("Full offline resource size (uncompressed response bytes)","完整离线资源大小（未压缩响应字节数）");
+ size.setAttribute("aria-label",size.title+": "+size.textContent);
  const ready=!!sw?.controller, waiting=!!registration?.waiting;
  notice.hidden=!waiting||!ready;$("atlas-settings-update").hidden=!waiting||!ready;
  for(const b of applyButtons)b.disabled=applying;
