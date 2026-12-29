@@ -385,7 +385,7 @@ function syncCompactView(){
  $("compact").title=state.compact?t("Expand Cards","展开卡片"):t("Compress Cards","压缩卡片");
 }
 $("compact").onclick=()=>{
- finishCardRemovals();finishMotion();
+ finishCardRemovals();if(!playTimer)finishMotion();
  state.compact=!state.compact;
  syncCompactView();
  persist();update();
@@ -527,7 +527,7 @@ function drawPhase(ref,ms,site){
  const angle=pos?pos.limb:phase.angle>180?180:0;
  if(ref.phase){
   drawDisk(ref.phase.firstChild,phase,angle);
-  ref.phase.lastChild.data=AtlasSky.phaseLabel(phase.angle,zh());
+  const phaseName=AtlasSky.phaseLabel(phase.angle,zh());if(ref.phase.lastChild.data!==phaseName)ref.phase.lastChild.data=phaseName;
   ref.phase.title=phaseText(phase);
   ref.phase.setAttribute("aria-label",name(ref.c)+t(" · Sun & Moon · "," · 日月详情 · ")+ref.phase.title);
   ref.solar.dataset.phaseReady="true";
@@ -551,9 +551,9 @@ function drawObjects(ref,pos,phase){
   const moon=svg("g",{class:"atlas-sky-moon"});
   const disk=svg("g",{transform:"scale(.75)"});
   const icon=diskIcon();
-  disk.append(...icon.childNodes);moon.append(disk);
+  disk.append(...icon.childNodes);disk.firstChild.setAttribute("stroke","none");moon.append(disk);
   const lunarLayer=svg("g",{class:"atlas-lunar-layer atlas-celestial-offset"});
-  lunarLayer.append(moon);layer.parentNode.append(lunarLayer);
+  lunarLayer.append(moon);layer.append(lunarLayer);
   ref.objects={sun,moon,disk,stars};
  }
  const {sun,moon,disk,stars}=ref.objects;
@@ -760,6 +760,7 @@ function renderCards(){
  $("cards").replaceChildren(frag);observeCards();loadSelected();syncSky();setSortMode(sortMode);
 }
 let lastDisplayMinute=null;
+function setText(el,value){if(el.textContent!==value)el.textContent=value;}
 function syncTimeOffset(ms=instant()){
  const el=$("atlas-time-offset"),collapsed=$("atlas-collapsed-offset"),hide=state.live||!!lockedShare;
  el.hidden=hide||state.dockCollapsed;collapsed.hidden=hide||!state.dockCollapsed;
@@ -774,19 +775,19 @@ function syncTimeOffset(ms=instant()){
  const value=delta.minutes===0?t("Current minute","当前分钟"):short+t(" from now","（距离现在）");
  if(homeOffset){
   const amount=delta.minutes===0?t("0m","0分"):(delta.minutes<0?"−":"+")+compactParts.join(t(" ",""));
-  homeOffset.querySelector(".atlas-home-offset-amount").textContent=amount;
-  homeOffset.querySelector(".atlas-home-offset-caption").textContent=t("From Now","距离现在");
+  setText(homeOffset.querySelector(".atlas-home-offset-amount"),amount);
+  setText(homeOffset.querySelector(".atlas-home-offset-caption"),t("From Now","距离现在"));
   homeOffset.title=value;homeOffset.setAttribute("aria-label",value);
  }
  for(const label of [el,collapsed]){
-  label.textContent=value;label.title=value;
+  setText(label,value);if(label.title!==value)label.title=value;
   label.dataset.direction=delta.minutes<0?"past":delta.minutes>0?"future":"same";
  }
 }
 function update(force=true){
  queueSky();
  const stepLabel=state.step===1440?t("1 Day","1 天"):state.step>60?state.step/60+t(" Hours"," 小时"):state.step+t(state.step===1?" Min":" Mins"," 分钟");
- $("prev-step").textContent="− "+stepLabel;$("next-step").textContent="+ "+stepLabel;
+ setText($("prev-step"),"− "+stepLabel);setText($("next-step"),"+ "+stepLabel);
  const ms=instant(), minute=Math.floor(ms/M);
  if(force||minute!==lastDisplayMinute){
   if(detailCity)skyDetails();
@@ -798,11 +799,11 @@ function update(force=true){
    if(zh()&&state.format===12){
     if(time.previousElementSibling!==ampm)time.before(ampm);
    }else if(time.nextElementSibling!==ampm)time.after(ampm);
-   time.textContent=clockText(p);ampm.textContent=state.format===12?meridiem(p):"";date.textContent=state.compact?P.compactDateText(p,E.local(now,c,state.dst).year,zh()):dateText(p);date.title=dateText(p);
+   setText(time,clockText(p));setText(ampm,state.format===12?meridiem(p):"");setText(date,state.compact?P.compactDateText(p,E.local(now,c,state.dst).year,zh()):dateText(p));date.title=dateText(p);
    meetingEnd.hidden=!lockedShare?.duration;
    if(lockedShare?.duration){const end=E.local(ms+lockedShare.duration*M,c,state.dst);meetingEnd.textContent=t("Ends ","结束 ")+clockLabel(end)+(dayDelta(end,p)?" · "+dateText(end,true):"");}
-   const delta=dayDelta(p,homeParts);relation.textContent=dayRelation(delta);relation.hidden=delta===0;relation.title=relation.hidden?"":t("Calendar date relative to home city","相对于当前城市的日期");
-   const abbr=Z.abbreviation(c,ms,state.dst);offset.textContent=(state.offsetMode==="utc"?"UTC":(home().type?t("Home ","当前时钟 "):t("Home ","当前城市 ")))+E.offsetLabel(state.offsetMode==="utc"?o:o-base);if(abbr)offset.textContent=abbr+" · "+offset.textContent;a.dataset.period=period(p);
+   const delta=dayDelta(p,homeParts);setText(relation,dayRelation(delta));relation.hidden=delta===0;relation.title=relation.hidden?"":t("Calendar date relative to home city","相对于当前城市的日期");
+   const abbr=Z.abbreviation(c,ms,state.dst);const offsetText=(state.offsetMode==="utc"?"UTC":(home().type?t("Home ","当前时钟 "):t("Home ","当前城市 ")))+E.offsetLabel(state.offsetMode==="utc"?o:o-base);setText(offset,(abbr?abbr+" · ":"")+offsetText);const nextPeriod=period(p);if(a.dataset.period!==nextPeriod)a.dataset.period=nextPeriod;
    work.hidden=!state.showWork;if(state.showWork){const status=G.status(p,G.profile(state,c.id));work.dataset.status=status;work.textContent=({work:t("Working","工作中"),contact:t("Available","可联系"),rest:t("Rest","休息"),off:t("Day Off","休息日")})[status];}
   }
   if(force||state.live)updateClockChanges();
@@ -813,7 +814,7 @@ function update(force=true){
   ruler.setAttribute("aria-valuemin","0");ruler.setAttribute("aria-valuemax","1439");ruler.setAttribute("aria-valuenow",String(p.hour*60+p.minute));ruler.setAttribute("aria-valuetext",dateText(p)+" "+clockLabel(p));
  }
  const liveLabel=$("live-label");
- liveLabel.textContent=playTimer?t("Playing","播放中"):state.live?t("● Live","● 实时"):t("Fixed","固定");
+ setText(liveLabel,playTimer?t("Playing","播放中"):state.live?t("● Live","● 实时"):t("Fixed","固定"));
  liveLabel.title=playTimer?t("Advances one step every second","每秒前进一个刻度"):state.live?t("Live time follows the current clock","实时跟随当前时间"):t("Fixed at the selected time","固定在选定时间");
  syncPlaybackButton();
  syncTimeOffset(ms);
@@ -974,7 +975,9 @@ function finishMotion(){
 }
 function syncPlaybackButton(){
  const b=$("play-time"),playing=!!playTimer,label=playing?t("Pause Time Playback","暂停时间播放"):t("Play Time","播放时间");
- b.setAttribute("aria-label",label);b.title=label;b.setAttribute("aria-pressed",String(playing));b.disabled=!!lockedShare;
+ if(b.getAttribute("aria-pressed")!==String(playing))b.setAttribute("aria-pressed",String(playing));
+ if(b.title!==label){b.title=label;b.setAttribute("aria-label",label);}b.disabled=!!lockedShare;
+ cardGrid.classList.toggle("atlas-playing",playing);
  // SVG icon visibility follows aria-pressed in CSS.
 }
 function stopPlayback(){
