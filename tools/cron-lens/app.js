@@ -146,7 +146,7 @@ function renderMutexGroups(){
  if(!mutexGroups.length)frag.append(el("p","cl-hint",t("No groups yet. Jobs may overlap until you create a rule.","尚未创建互斥组。未配置规则的任务允许重叠。")));
  $("mutex-groups").replaceChildren(frag);$("add-mutex").disabled=mutexGroups.length>=MAX_GROUPS;
 }
-$("add-mutex").onclick=()=>{if(mutexGroups.length>=MAX_GROUPS)return;const g={id:groupId(),name:"",members:[],collapsed:false};mutexGroups.push(g);renderMutexGroups();save();document.getElementById(g.id+"-name")?.focus()};
+$("add-mutex").onclick=()=>{if(mutexGroups.length>=MAX_GROUPS)return;const g={id:groupId(),name:"",members:[],collapsed:false};mutexGroups.push(g);$("mutex-panel").open=true;renderMutexGroups();save();document.getElementById(g.id+"-name")?.focus()};
 function autoColor(existing=jobs){const used=new Set(existing.map(j=>j.color.toLowerCase()));for(const c of palette)if(!used.has(c))return c;for(let i=0;i<360;i++){const h=((i*137.508)%360)/60,c=.52,x=c*(1-Math.abs(h%2-1)),a=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];const hex="#"+a.map(v=>Math.round((v+.24)*255).toString(16).padStart(2,"0")).join("");if(!used.has(hex))return hex;}return palette[existing.length%palette.length];}
 function addJobs(list){
  const room=MAX_JOBS-jobs.length;if(!list.length||list.length>room){$("jobs-status").textContent=t("Maximum 50 jobs. No jobs added.","最多 50 个任务，未添加任何任务。");return false;}
@@ -200,7 +200,7 @@ function renderZones(){
 }
 $("zone").onchange=()=>{const o=$("zone").selectedOptions[0];if(!o)return;zone=o.dataset.zone;cityChoice=o.value.startsWith("city:")||o.value.startsWith("saved:")?o.value:"";save();fit()};
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-17");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-18");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
@@ -392,7 +392,7 @@ function describe(f,c){
 let explainJob=null;
 function renderExplain(){const j=explainJob,c=j&&validate(j).cron;if(!c)return;$("explain-dialect").textContent=dialectName(c.mode)+(c.macro?" · "+c.macro+" → "+c.expression:"");const grid=el("div","cl-field-grid");grid.style.setProperty("--fields",String(c.fields.length));for(const f of c.fields){const card=el("div","cl-field-card");card.append(el("div","cl-field-token",f.raw),el("div","cl-connector"),el("div","cl-field-name",E.names[f.key][zh()?1:0]),el("div","cl-field-desc",describe(f,c)));grid.append(card)}$("explain-fields").replaceChildren(grid);$("explain-note").textContent=c.mode==="linux"?t("Linux uses OR when both day fields are restricted; otherwise both applicable conditions must match. Seconds = 0.","Linux 的两个日期字段均受限时按 OR 匹配；否则满足适用的两个条件。秒固定为 0。"):c.mode==="quartz"?t("Quartz weekdays: 1 = Sunday, 7 = Saturday. Exactly one day field is '?'. Year range: 1970–2099.","Quartz 星期编号：1 为周日，7 为周六。恰好一个日期字段使用 ?。年份范围 1970–2099。"):t("Spring weekdays: 0 or 7 = Sunday; 1 = Monday. Day fields both match.","Spring 星期编号：0 或 7 为周日，1 为周一。两个日期字段同时匹配。");}
 function openExplain(j){explainJob=j;renderExplain();$("explain-dialog").showModal()}$("explain-close").onclick=()=>$("explain-dialog").close();
-function renderHeadingActions(){for(const [id,en,cn] of [["add-many","Bulk Add","批量添加"],["export-jobs","Export","导出"],["add-one","Add Job","添加任务"],["reset-jobs","Reset","重置"]]){const b=$(id),name=t(en,cn);b.title=name;b.setAttribute("aria-label",name);}}
+function renderHeadingActions(){for(const [id,en,cn] of [["add-many","Bulk Add","批量添加"],["export-jobs","Export","导出"],["add-one","Add Job","添加任务"],["reset-jobs","Reset","重置"],["add-mutex","Add Group","添加互斥组"]]){const b=$(id),name=t(en,cn);b.title=name;b.setAttribute("aria-label",name);}}
 window.addEventListener("dwk-language",()=>{renderHeadingActions();renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();updateSummary();if($("schedule-dialog").open&&schedule?.pages[schedule.index])renderSchedule();if($("explain-dialog").open)renderExplain();});
 new ResizeObserver(resize).observe(wrap);
 renderHeadingActions();renderTimelineOptions();renderZones();renderJobs();refreshTracks();renderZoom();fit();

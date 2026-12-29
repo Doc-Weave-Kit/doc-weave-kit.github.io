@@ -181,8 +181,8 @@
 .cl-reentrant-switch[aria-checked=true]{background:#174bd1;color:#fff}
 .cl-reentrant-switch:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.cl-reentrant-switch{transition:none}}
-.cl-zone .cl-zone-icon{display:flex;align-items:center;justify-content:center;width:20px;flex:none;color:var(--muted)}
-.cl-zone-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.cl-zone .cl-zone-icon{display:flex;align-items:center;justify-content:center;width:26px;flex:none;color:var(--muted)}
+.cl-zone-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:720px){.cl-zone{width:100%}.cl-zone select{max-width:none}.cl-job-settings-row{gap:6px}}
 @media(max-width:380px){.cl-job-settings-row{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) max-content;gap:4px}.cl-job-settings-row input,.cl-job-settings-row select{font-size:14px}.cl-reentrant-field .cl-label{font-size:13px}}
 
@@ -224,3 +224,17 @@
 .cl-bulk-group small{display:inline-block;margin-left:4px;font-size:10px;color:var(--brand)}
 .cl-bulk-group-new{color:var(--brand)}
 @media(max-width:480px){.cl-bulk-preview table{min-width:490px}}
+
+/* Compact fold controls and independent group header action */
+.cl-fold-toolbar #expand-all,.cl-fold-toolbar #collapse-all{height:28px;min-height:28px;font-size:12px;padding:0 8px;border-radius:6px}
+.cl-fold-toolbar{gap:6px}
+.cl-groups-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px}
+.cl-groups-panel #mutex-panel{grid-row:1;grid-column:1/-1;min-width:0}
+.cl-groups-panel #mutex-panel>summary{min-height:30px;line-height:30px;padding-right:38px;overflow-wrap:anywhere}
+.cl-groups-panel .cl-add-mutex{grid-row:1;grid-column:2;align-self:start;z-index:1;width:30px;height:30px;min-height:30px;border-radius:6px;padding:0}
+.cl-groups-panel .cl-add-mutex svg{width:17px;height:17px}
+.cl-mutex-card .cl-row-top{gap:5px}
+.cl-mutex-card .cl-row-top>.cl-icon-btn{width:26px;height:26px;min-height:26px;padding:0;border-radius:6px}
+.cl-mutex-card .cl-row-top>.cl-icon-btn svg{width:14px;height:14px}
+.cl-mutex-card .cl-row-top>.cl-icon-btn:focus-visible,.cl-groups-panel .cl-add-mutex:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:430px){.cl-groups-panel #mutex-panel>summary{font-size:18px;line-height:30px}}
