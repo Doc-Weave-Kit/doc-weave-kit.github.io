@@ -12,7 +12,7 @@ function render(clock,svg){
   parent.append(node);
   return node;
  }
- const group=(parent,attrs)=>add(parent,"g",attrs);
+ const group=(parent,attrs={})=>add(parent,"g",attrs);
  const path=(parent,d,attrs)=>add(parent,"path",{d,...attrs});
  const circle=(parent,cx,cy,r,attrs)=>add(parent,"circle",{cx,cy,r,...attrs});
  // Card-coloured silhouettes mask previous layers without per-instance fragment IDs.
@@ -81,12 +81,12 @@ function render(clock,svg){
   switch(variant){
    case "pacific":
     atmosphere(115,41);
-    ridge("M8 81V56Q44 39 77 65Q97 54 125 67Q154 36 198 48T266 53Q309 33 352 61V81");
+    ridge("M8 56Q44 39 77 65Q97 54 125 67Q154 36 198 48T266 53Q309 33 352 61V81");
     city(142,81,[[14,17],[17,31],[14,44,"spire"],[10,26],[21,50,"slope"],[16,35],[15,18],[12,25]]);
-    shape("M8 54Q66 47 113 76L138 81H8M352 63Q321 58 274 81H352");
+    shape("M8 56Q66 47 113 76L138 81H8M352 63Q321 58 274 81H352");
     pine(73,65,.78);pine(90,70,.54);sail(121,82,.5);water();break;
    case "rockies":
-    atmosphere(258,32);
+    atmosphere(250,34);
     ridge("M8 80L68 32L110 55L161 22L214 60L242 48L263 55L307 29L352 79");
     shape("M12 83L93 46L118 52L194 14L237 54L256 48L340 83Z");
     detail("M133 45L156 41L166 46L184 32L198 38L205 31L224 42M194 14L186 25L187 30M118 52L151 78M230 76L256 48");
@@ -94,8 +94,8 @@ function render(clock,svg){
     for(const [x,s] of [[85,.65],[108,1.25],[128,.8],[235,.72],[257,1.08],[277,.55]])pine(x,91,s);
     detail("M103 96H169M186 96H239");break;
    case "plains":
-    atmosphere(108,36);
-    ridge("M8 70Q66 59 125 69T249 68T352 70V80H8");
+    atmosphere(172,35);
+    ridge("M8 70Q66 59 125 69T249 68T352 70");
     city(190,74,[[14,10],[11,16],[16,25],[9,15],[12,21],[23,12]]);
     line("M8 74H352M94 99L167 74H180L252 99M172 77l-1 3m-1 5l-3 10");
     for(const [x,y,s] of [[118,74,1],[148,74,.62]]){
@@ -103,22 +103,22 @@ function render(clock,svg){
     }
     detail("M14 81H127M232 80H345M64 89H103M254 89H299");break;
    case "eastern":
-    atmosphere(88,33);
+    atmosphere(105,40);
     ridge("M12 81V62H53V51H82V65H120V44H149V55H177V38H204V47H256V62H289V50H334V81");
-    city(141,81,[[14,24],[15,45],[12,31],[19,51,"spire"],[15,38],[12,27],[16,41,"spire"],[19,34],[10,18],[16,30],[16,15]]);
-    line("M26 69H186M26 73H186M28 68Q58 57 74 35Q108 81 142 35Q157 60 186 68");
+    city(177,81,[[14,24],[15,45],[12,31],[19,51,"spire"],[15,38],[12,27],[16,41,"spire"],[19,34],[10,18],[16,30],[16,15]]);
+    line("M26 69H178M26 73H178M28 68Q58 57 74 35Q108 81 142 35Q157 60 178 68");
     for(const x of [74,142])motif(x,81,1,"M-3 0V-50H3V0Z","M-3 -43H3");
     detail("M49 58V69M60 50V69M88 50V69M98 56V69M108 58V69M118 56V69M128 50V69M157 55V69");
     water();break;
    case "lighthouse":
-    atmosphere(229,32);
+    atmosphere(226,35);
     ridge("M8 74Q44 61 74 70T139 65V81H8M262 81Q300 60 352 72V81");
     shape("M16 81L68 73L82 66L112 67L132 57L162 62L186 81Z");
     motif(139,60,1,"M-11 0L-6 -30H6L11 0ZM-9 -30V-34H9V-30ZM-6 -34V-44L0 -50L6 -44V-34Z","M-6 -44H6M0 -50V-54M-8 -20H8M-9 -13H9M-2 0V-7H2V0");
     detail("M150 21L199 15M150 23L205 31M127 22L84 29M104 73L136 66L151 69");
     sail(239,81,.94);sail(271,81,.5);water();break;
    case "alaska":
-    atmosphere(86,35);
+    atmosphere(98,38);
     ridge("M8 81L51 45L96 70L128 29L150 47L204 22L241 44L277 20L352 81");
     shape("M28 81L106 57L128 59L183 8L211 37L225 33L274 68L295 62L334 81Z");
     detail("M139 49L167 33L166 42L181 31L194 43L192 30L211 37L221 48L227 44L243 55M183 8L178 19L181 24L165 54L145 71M185 43L203 68");
@@ -129,8 +129,8 @@ function render(clock,svg){
     atmosphere(138,34);
     ridge("M28 81Q116 73 155 51L194 35H213Q252 67 339 81");
     shape("M57 81Q133 78 188 47L208 32H229Q255 66 334 81Z");
-    detail("M208 32L194 54L166 67M221 40L246 65M18 85q6 -5 12 0t12 0t12 0M278 85q6 -5 12 0t12 0t12 0");
-    shape("M9 85Q101 58 150 85Z");
+    detail("M208 32L194 54L166 67M221 40L246 65M18 89q6 -5 12 0t12 0t12 0M278 85q6 -5 12 0t12 0t12 0");
+    shape("M9 81Q101 60 150 81Z");
     palm(112,77,.78);palm(87,77,1.28);water();break;
    case "mesas":
     atmosphere(169,36);
@@ -139,7 +139,7 @@ function render(clock,svg){
     detail("M118 37H146M126 43L121 58M216 49H265M229 53L226 61M242 24L241 36M251 55L255 67M112 89H224M171 95H262");
     for(const [x,s] of [[89,1.2],[190,.72],[293,.85]])motif(x,85,s,"M-3 0V-12Q-13 -12 -13 -20V-26Q-10 -30 -8 -26V-20Q-8 -17 -3 -17V-35Q0 -40 3 -35V-23Q9 -23 9 -27V-31Q12 -35 14 -31V-26Q14 -18 3 -18V0Z");break;
    case "fishing":
-    atmosphere(214,33);
+    atmosphere(176,34);
     ridge("M8 81L53 53L100 61L116 71L172 81M231 81L291 39L316 45L352 28V81");
     shape("M193 81L214 71L235 67L242 49L267 45L276 31L294 27L300 33L326 30L352 51V81Z");
     detail("M264 61L272 48L282 45L286 37M281 57L298 44L307 45M318 63L334 55");
@@ -162,7 +162,7 @@ function render(clock,svg){
  function europe(variant){
   switch(variant){
    case "clock":
-    atmosphere(221,33);
+    atmosphere(211,34);
     ridge("M9 81V66H45V58H92V48H164V60H184V52H207V69H253V53H271V47H284V65H352V81");
     shape("M43 81V59H62V46L67 34L72 46V59H91V52H144V58H172V81Z");
     detail(range(13,i=>"M"+(51+8*i)+" 65v11"));
@@ -170,7 +170,7 @@ function render(clock,svg){
     circle(front,130,49,8);line("M130 43V49L135 51");
     arcade(151,81,4,38);water();break;
    case "coast":
-    atmosphere(238,31);
+    atmosphere(209,34);
     ridge("M9 81V37Q78 24 177 73L223 81M275 81Q299 57 352 64V81");
     for(const [x,y,s] of [[73,59,.84],[96,61,1],[120,67,.9],[148,73,.88]])house(x,y,s);
     shape("M8 48L54 52L98 63L173 72L210 81H8");
@@ -178,7 +178,7 @@ function render(clock,svg){
     detail("M70 61H96M99 65H119M122 57H152M154 65H176M178 67H196");
     sail(244,81,1.18);sail(288,81,.64);water();break;
    case "arches":
-    atmosphere(89,30);
+    atmosphere(70,16);
     ridge("M9 80L49 53L112 68L209 32L242 51L277 40L352 69V81");
     for(const [x,y,s] of [[114,68,1.13],[145,68,1.3],[176,68,1],[205,68,1.2],[239,68,1.4],[272,68,1.08]])house(x,y,s);
     steeple(162,68,.77);
@@ -186,7 +186,7 @@ function render(clock,svg){
     arcade(108,81,3,48);
     detail("M56 71H93M270 71H310M59 76H81M285 76H301");water();break;
    case "spires":
-    atmosphere(266,31);
+    atmosphere(289,16);
     ridge("M10 81V63L64 44L112 68L177 38L245 51L295 38L347 61V81");
     dome(119,81,.76);steeple(153,81,.93);steeple(240,81,.78);dome(270,81,.54);
     shape("M56 81V72L82 59L105 72L141 58L160 68H226L253 63L292 70L309 60L333 73V81Z");
@@ -198,13 +198,13 @@ function render(clock,svg){
  function eastAsia(variant){
   switch(variant){
    case "towers":
-    atmosphere(92,31);
+    atmosphere(70,16);
     ridge("M8 81L51 48L68 56L109 47L139 61L180 39L230 64L269 37L298 54L315 45L352 68V81");
     city(74,81,[[19,16],[14,25],[17,38,"arc"],[14,27],[26,55,"slope"],[17,34],[27,63,"arc"],[11,25],[20,42],[12,29],[18,19]]);
     detail("M214 18Q200 44 222 81M125 63L133 58M232 42V78M239 42V78");
     line("M16 81H344");detail("M60 87H151M173 87H301M123 93H242");break;
    case "harbour":
-    atmosphere(246,27);
+    atmosphere(250,34);
     ridge("M8 81V54L33 49L71 29L113 46L143 26L175 42L195 37L241 54L294 31L322 46L351 52V81");
     city(38,75,[[12,17],[12,24],[11,14],[16,29],[9,24],[14,19],[11,31],[16,20],[13,30],[12,23],[18,46,"arc"],[14,31],[12,22],[11,32],[14,26],[10,16],[16,23],[12,20],[15,14],[16,22]]);
     shape("M119 75V32L141 46V75ZM110 75V53L119 46V75Z");
@@ -212,7 +212,7 @@ function render(clock,svg){
     detail("M15 75H350M109 78H148M165 78H186M233 78H281M108 84H160M233 87H268M132 92H210M179 97H202");
     motif(205,86,.85,"M-21 -6H21L16 0H-16ZM-15 -6V-12H15V-6ZM-9 -12V-17H9V-12Z","M-11 -9H11M0 -17V-21");break;
    case "volcano":
-    atmosphere(254,31);
+    atmosphere(289,16);
     ridge("M10 81L83 51L157 67L194 47L254 61L297 48L350 72V81");
     shape("M44 81Q141 55 162 20L183 20Q215 61 313 81Z");
     detail("M136 45L154 37L151 46L171 33L183 41L184 34L205 46M158 53L122 68M210 54L242 69");
@@ -220,7 +220,7 @@ function render(clock,svg){
     motif(243,81,.68,"M-16 0L-8 -28H-12V-34H-6L0 -71L6 -34H12V-28H8L16 0Z","M-7 0L9 -23M7 0L-9 -23M0 -71V-82");
     line("M28 81H332");detail("M91 87H161M180 87H266M136 93H222");break;
    case "river":
-    atmosphere(107,30);
+    atmosphere(124,34);
     ridge("M9 81L55 40L74 55L108 48L148 62L201 29L246 55L269 46L324 32L351 56V81");
     ridge("M8 81Q115 28 195 67Q297 39 352 66V81");
     city(108,73,[[17,12],[15,23],[11,18],[16,31],[12,17],[23,29,"slope"],[19,21],[11,26],[14,13]]);
@@ -237,7 +237,7 @@ function render(clock,svg){
  }
  function southeastAsia(variant){
   if(variant!=="gardens")return false;
-  atmosphere(128,35);
+  atmosphere(70,16);
   ridge("M8 81V67Q84 46 162 67Q233 45 351 65V81");
   city(198,81,[[12,33],[17,48,"arc"],[11,24],[18,39,"slope"],[12,20],[10,27]]);
   for(const x of [147,166,185])motif(x,81,1,"M-6 0Q-1 -28 -7 -42H6L8 0Z","M0 -38L3 -3");
@@ -250,7 +250,7 @@ function render(clock,svg){
  }
  function southAsia(variant){
   if(variant!=="domes")return false;
-  atmosphere(238,35);
+  atmosphere(289,16);
   ridge("M8 81Q61 44 119 67T224 65T351 67V81");
   for(const x of [114,246])motif(x,81,1,"M-6 0L-4 -41H-8V-45H-5V-51Q-8 -58 0 -63Q8 -58 5 -51V-45H8V-41H4L6 0Z","M0 -63V-69M-5 -51H5M-5 -19H5M-5 -23H5");
   dome(142,79,.61);dome(218,79,.61);dome(180,78,1.1);
@@ -277,7 +277,7 @@ function render(clock,svg){
     motif(101,83,1,"M-1 0L-2 -20L-18 -31L-4 -26L-7 -38L1 -25L17 -34L4 -19L2 0ZM-32 -29Q-45 -41 -22 -42Q-15 -58 5 -47Q24 -53 26 -42Q45 -37 31 -29Q9 -26 3 -34Q-9 -25 -32 -29Z");
     detail("M76 93Q158 78 231 95M179 86Q250 99 294 87M261 82l-6 -11m6 11l1 -17m0 17l8 -9M135 87l-4 -7m4 7l3 -6");break;
    case "sails":
-    atmosphere(219,29);
+    atmosphere(241,33);
     ridge("M8 81V61L42 51L59 59L77 46L125 66L174 54L201 68L243 58L292 66L328 45L352 49V81");
     line("M51 66H225M51 70H225M70 66Q139 -19 208 66M70 66Q139 0 208 66");
     for(const x of [70,208])motif(x,81,1,"M-6 0L-5 -28H5L6 0Z","M-5 -24H5");
@@ -292,12 +292,12 @@ function render(clock,svg){
     line("M141 76H238M85 84H233");
     detail("M83 89Q160 83 196 92T288 88M140 97Q179 91 215 97M181 81H208M219 87H261");break;
    case "bend":
-    atmosphere(124,35);
+    atmosphere(160,32);
     ridge("M8 81Q64 28 167 65Q295 32 351 68V81");
-    city(161,72,[[12,21],[13,30],[14,41,"arc"],[14,29],[17,44,"slope"],[12,21],[15,26]]);
+    city(214,72,[[16,28],[15,39,"arc"],[13,24],[17,40,"slope"],[12,21]]);
     shape("M8 79Q98 61 190 74Q234 82 160 99L102 99Q190 84 164 80Q139 76 8 93M186 99Q265 85 230 74Q306 56 352 75V92Q288 75 186 99");
-    line("M77 62H252M77 66H252M95 62L116 41H148L169 62L190 41H222L243 62M116 41V80M148 41V78M190 41V75M222 41V76");
-    detail("M116 62L132 41L148 62M190 62L206 41L222 62M111 89L151 84M198 91L213 85M182 95L171 98");
+    line("M77 62H252M77 66H252M95 62L116 41H148L169 62L190 41H214L235 62M116 41V80M148 41V78M190 41V75M214 41V76");
+    detail("M116 62L132 41L148 62M190 62L202 41L214 62M111 89L151 84M198 91L213 85M182 95L171 98");
     groves(92,81,.82);groves(265,78,.97);groves(289,81,.68);break;
    default:return false;
   }
@@ -311,6 +311,52 @@ function render(clock,svg){
   shape("M8 50Q47 55 74 69L151 85H8M352 54Q286 60 250 77L204 86H352");
   pine(84,81,.64);pine(97,82,.46);pine(264,81,.74);
   line("M141 81H228");detail("M77 90H150M171 86H195M141 95H224M211 90H287M172 99H190");
+ }
+
+ // Zero is straight up. One hour occupies ten degrees, leaving an open
+ // sector between the range endpoints. Quarter-hours never snap to a tick.
+ function instrument(minutes){
+  const angle=minutes/6;
+  const at=(degrees,radius)=>{
+   const radians=degrees*Math.PI/180;
+   return [(radius*Math.sin(radians)).toFixed(3),(-radius*Math.cos(radians)).toFixed(3)].join(" ");
+  };
+  const dial=group(front,{transform:"translate(184 52)"});
+  const scale=group(dial,{"stroke-width":1.1});
+  path(scale,"M-155 0H-49M49 0H155M-130 -5H-75M75 -5H130M-116 5H-83M83 5H116",{opacity:.45});
+  // Both ends keep a sign. The active side receives a ring and a stronger stroke.
+  for(const sign of [-1,1]){
+   const active=sign===Math.sign(minutes);
+   const marker=group(dial,{transform:"translate("+sign*65+" 0)"});
+   circle(marker,0,0,11,paper);
+   if(active)circle(marker,0,0,14,{"stroke-width":1.2});
+   path(marker,"M-5 0H5"+(sign>0?"M0 -5V5":""),{"stroke-width":active?2.7:1.5,opacity:active?1:.55});
+  }
+  circle(scale,0,0,47,{opacity:.45});
+  circle(scale,0,0,33);
+  const grid=group(scale,{opacity:.46});
+  for(const rx of [12,23])add(grid,"ellipse",{rx,ry:33});
+  path(grid,"M-33 0H33M-28 -17Q0 -7 28 -17M-28 17Q0 7 28 17M0 -33V33");
+  path(scale,range(27,i=>{
+   const a=(i-12)*10;
+   return "M"+at(a,i%3?38:36)+"L"+at(a,43);
+  }));
+  path(dial,"M-3 -47L0 -43L3 -47Z",ink);
+  if(minutes!==0){
+   path(dial,"M0 -36A36 36 0 0 "+(minutes>0?1:0)+" "+at(angle,36),
+    {"stroke-width":4,opacity:.42});
+  }
+  const hand=group(dial,{transform:"rotate("+angle+")"});
+  path(hand,"M0 5V-36",{"stroke-width":2.4});
+  circle(hand,0,-36,3.2,ink);
+  circle(dial,0,0,4,paper);
+  circle(dial,0,0,1.65,ink);
+  // A centred zero mark stays separate from the moving needle.
+  add(dial,"ellipse",{cx:0,cy:40,rx:3.3,ry:4.5,"stroke-width":minutes===0?2.4:1.2});
+ }
+ if(clock.type==="fixed"&&Number.isFinite(clock.fixedOffset)){
+  instrument(clock.fixedOffset);
+  return canvas;
  }
 
  const families=new Map([

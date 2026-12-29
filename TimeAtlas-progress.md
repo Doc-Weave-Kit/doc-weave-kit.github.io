@@ -17,3 +17,7 @@ Previous commit 86680949. Completed zone-uk, zone-wet, zone-cet, zone-eet, zone-
 ## South and Southeast Asia, Australia and Oceania
 
 Previous commit 1eb54669. Completed zone-ist-in, zone-sgt, zone-awst, zone-acst, zone-aest, zone-darwin, zone-brisbane and zone-nzst. Node and SVG contact sheet review covered all 25 distinct regional variants. Several sky markers touch buildings or tick marks. Adjust those placements and simplify the eastern and Brisbane bridge backgrounds before release. Fixed dial and integration checks pending.
+
+## Dial and illustration review
+
+Previous commit f6f278dc. Adjusted marker clearance and bridge density after rendering the regional contact sheet. Added the signed 10° per hour dial with an open sector, zero index and side indicators. Checked all 130 distinct render outputs in Node and visually compared nine sample offsets from −12:00 to +14:00. Initial WebKitGTK 390px English expanded and 320px Chinese compact checks passed. Service worker and remaining regression checks pending. Chrome could not reach the local server. No physical iOS device available.
