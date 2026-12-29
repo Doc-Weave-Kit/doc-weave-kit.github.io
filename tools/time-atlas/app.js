@@ -180,7 +180,7 @@ const P=globalThis.TimeAtlasPreferences;
 function clockLabel(p){return P.clockLabel(clockText(p),state.format===12?meridiem(p):"",zh());}
 function dateText(p,short=false){return P.dateText(p,zh(),short);}
 function dayDelta(p,base){return Math.round((E.utc({year:p.year,month:p.month,day:p.day})-E.utc({year:base.year,month:base.month,day:base.day}))/E.DAY);}
-function dayRelation(delta){return delta===-1?t("Ytr","昨天"):delta===1?t("Tmr","明天"):delta>1?"+"+delta+t(" days"," 天"):delta< -1?delta+t(" days"," 天"):"";}
+function dayRelation(delta){return delta===-1?t("Yesterday","昨天"):delta===1?t("Tomorrow","明天"):delta>1?"+"+delta+t(" days"," 天"):delta< -1?delta+t(" days"," 天"):"";}
 function period(p){return p.hour<6||p.hour>=19?"night":p.hour<8?"dawn":p.hour>=17?"dusk":"day";}
 const svgNS="http://www.w3.org/2000/svg";
 function svg(tag,attrs={}){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}

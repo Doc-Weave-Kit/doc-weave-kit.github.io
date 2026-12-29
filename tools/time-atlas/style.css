@@ -206,7 +206,7 @@
  .atlas-standalone .atlas-head{display:flex;flex-direction:column}
 }
 .atlas-date{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:2px 4px;line-height:1.25;min-height:1.25em}
-.atlas-day-relation{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:inherit;font-weight:600;line-height:1;block-size:1.25em;padding:0 3px;border:0;box-shadow:inset 0 0 0 1px currentColor;border-radius:4px;white-space:nowrap;text-shadow:none;flex:0 0 auto}
+.atlas-day-relation{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:10px;font-weight:600;line-height:1;block-size:12.5px;padding:0 3px;border:0;box-shadow:inset 0 0 0 1px currentColor;border-radius:4px;white-space:nowrap;text-shadow:none;flex:0 0 auto}
 .atlas-day-relation[hidden],#collapsed-time[hidden]{display:none!important}
 .atlas-ruler{height:80px;margin-top:3px}
 .atlas-ruler-selected{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;padding:2px 8px;border-radius:6px;background:var(--paper);border:1px solid #e97931;color:var(--ink);font-size:12px;line-height:16px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
