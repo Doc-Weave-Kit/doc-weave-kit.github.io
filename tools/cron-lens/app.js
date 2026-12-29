@@ -134,7 +134,7 @@ function draw(){
  for(const q of data.overlap.points){if(q.time<st||q.time>=en)continue;ctx.fillStyle="#d64c5290";ctx.fillRect(x(q.time)-1,HEAD,2,h-HEAD);}
  const index=new Map(tracks.map((j,i)=>[j.id,{i,color:j.color}]));
  for(const e of data.events){const row=index.get(e.id);if(!row||e.end<st||e.start>=en)continue;const y=HEAD+row.i*ROW+ROW/2,a=x(e.start);ctx.fillStyle=row.color;
-  if(e.end>e.start){const l=Math.max(0,a),r=Math.min(w,x(e.end));ctx.fillRect(l,y-7,Math.max(2,r-l),14);if(a>=0){ctx.beginPath();ctx.arc(a,y,3,0,Math.PI*2);ctx.fill();}}
+  if(e.end>e.start){const l=Math.max(0,a),r=Math.min(w,x(e.end));ctx.fillRect(l,y-7,Math.max(2,r-l),14);}
   else if(a>=0&&a<=w){ctx.beginPath();ctx.arc(a,y,3.6,0,Math.PI*2);ctx.fill();}
  }
  const now=Date.now();if(now>=st&&now<en){ctx.strokeStyle=ink;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x(now),HEAD);ctx.lineTo(x(now),h);ctx.stroke();ctx.setLineDash([])}
