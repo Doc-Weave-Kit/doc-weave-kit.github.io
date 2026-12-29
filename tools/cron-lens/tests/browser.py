@@ -148,10 +148,54 @@ def analysis(page):
     expect(page.locator("#overview-status")).to_contain_text("unknown")
 
 
+def benchmark(page):
+    load(page)
+    results = page.evaluate("""async () => {
+      const results=[];
+      for(const [n,days] of [[50,30],[1,365],[50,365]]) {
+        const worker=new Worker('./worker.js');
+        const from=Date.UTC(2026,11,29);
+        const jobs=Array.from({length:n},(_,i)=>({
+          id:'j'+i, mode:'spring',reentrant:false,
+          expr:days===365?'* * * * * *':['0 0 2 * * *','0 */5 * * * *','0 0 * * * MON','0 0 */2 * * *'][i%4],
+          duration:days===365?3600000:(i+1)*3600000
+        }));
+        const mutexGroups=jobs.map((j,i)=>({id:'g'+i,members:[j.id,jobs[(i+1)%n].id]}));
+        const times=[];
+        for(let i=0;i<6;i++){
+          const t=performance.now();
+          const result=await new Promise((resolve,reject)=>{
+            worker.onmessage=e=>resolve(e.data);
+            worker.onerror=e=>reject(Error(e.message));
+            worker.postMessage({id:i,type:'range',from,to:from+days*86400000,jobs,mutexGroups,zone:'UTC',bins:1024});
+          });
+          times.push(Math.round(performance.now()-t));
+          if(result.status!=='exact'||(days===365&&result.peakConcurrency!==n*3600))throw Error('unexpected result');
+        }
+        worker.terminate();
+        results.push({n,days,cold:times.shift(),warm:times,p95:Math.max(...times)});
+      }
+      return results;
+    }""")
+    print("Benchmark", results, flush=True)
+    page.evaluate("""() => {
+        window.longTasks=[];
+        new PerformanceObserver(l=>longTasks.push(...l.getEntries().map(e=>e.duration))).observe({type:'longtask'});
+    }""")
+    page.locator("#zoom").select_option("31622400000")
+    page.locator("#next-window").click()
+    page.locator("#prev-window").click()
+    expect(page.locator(".cl-metric-value")).to_have_count(4)
+    page.locator("#add-one").click()
+    page.locator(".cl-expression").last.fill("* * * * * *")
+    expect(page.locator("#analysis-note")).to_contain_text("executions including")
+    print("longtasks during navigation/edit", page.evaluate("window.longTasks"), flush=True)
+
+
 def run(engine, width, height):
     name = f"{engine.name}-{width}"
     browser = engine.launch(**({"executable_path": os.environ["CHROME"]} if engine.name=="chromium" and os.getenv("CHROME") else {}))
-    for fn in [edit, dialogs, analysis]:
+    for fn in ([benchmark] if name=="chromium-1440" else []) + [edit, dialogs, analysis]:
         print(name, browser.version, fn.__name__, flush=True)
         ctx = browser.new_context(viewport={"width":width,"height":height}, is_mobile=width<500, has_touch=width<500, timezone_id="UTC")
         ctx.tracing.start(screenshots=True, snapshots=True, sources=True)

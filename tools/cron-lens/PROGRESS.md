@@ -19,3 +19,6 @@ Commit IDs refer to the preceding checkpoint. The current checkpoint is the comm
 
 - [x] 6a. Node matrix completed exactly for all 60 scenarios, CSV included. Playwright desktop/mobile Chromium and WebKit suite and scoped CI ready for runner verification. No physical iPhone available.
   Previous SHA 4748d32abf1724823a63925ce666593f60301338. Next: Inspect CI job logs for this SHA and resolve any failures before release.
+
+- [x] 6b. First CI failed before browser tests: Playwright 1.56 does not install on ubuntu-latest (26.04). Pin 24.04 and add desktop worker round-trip and long-task probes.
+  Previous SHA 0b47542a0872f690d4983173be729224852903ee. Next: Check browser test output and timing from the pinned runner.
