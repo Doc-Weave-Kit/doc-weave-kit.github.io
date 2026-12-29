@@ -505,6 +505,11 @@ function update(force=true){
   const base=E.effective(ms,home(),state.dst), homeParts=E.local(ms,home(),state.dst),now=Date.now();
   for(const {c,a,time,ampm,date,relation,offset,work,meetingEnd} of cardRefs){
    const p=E.local(ms,c,state.dst), o=E.effective(ms,c,state.dst);
+   // Keep visual and screen reader order in sync when switching clock formats.
+   if(zh()){
+    if(state.format===12 && time.previousElementSibling!==ampm)time.before(ampm);
+    if(state.format===24 && time.nextElementSibling!==ampm)time.after(ampm);
+   }
    time.textContent=clockText(p);ampm.textContent=state.format===12?meridiem(p):"";date.textContent=state.compact?P.compactDateText(p,E.local(now,c,state.dst).year,zh()):dateText(p);date.title=dateText(p);
    meetingEnd.hidden=!lockedShare?.duration;
    if(lockedShare?.duration){const end=E.local(ms+lockedShare.duration*M,c,state.dst);meetingEnd.textContent=t("Ends ","结束 ")+clockText(end)+(state.format===12?" "+meridiem(end):"")+(dayDelta(end,p)?" · "+dateText(end,true):"");}
