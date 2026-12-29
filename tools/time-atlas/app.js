@@ -568,9 +568,9 @@ function drawRuler(ms){
    previous=p;
    group.append(svg("line",{x1:x,x2:x,y1:midnight?43:hour?43:major?48:59,y2:75,stroke:midnight?"#e97931":"currentColor","stroke-opacity":midnight?1:hour?.9:major?.75:.4,"stroke-width":midnight?2:hour?2:major?1.4:1}));
    if(major||midnight){
-    const label=svg("text",{x,y:39,"text-anchor":"middle",fill:"currentColor","font-size":12});
+    const label=svg("text",{x,y:39,"text-anchor":"middle",fill:"currentColor","font-size":12,class:"atlas-ruler-tick"});
     if(midnight){
-     const date=svg("tspan",{fill:"#d66a29"}),time=svg("tspan",{dx:4});
+     const date=svg("tspan",{fill:"#d66a29",class:"atlas-ruler-date"}),time=svg("tspan",{dx:4});
      date.textContent=zh()?p.month+"/"+p.day:p.day+" "+P.monthName(p.month);
      time.textContent=clockLabel(p);label.append(date,time);
     }else label.textContent=clockLabel(p);
