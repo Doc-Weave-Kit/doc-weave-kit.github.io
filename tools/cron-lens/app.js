@@ -231,7 +231,7 @@ $("zone-apply").onclick=()=>{const o=$("zone").selectedOptions[0];if(!o)return;c
 function refreshBrowserZone(){if(document.visibilityState==="hidden")return;const detected=browserZone();if(zoneMode==="auto"&&detected!==zone)commitZone("auto",detected,"");else renderZones();}
 window.addEventListener("focus",refreshBrowserZone);
 document.addEventListener("visibilitychange",refreshBrowserZone);
-const requests=CronLensRequests(()=>new Worker("./worker.js?v=20261229-32"));
+const requests=CronLensRequests(()=>new Worker("./worker.js?v=20261229-33"));
 function work(type,payload,lane=type==="next"?"preview":"main"){return requests.send(lane,type,payload)}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 let ROW=timelinePrefs.row;const HEAD=38;let autoMode=true,tracks=[],view={start:Date.now(),span:DAY},data={from:0,to:0},rangeVersion=0,fitVersion=0;

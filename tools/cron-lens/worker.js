@@ -1,4 +1,4 @@
-importScripts("./engine.js?v=20261229-32","./schedule-analysis.js?v=20261229-32");
+importScripts("./engine.js?v=20261229-33","./schedule-analysis.js?v=20261229-33");
 const E=CronLensEngine, cache=new Map();
 function parse(j){const key=j.mode+"\n"+j.expr;let c=cache.get(key);if(!c){c=E.parse(j.expr,j.mode);if(cache.size>=16)cache.clear();cache.set(key,c);}return c;}
 self.onmessage=({data:m})=>{

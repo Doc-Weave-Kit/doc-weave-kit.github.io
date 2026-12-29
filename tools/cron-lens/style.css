@@ -133,7 +133,7 @@
 .cl-timeline-panel .cl-metric-value{font-size:22px;line-height:1.15;overflow-wrap:anywhere}
 .cl-timeline-panel .cl-metric-label{font-size:11px;max-width:100%;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
 .cl-timeline-panel .cl-metric{container-type:inline-size}
-.cl-timeline-panel .cl-summary .cl-metric-value{max-width:100%;font-size:min(22px,calc(145cqi / var(--cl-digits,1)))}
+.cl-timeline-panel .cl-summary .cl-metric-value{max-width:100%;font-size:min(22px,calc(130cqi / var(--cl-digits,1)))}
 @media(max-width:720px){
  .cl-timeline-panel .cl-summary.cl-wide-counts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}
  .cl-timeline-panel .cl-summary.cl-wide-counts .cl-metric:nth-child(even){border-right:0}
@@ -170,7 +170,7 @@
 #jobs .cl-row[data-duration=false] .cl-row-top input[type=color]::-moz-color-swatch{border-radius:50%}
 #jobs .cl-row[data-duration=true] .cl-row-top input[type=color]::-webkit-color-swatch{border-radius:0}
 #jobs .cl-row[data-duration=true] .cl-row-top input[type=color]::-moz-color-swatch{border-radius:0}
-@media(max-width:380px){.cl-timeline-panel .cl-metric-label{font-size:10px}.cl-timeline-panel .cl-summary .cl-metric-value{font-size:min(20px,calc(145cqi / var(--cl-digits,1)))}.cl-timeline-bottom-controls{--cl-quick-width:54px}.cl-timeline-primary .cl-zoom-controls>select{max-width:84px}.cl-time-heading{font-size:13px}}
+@media(max-width:380px){.cl-timeline-panel .cl-metric-label{font-size:10px}.cl-timeline-panel .cl-summary .cl-metric-value{font-size:min(20px,calc(130cqi / var(--cl-digits,1)))}.cl-timeline-bottom-controls{--cl-quick-width:54px}.cl-timeline-primary .cl-zoom-controls>select{max-width:84px}.cl-time-heading{font-size:13px}}
 
 /* Curated time zones and compact job policy row */
 .cl-zone{flex-wrap:nowrap;min-width:0;gap:8px}
