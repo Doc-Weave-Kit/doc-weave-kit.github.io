@@ -302,6 +302,7 @@ async function initAstronomy(){
  try{
   await deferredScript("vendor/astronomy.browser.min.js");
   await deferredScript("astronomy.js");
+  await deferredScript("sky.js");
   window.dispatchEvent(new Event("atlas-astronomy"));
  }catch{/* Retry with the same release after recovery. */}
 }
@@ -535,6 +536,59 @@ function setCardIcon(button,icon,label){
  button.title=label;
  button.setAttribute("aria-label",label);
 }
+let skyFrame=0,localPoint=null;
+const darkSky=matchMedia("(prefers-color-scheme: dark)");
+function point(c){return localPoint?.id===c.id&&state.home===c.id?localPoint:c;}
+function queueSky(){
+ if(!window.AtlasSky||skyFrame||document.hidden)return;
+ skyFrame=requestAnimationFrame(()=>{
+  skyFrame=0;
+  const ms=instant(),theme=document.documentElement.dataset.theme;
+  const dark=theme?theme==="dark":darkSky.matches;
+  for(const ref of cardRefs)if(ref.visible!==false)paintSky(ref,ms,dark);
+ });
+}
+const visibleSky=window.IntersectionObserver&&new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  const ref=cardRefs.find(r=>r.a===entry.target);
+  if(ref)ref.visible=entry.isIntersecting;
+ }
+ queueSky();
+},{rootMargin:"100px"});
+function observeCards(){
+ visibleSky?.disconnect();
+ for(const ref of cardRefs){
+  ref.visible=!visibleSky;
+  visibleSky?.observe(ref.a);
+ }
+ queueSky();
+}
+function paintSky(ref,ms,dark){
+ const {c,a}=ref,site=point(c);
+ const key=[ms,site.lat,site.lon,dark,state.dst].join("/");
+ if(key===ref.skyKey)return;
+ ref.skyKey=key;
+ if(!AtlasAstro.valid(ms)||!AtlasAstro.hasPoint(site))return;
+ const pos=AtlasAstro.position(ms,site);
+ const tone=AtlasSky.palette(pos.sun.alt,pos.motion,dark);
+ const color=rgb=>"rgb("+rgb.join(",")+")";
+ a.dataset.solar="true";
+ a.style.setProperty("--atlas-card-rgb",tone.bg.join(","));
+ a.style.color=color(tone.ink);
+ a.style.borderColor=color(tone.line);
+ a.style.setProperty("--sky-line",color(tone.line));
+ a.style.setProperty("--sky-sun",color(tone.sun));
+ a.style.setProperty("--sky-moon",color(tone.moon));
+ a.style.setProperty("--sky-cloud",String(.18+.45*tone.twilight));
+}
+window.addEventListener("atlas-astronomy",queueSky);
+cardGrid.addEventListener("atlas-art",event=>{
+ const ref=cardRefs.find(r=>r.a===event.target);
+ if(ref)ref.skyKey=null;
+ queueSky();
+});
+darkSky.addEventListener("change",queueSky);
+new MutationObserver(queueSky).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 function renderCards(){
  finishCardRemovals();stopCardDrag();
  const frag=document.createDocumentFragment();cardRefs=[];
@@ -555,7 +609,7 @@ function renderCards(){
   modify.onclick=()=>{if(lockedShare)return;if(isHome)openCity("home");else removeCityCard(id,a);};
   cardRefs.push({c,a,time:q(".atlas-time span"),ampm:q(".atlas-time small"),date:q(".atlas-date-text"),relation:q(".atlas-day-relation"),offset:q(".atlas-offset"),work:q(".atlas-work-status"),changeLabel:q(".atlas-clock-change"),meetingEnd:q(".atlas-meeting-end"),homeOffset});frag.append(a);
  }
- $("cards").replaceChildren(frag);loadSelected();syncSky();setSortMode(sortMode);
+ $("cards").replaceChildren(frag);observeCards();loadSelected();syncSky();setSortMode(sortMode);
 }
 let lastDisplayMinute=null;
 function syncTimeOffset(ms=instant()){
@@ -582,6 +636,7 @@ function syncTimeOffset(ms=instant()){
  }
 }
 function update(force=true){
+ queueSky();
  const stepLabel=state.step+t(state.step===1?" Min":" Mins"," 分钟");
  $("prev-step").textContent="− "+stepLabel;$("next-step").textContent="+ "+stepLabel;
  const ms=instant(), minute=Math.floor(ms/M);

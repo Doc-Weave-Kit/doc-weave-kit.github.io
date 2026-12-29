@@ -643,9 +643,9 @@ html[lang=zh-CN] :is(.atlas-city h2,.atlas-home,.atlas-landmark,.atlas-meeting-q
 .atlas-ruler-date{font-weight:600}
 
 /* Bundled, unmodified SIL OFL 1.1 variable fonts. No CDN requests. */
-@font-face{font-family:"Atlas Inter";src:url("./fonts/inter.woff2?v=20261229-61") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Atlas Manrope";src:url("./fonts/manrope.woff2?v=20261229-61") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
-@font-face{font-family:"Atlas Geist";src:url("./fonts/geist.woff2?v=20261229-61") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Inter";src:url("./fonts/inter.woff2?v=20261229-62") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Manrope";src:url("./fonts/manrope.woff2?v=20261229-62") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Geist";src:url("./fonts/geist.woff2?v=20261229-62") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root[data-atlas-typography=classic]{--atlas-ui:"Atlas Inter",var(--atlas-system);--atlas-font-cn:"Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:var(--atlas-font-cn)}
 :root[data-atlas-typography=modern]{--atlas-ui:"Atlas Inter",var(--atlas-system);--atlas-display:"Atlas Manrope",var(--atlas-ui);--atlas-font-cn:"Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:"Atlas Manrope","Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif}
 :root[data-atlas-typography=minimal]{--atlas-ui:"Atlas Geist",var(--atlas-system);--atlas-font-cn:"Atlas Geist",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:var(--atlas-font-cn)}
@@ -695,3 +695,10 @@ dialog::backdrop{touch-action:none}
 
 /* Local midnight marks a civil-day boundary, extending beyond the colored bar. */
 .atlas-schedule-midnight{stroke:#9ca3af;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+
+/* Solar samples are already interpolated at the selected instant. */
+.atlas-card[data-solar]{--period-motion:0s}
+.atlas-card[data-solar] .atlas-sky{color:var(--sky-line)!important}
+.atlas-card[data-solar] .atlas-clouds{opacity:var(--sky-cloud)!important}
+.atlas-card[data-solar] .atlas-sky :is(.atlas-day-art,.atlas-dawn-art,.atlas-dusk-art){color:var(--sky-sun)!important}
+.atlas-card[data-solar] .atlas-sky .atlas-night-art{color:var(--sky-moon)!important}

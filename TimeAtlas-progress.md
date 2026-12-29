@@ -12,3 +12,6 @@ Base 277cb5b / 20261229-59. Follow TimeAtlas-todo.md in order. Each release must
 
 ## 20261229-61 — geography and ephemeris
 112 verified GeoNames references, no coordinates on regional/fixed clocks. SunCalc exceeded lunar tolerances. Bundled Astronomy Engine 2.1.19 after paint and in the offline manifest. DE421 fixtures and DST/polar tests passed (see ASTRONOMY.md). Next: solar colors, lunar disk, observer sky, detail dialog and permission-based observer, then release checks.
+
+## 20261229-62 — solar palette
+Visible and near-viewport cards use selected-instant topocentric positions. OKLab interpolation and contrast tests pass across both themes. Chromium 6-card paint, theme and compact toggles checked. Warm V8 probe for six observers and one phase took ~0.24 ms per sample, so no worker. Next: continuous disk then sky visibility.
