@@ -34,3 +34,6 @@ Commit IDs refer to the preceding checkpoint. The current checkpoint is the comm
 
 - [x] 6f. 19 Node tests pass. Localize the overview error when switching language, clear pending chart axes, and align duration icons with rounded milliseconds. Browser verification pending.
   Previous SHA 11f3f319a2c0ccc257a1d7e0139085b76526b579. Next: Review CI on final implementation, then finalize README and deployment.
+
+- [x] 7. Final implementation a2515c1 passed CI 52460790088, 19 Node tests, Chromium and WebKit on desktop and mobile, 12 browser scenarios plus timing. Documented limits and verified all asset versions at -31. No physical iPhone available.
+  Previous SHA a2515c158ea6e44b027fcfa3b85949f281027a89. Next: Merge with latest main, verify Pages and the live worker result, then remove P0-only TODO and PROGRESS.

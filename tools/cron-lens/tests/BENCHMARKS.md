@@ -32,10 +32,10 @@ All 60 new cases returned exact results. The 50-job annual dense case processed 
 
 The Playwright benchmark in browser.py sends the same mixed and dense fixtures to a fresh worker per workload. Round trips include worker startup on the first request and message transport, excluding chart painting. The next five timings provide a nearest-rank warm p95. The desktop Chromium test also observes main-thread long tasks during a short year-zoom, pan and job-edit sequence. Browser memory is not instrumented. CI logs contain the raw samples.
 
-[Reference run](https://github.com/Doc-Weave-Kit/doc-weave-kit.github.io/actions/runs/52460201287) on GitHub-hosted Ubuntu 24.04, Chromium 141.0.7390.37 at 1440 × 900, UTC. The performance probe finished before an unrelated dialog test failed. The browser reported no long tasks in that probe. This observation is limited to that short sequence.
+[Reference run](https://github.com/Doc-Weave-Kit/doc-weave-kit.github.io/actions/runs/52460699427) on GitHub-hosted Ubuntu 24.04, Chromium 141.0.7390.37 at 1440 × 900, UTC. The browser reported no long tasks in that probe. This observation is limited to that short sequence.
 
 | Jobs and window | First round trip ms | Next five ms | Warm p95 ms | Initial target ms |
 | --- | ---: | --- | ---: | ---: |
-| Mixed 50, 30 days | 68 | 42, 37, 31, 30, 39 | 42 | 500 |
-| Dense 1, 365 days | 25 | 7, 7, 5, 3, 4 | 7 | 2,000 |
-| Dense 50, 365 days | 113 | 81, 71, 66, 67, 66 | 81 | 5,000 |
+| Mixed 50, 30 days | 78 | 52, 41, 36, 36, 41 | 52 | 500 |
+| Dense 1, 365 days | 22 | 7, 8, 5, 3, 4 | 8 | 2,000 |
+| Dense 50, 365 days | 140 | 95, 84, 82, 83, 82 | 95 | 5,000 |
