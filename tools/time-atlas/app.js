@@ -786,10 +786,10 @@ function syncTimeOffset(ms=instant()){
  if(hide)return;
  const delta=Q.elapsedOffset(ms,Date.now()),parts=[],compactParts=[];
  if(delta.days){parts.push(delta.days+t("d","天"));compactParts.push(delta.days+t("d","天"));}
- if(delta.hours){parts.push(delta.hours+t("h","小时"));compactParts.push(delta.hours+t("h","时"));}
- if(delta.remainder||!parts.length){parts.push(delta.remainder+t("m","分钟"));compactParts.push(delta.remainder+t("m","分"));}
- const short=delta.minutes===0?t("0m","0分钟"):(delta.minutes<0?"−":"+")+parts.join(" ");
- const value=delta.minutes===0?t("Current minute","当前分钟"):short+t(" from now","（距离现在）");
+ if(delta.hours){parts.push(delta.hours+t("h","时"));compactParts.push(delta.hours+t("h","时"));}
+ if(delta.remainder||!parts.length){parts.push(delta.remainder+t("m","分"));compactParts.push(delta.remainder+t("m","分"));}
+ const short=delta.minutes===0?t("0m","0分"):(delta.minutes<0?"−":"+")+parts.join(t(" ",""));
+ const value=delta.minutes===0?t("Current minute","当前分钟"):short+t(" from now","(距今)");
  if(homeOffset){
   const amount=delta.minutes===0?t("0m","0分"):(delta.minutes<0?"−":"+")+compactParts.join(t(" ",""));
   setText(homeOffset.querySelector(".atlas-home-offset-amount"),amount);
