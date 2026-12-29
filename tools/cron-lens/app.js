@@ -81,7 +81,7 @@ function renderJobs(){
  const frag=document.createDocumentFragment();refs.clear();
  jobs.forEach(j=>{
   const row=el("article","cl-row"),top=el("div","cl-row-top"),enabled=button("",()=>{j.enabled=!j.enabled;syncEnabled();changed(j,true);renderMutexGroups()},"cl-btn cl-icon-btn cl-job-enabled"),color=input("color",j.color),name=input("text",j.name,"cl-name"),title=el("h3","cl-job-title",label(j));
-  enabled.setAttribute("role","switch");setLabel(enabled,"Enable Job","启用任务");enabled.append(el("span","cl-job-toggle-track"));function syncEnabled(){enabled.setAttribute("aria-checked",String(j.enabled));enabled.title=j.enabled?t("Enabled","已启用"):t("Disabled","已禁用");}syncEnabled();setLabel(color,"Job color","任务颜色");setLabel(name,"Job name","任务名称");name.placeholder=t("Optional job name","可选任务名称");name.maxLength=100;
+  enabled.setAttribute("role","switch");setLabel(enabled,"Enable Job","启用任务");enabled.append(el("span","cl-job-enabled-mark"));function syncEnabled(){enabled.setAttribute("aria-checked",String(j.enabled));enabled.title=j.enabled?t("Enabled","已启用"):t("Disabled","已禁用");}syncEnabled();setLabel(color,"Job color","任务颜色");setLabel(name,"Job name","任务名称");name.placeholder=t("Optional job name","可选任务名称");name.maxLength=100;
   color.oninput=()=>{j.color=color.value;updateLegendShapes(j);save();refreshTracks();draw()};color.onchange=renderMutexGroups;name.oninput=()=>{j.name=name.value;updateCardSummary(j);save();refreshTracks();updateSummary();draw()};name.onchange=renderMutexGroups;
   const fold=button("",()=>{j.collapsed=!j.collapsed;applyFold(j);updateFoldButtons();save()},"cl-btn cl-icon-btn cl-fold");
   fold.append(icon("fold"));fold.setAttribute("aria-controls",j.id+"-body");
@@ -184,7 +184,7 @@ function renderZones(){
 }
 $("zone").onchange=()=>{const o=$("zone").selectedOptions[0];if(!o)return;zone=o.dataset.zone;cityChoice=o.value.startsWith("city:")||o.value.startsWith("saved:")?o.value:"";save();fit()};
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-9");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-10");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();

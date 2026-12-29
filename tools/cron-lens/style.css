@@ -105,19 +105,21 @@
 
 /* Compact job-card header controls. Form fields and builder keep 38px. */
 #jobs{--cl-job-action-size:28px;--cl-job-color-size:22px}
-#jobs .cl-row-top input[type=color]{width:var(--cl-job-color-size);height:var(--cl-job-color-size);min-height:var(--cl-job-color-size);padding:2px;border-radius:6px;flex:none}
+#jobs .cl-row-top input[type=color]{appearance:none;-webkit-appearance:none;width:var(--cl-job-color-size);height:var(--cl-job-color-size);min-height:var(--cl-job-color-size);padding:0;border:0;background:transparent;border-radius:0;flex:none}
+#jobs .cl-row-top input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#jobs .cl-row-top input[type=color]::-webkit-color-swatch{border:0}
+#jobs .cl-row-top input[type=color]::-moz-color-swatch{border:0}
 #jobs .cl-card-head-actions{gap:5px}
 #jobs .cl-card-head-actions>.cl-icon-btn{width:var(--cl-job-action-size);height:var(--cl-job-action-size);min-height:var(--cl-job-action-size);border-radius:6px;padding:0}
 #jobs .cl-card-head-actions>.cl-icon-btn svg{width:15px;height:15px}
-#jobs .cl-job-enabled{background:var(--bg)}
-.cl-job-toggle-track{width:22px;height:13px;border-radius:999px;background:var(--muted);position:relative;display:block;opacity:.75}
-.cl-job-toggle-track::after{content:"";position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:#fff;transition:transform .12s ease}
-.cl-job-enabled[aria-checked=true] .cl-job-toggle-track{background:#174bd1;opacity:1}
-.cl-job-enabled[aria-checked=true] .cl-job-toggle-track::after{transform:translateX(9px)}
+#jobs .cl-job-enabled{background:transparent;border:0;color:var(--muted)}
+.cl-job-enabled .cl-job-enabled-mark{display:block;box-sizing:border-box;width:16px;height:16px;border:1.5px solid currentColor;border-radius:0;background:transparent}
+#jobs .cl-job-enabled[aria-checked=true]{color:var(--ink)}
+.cl-job-enabled[aria-checked=true] .cl-job-enabled-mark{background:currentColor}
 #jobs .cl-card-head-actions>.cl-icon-btn:focus-visible{outline-offset:2px}
 .cl-danger-btn{background:#b52d35;color:white;border-color:#b52d35}
 .cl-reset-dialog p{font-size:14px;color:var(--muted)}
-@media(prefers-reduced-motion:reduce){.cl-job-toggle-track::after{transition:none}}
+
 
 /* Compact timeline (layout C) */
 .cl-timeline-panel .cl-section-head{flex-wrap:nowrap;gap:6px}
