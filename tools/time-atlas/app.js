@@ -1046,7 +1046,10 @@ function meetingGraphic(parent,s,ids,cache,anchor=s.start,preferred=false){
    rect.append(tip);graph.append(rect);
   }
   for(const at of ticks)graph.append(svg("line",{x1:x(at),y1:5,x2:x(at),y2:21,class:"atlas-schedule-grid"}));
-  for(const at of midnightTicks(city))graph.append(svg("line",{x1:x(at),y1:3,x2:x(at),y2:23,class:"atlas-schedule-midnight"}));
+  // Midnight ticks extend outside the bar only; leave its grid and fill intact.
+  for(const at of midnightTicks(city)){
+   for(const [y1,y2] of [[3,5],[21,23]])graph.append(svg("line",{x1:x(at),y1,x2:x(at),y2,class:"atlas-schedule-midnight"}));
+  }
   const outline=svg("rect",{x:x(s.start),y:2,width:x(s.end)-x(s.start),height:22,rx:2,class:"atlas-schedule-meeting"});
   const tip=svg("title");tip.textContent=labels.meeting+": "+range.title;outline.append(tip);graph.append(outline);
   row.append(graph);region.append(row);
