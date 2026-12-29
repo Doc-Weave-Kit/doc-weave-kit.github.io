@@ -6,6 +6,7 @@ const VERSION=document.querySelector('meta[name="time-atlas-version"]').content;
 const status=$("atlas-offline-status"),notice=$("atlas-update-notice"),applyButtons=[$("atlas-apply-update"),$("atlas-settings-update")],check=$("atlas-check-update");
 let registration=null,installing=false,checking=false,failed=false,lastCheck=0,applying=false,applyTimer=0;
 const sw=navigator.serviceWorker;
+let started=false,progress=null,retryTimer=0;
 let hadController=!!sw?.controller;
 function render(){
  $("atlas-version").textContent=t("Version: ","版本：")+VERSION;
@@ -17,18 +18,21 @@ function render(){
  if(!sw)msg=t("Offline storage is not supported by this browser.","此浏览器不支持离线缓存。");
  else if(applying)msg=t("Applying update…","正在应用更新…");
  else if(waiting&&ready)msg=t("Update ready. Apply it when convenient.","新版本已准备就绪，可随时更新。");
+ else if(progress?.state==="incomplete")msg=t("Offline copy incomplete. Reconnect to retry.","离线资源不完整，联网后重试。");
+ else if(progress?.state==="preparing")msg=t("Preparing offline resources…","正在准备离线资源…");
  else if(installing)msg=t("Downloading offline resources…","正在下载离线资源…");
  else if(checking)msg=t("Checking for updates…","正在检查更新…");
  else if(failed)msg=ready?t("Update check or download failed. Your current cached version remains available.","更新检查或下载失败，当前缓存版本仍可使用。"):t("Offline setup failed. Reconnect and retry.","离线资源准备失败，请联网后重试。");
- else if(ready)msg=navigator.onLine?t("Ready for offline use. Updates are checked automatically.","已准备好离线使用，自动检查更新。"):t("Offline · using cached resources.","离线 · 正在使用缓存资源。");
+ else if(ready&&progress?.state==="ready")msg=navigator.onLine?t("Ready for offline use. Updates are checked automatically.","已准备好离线使用，自动检查更新。"):t("Offline · using cached resources.","离线 · 正在使用缓存资源。");
  else msg=t("Offline resources are not ready yet.","离线资源尚未准备完成。");
- status.textContent=msg;
+ status.textContent=msg+(progress&&progress.state!=="ready"?" "+progress.count+"/"+progress.total:"");
+ status.dataset.state=ready&&progress?.state==="ready"?"ready":progress?.state==="incomplete"||failed?"incomplete":progress?"preparing":"core";
 }
 function watch(worker){
  if(!worker)return;
  const onState=()=>{
   installing=worker.state==="installing";
-  if(worker.state==="redundant"&&!registration?.waiting){failed=true;installing=false;}
+  if(worker.state==="redundant"&&!registration?.waiting){failed=true;installing=false;retry();}
   if(worker.state==="installed"||worker.state==="activated"){failed=false;installing=false;}
   render();
  };
@@ -37,16 +41,16 @@ function watch(worker){
 async function init(){
  if(!sw){render();return;}
  try{
-  registration=await sw.register("./sw.js",{scope:"./",updateViaCache:"none"});
+  registration=sw.controller?await sw.getRegistration():await sw.register("./sw.js",{scope:"./",updateViaCache:"none"});
   registration.addEventListener("updatefound",()=>{failed=false;watch(registration.installing);});
-  watch(registration.installing);render();
- }catch{failed=true;render();}
+  watch(registration.installing);repair();render();
+ }catch{failed=true;retry();render();}
 }
 async function checkForUpdate(force=false){
- if(!sw||!navigator.onLine||checking||installing||applying)return;
+ if(!started||!sw||!navigator.onLine||checking||installing||applying)return;
  if(!force&&Date.now()-lastCheck<60000)return;
  lastCheck=Date.now();checking=true;failed=false;render();
- try{if(!registration)await init();else await registration.update();}
+ try{if(!registration?.active)await init();else{repair();await registration.update();}}
  catch{failed=true;}
  finally{checking=false;render();}
 }
@@ -65,7 +69,7 @@ if(sw)sw.addEventListener("controllerchange",()=>{
  // A first installation must not interrupt the user's session. An activated update reloads
  // existing controlled tabs so HTML and assets always come from one release.
  if(hadController||applying){location.reload();return;}
- hadController=!!sw.controller;installing=false;failed=false;render();
+ hadController=!!sw.controller;installing=false;failed=false;repair();render();
 });
 window.addEventListener("online",()=>{render();checkForUpdate(true);});
 window.addEventListener("offline",render);
@@ -73,5 +77,28 @@ window.addEventListener("pageshow",()=>{render();checkForUpdate();});
 window.addEventListener("dwk-language",render);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate();});
 setInterval(()=>{if(!document.hidden)checkForUpdate();},30*60000);
-render();init();
+function repair(){sw?.controller?.postMessage({type:"atlas-repair"});}
+function retry(){
+ clearTimeout(retryTimer);
+ retryTimer=setTimeout(()=>{if(!document.hidden&&navigator.onLine)checkForUpdate(true);},30000);
+}
+sw?.addEventListener("message",({data})=>{
+ if(data?.type!=="atlas-cache")return;
+ if(data.version!==VERSION){
+  if(data.state==="invalid-update"){applying=false;failed=true;registration?.waiting?.postMessage({type:"atlas-repair"});}
+  return;
+ }
+ progress=data;
+ if(data.state==="ready"){clearTimeout(retryTimer);window.dispatchEvent(new Event("atlas-cached"));}
+ if(data.state==="incomplete")retry();
+ render();
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&started)repair();});
+window.addEventListener("pageshow",e=>{if(e.persisted)repair();});
+$("offline-section").addEventListener("toggle",()=>{if($("offline-section").open)repair();});
+window.atlasPainted.then(async ({selected})=>{
+ await Promise.race([selected,new Promise(done=>setTimeout(done,1500))]);
+ started=true;lastCheck=Date.now();await init();if(hadController)checkForUpdate(true);
+});
+render();
 })();

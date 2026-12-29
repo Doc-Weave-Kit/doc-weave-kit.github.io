@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 const fs=require("node:fs");
 const path=require("node:path");
-for(const name of ["engine","zones","zone-art","cities","planner","meeting","clock-change"])require("../"+name+".js");
+for(const name of ["engine","zones","zone-art","cities","preferences","planner","meeting","clock-change"])require("../"+name+".js");
 const E=TimeAtlasEngine,G=TimeAtlasPlanner,Q=TimeAtlasMeeting;
 const {regional,fixed}=TimeAtlasZones;
 const clocks=new Map([...TimeAtlasCities,...regional,...fixed].map(c=>[c.id,c]));
@@ -79,8 +79,18 @@ test("the release shell loads and precaches the renderer before the app",()=>{
  const html=read("index.html"),sw=read("sw.js");
  const version=html.match(/name="time-atlas-version" content="([^"]+)"/)[1];
  assert.ok(sw.includes('VERSION="'+version+'"'));
- const sources=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
+ const sources=[...html.matchAll(/<script defer src="([^"]+)"/g)].map(m=>m[1]);
  const index=name=>sources.indexOf("./"+name+".js?v="+version);
  assert.ok(index("zones")>=0&&index("zones")<index("zone-art")&&index("zone-art")<index("app"));
  for(const src of sources)assert.ok(sw.includes('"'+src+'"'),src);
+});
+
+test("all catalog entries have locally decodable artwork and synchronized assets",()=>{
+ const all=new Set();
+ for(const city of TimeAtlasCities){
+  assert.ok(!all.has(city.id));all.add(city.id);
+  const item=require("../art/"+city.bundle+".json")[city.id];
+  assert.ok(item.outline&&item.path&&item.detailPath&&item.sky.stars.length);
+ }
+ require("node:child_process").execFileSync(process.execPath,[path.join(__dirname,"../../../scripts/timeatlas-release.cjs")]);
 });

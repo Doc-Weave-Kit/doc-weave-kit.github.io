@@ -8,11 +8,8 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "tools" / "time-atlas"
 FAMILIES = {"inter": "Atlas Classic", "manrope": "Atlas Display", "geist": "Atlas Minimal"}
-# Keep Latin, accents, all common typography, time-zone/arrow symbols.
-RANGES = [(0x20,0x024F),(0x02B0,0x036F),(0x1E00,0x1EFF),
-          (0x2000,0x206F),(0x20A0,0x20CF),(0x2100,0x214F),
-          (0x2190,0x21FF),(0x2200,0x22FF),(0x25A0,0x25FF),
-          (0xFEFF,0xFEFF)]
+# Latin-1, Latin Extended A, combining accents and punctuation for UI/user input.
+RANGES = [(0x20,0x017F),(0x0300,0x036F),(0x2000,0x206F),(0x20AC,0x20AC)]
 KEEP = {cp for lo,hi in RANGES for cp in range(lo,hi+1)}
 # Preserve any non-Latin glyph actually present in shipped source text.
 for p in APP.glob("*"):
@@ -55,7 +52,7 @@ with TemporaryDirectory() as tmp:
             original_axes=axes(font)
             original_features=features(font)
             options=subset.Options()
-            options.layout_features=["*"]
+            options.layout_features=["tnum","kern","liga","locl","ccmp","mark","mkmk","calt","rlig"]
             options.name_IDs=["*"]
             options.name_legacy=True
             options.name_languages=["*"]
