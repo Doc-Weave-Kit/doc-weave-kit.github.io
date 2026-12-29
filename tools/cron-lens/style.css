@@ -118,3 +118,48 @@
 .cl-danger-btn{background:#b52d35;color:white;border-color:#b52d35}
 .cl-reset-dialog p{font-size:14px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.cl-job-toggle-track::after{transition:none}}
+
+/* Compact timeline (layout C) */
+.cl-timeline-panel .cl-section-head{flex-wrap:nowrap;gap:6px}
+.cl-timeline-panel .cl-section-head h2{min-width:0;font-size:clamp(17px,4.2vw,21px)}
+.cl-timeline-panel .cl-section-head .cl-actions{flex:none;gap:5px}
+.cl-timeline-icon{width:30px;height:30px;min-height:30px;padding:0;border-radius:7px}
+.cl-timeline-icon svg{width:17px;height:17px}
+.cl-timeline-panel .cl-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:12px 0;padding:2px 0 10px;border-bottom:1px solid var(--line)}
+.cl-timeline-panel .cl-summary .cl-metric{border:0;border-right:1px solid var(--line);border-radius:0;background:none;align-items:center;text-align:center;gap:2px;padding:2px 3px}
+.cl-timeline-panel .cl-summary .cl-metric:last-child{border-right:0}
+.cl-timeline-panel .cl-metric-value{font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.cl-timeline-panel .cl-metric-label{font-size:11px;white-space:nowrap}
+.cl-time-nav{margin:10px 0 12px;gap:5px}
+.cl-time-nav>.cl-btn{width:30px;height:30px;min-height:30px;font-size:18px;border-radius:7px}
+.cl-time-heading{font-size:14px;font-weight:650}
+.cl-time-heading #window-label{margin:0;line-height:1.35;font-variant-numeric:tabular-nums}
+.cl-time-heading .cl-hint{margin:3px 0 0;font-size:11px;line-height:1.3}
+.cl-timeline-bottom-controls{--cl-quick-width:60px;--cl-quick-height:32px;display:flex;flex-direction:column;gap:8px;margin:10px 0 12px}
+.cl-timeline-primary{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.cl-timeline-primary .cl-control-group{width:auto;order:0;gap:5px;flex-wrap:nowrap}
+.cl-timeline-bottom-controls .cl-quick-btn{width:var(--cl-quick-width);height:var(--cl-quick-height);min-height:var(--cl-quick-height);font-size:13px;padding:0;border-radius:7px;flex:none}
+.cl-timeline-primary .cl-zoom-controls{margin-left:auto;gap:0;flex:none;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.cl-timeline-primary .cl-zoom-controls>*{height:30px;min-height:30px;border:0;border-radius:0;font-size:13px}
+.cl-timeline-primary .cl-zoom-controls>.cl-btn{width:28px;padding:0}
+.cl-timeline-primary .cl-zoom-controls>select{width:auto;max-width:110px;padding:0 4px;border-inline:1px solid var(--line)}
+.cl-jump-row{display:flex;align-items:center;gap:6px;min-width:0}
+.cl-jump-row label{font-size:12px;color:var(--muted);white-space:nowrap}
+.cl-jump-row #range-start{flex:1;min-width:0;width:0;max-width:100%;height:32px;min-height:32px;font-size:13px;padding:0 5px}
+.cl-settings-dialog .cl-settings-rows{display:flex;flex-direction:column;gap:0}
+.cl-settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cl-settings-row input[type=checkbox]{appearance:none;-webkit-appearance:none;width:38px;height:22px;flex:none;position:relative;margin:0;border:0;border-radius:999px;background:var(--muted);cursor:pointer}
+.cl-settings-row input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;background:white;border-radius:50%;transition:transform .12s}
+.cl-settings-row input[type=checkbox]:checked{background:#174bd1}
+.cl-settings-row input[type=checkbox]:checked::after{transform:translateX(16px)}
+.cl-settings-row select{height:34px;padding:0 8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px}
+.cl-member-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.cl-member-actions{display:flex;gap:5px}
+.cl-member-actions .cl-member-btn{height:26px;min-height:26px;min-width:45px;font-size:12px;padding:0 6px;border-radius:5px}
+.cl-dot[data-duration=true]{border-radius:0}
+.cl-dot[data-duration=false]{border-radius:50%}
+#jobs .cl-row[data-duration=false] .cl-row-top input[type=color]::-webkit-color-swatch{border-radius:50%}
+#jobs .cl-row[data-duration=false] .cl-row-top input[type=color]::-moz-color-swatch{border-radius:50%}
+#jobs .cl-row[data-duration=true] .cl-row-top input[type=color]::-webkit-color-swatch{border-radius:0}
+#jobs .cl-row[data-duration=true] .cl-row-top input[type=color]::-moz-color-swatch{border-radius:0}
+@media(max-width:380px){.cl-timeline-panel .cl-metric-label{font-size:10px}.cl-timeline-panel .cl-metric-value{font-size:20px}.cl-timeline-bottom-controls{--cl-quick-width:54px}.cl-timeline-primary .cl-zoom-controls>select{max-width:84px}.cl-time-heading{font-size:13px}}

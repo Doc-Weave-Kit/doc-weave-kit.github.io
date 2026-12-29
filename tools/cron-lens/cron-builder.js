@@ -43,7 +43,7 @@ function renderFields(){
  const raw=state.raw!==null;controls.fields.hidden=raw;controls.rawWrap.hidden=!raw;controls.yearWrap.hidden=state.mode!=="quartz"||raw;
  controls.year.checked=state.year;controls.fields.replaceChildren(...M.keys(state.mode,state.year).map(controlRow));
  if(raw)controls.raw.value=state.raw;
- controls.rawToggle.textContent=raw?t("Parse into fields","解析为字段"):t("Edit raw expression","编辑原始表达式");
+ controls.rawToggle.textContent=raw?t("Parse Into Fields","解析为字段"):t("Edit Raw Expression","编辑原始表达式");
 }
 function update(){
  if(!state||!config||!controls)return;
