@@ -1,4 +1,4 @@
-importScripts("./engine.js?v=20261229-16");
+importScripts("./engine.js?v=20261229-17");
 const E=CronLensEngine, cache=new Map(), MAX_PER_JOB=2500;
 function parse(j){const key=j.mode+"\n"+j.expr;let c=cache.get(key);if(!c){c=E.parse(j.expr,j.mode);if(cache.size>120)cache.clear();cache.set(key,c);}return c;}
 self.onmessage=({data:m})=>{

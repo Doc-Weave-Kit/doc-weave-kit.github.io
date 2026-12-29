@@ -147,8 +147,19 @@ function renderMutexGroups(){
  $("mutex-groups").replaceChildren(frag);$("add-mutex").disabled=mutexGroups.length>=MAX_GROUPS;
 }
 $("add-mutex").onclick=()=>{if(mutexGroups.length>=MAX_GROUPS)return;const g={id:groupId(),name:"",members:[],collapsed:false};mutexGroups.push(g);renderMutexGroups();save();document.getElementById(g.id+"-name")?.focus()};
-function autoColor(){const used=new Set(jobs.map(j=>j.color.toLowerCase()));for(const c of palette)if(!used.has(c))return c;for(let i=0;i<360;i++){const h=((i*137.508)%360)/60,c=.52,x=c*(1-Math.abs(h%2-1)),a=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];const hex="#"+a.map(v=>Math.round((v+.24)*255).toString(16).padStart(2,"0")).join("");if(!used.has(hex))return hex;}return palette[jobs.length%palette.length];}
-function addJobs(list){const room=MAX_JOBS-jobs.length;if(!list.length||list.length>room){$("jobs-status").textContent=t("Maximum 50 jobs. No jobs added.","最多 50 个任务，未添加任何任务。");return false;}for(const j of list){const item=newJob(j.expr.slice(0,512),j.mode,jobs.length);Object.assign(item,{name:j.name||"",duration:j.duration??0,unit:j.unit||"m",reentrant:j.reentrant!==false});item.color=autoColor();jobs.push(item);}save();renderJobs();refreshTracks();fit();return true;}
+function autoColor(existing=jobs){const used=new Set(existing.map(j=>j.color.toLowerCase()));for(const c of palette)if(!used.has(c))return c;for(let i=0;i<360;i++){const h=((i*137.508)%360)/60,c=.52,x=c*(1-Math.abs(h%2-1)),a=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];const hex="#"+a.map(v=>Math.round((v+.24)*255).toString(16).padStart(2,"0")).join("");if(!used.has(hex))return hex;}return palette[existing.length%palette.length];}
+function addJobs(list){
+ const room=MAX_JOBS-jobs.length;if(!list.length||list.length>room){$("jobs-status").textContent=t("Maximum 50 jobs. No jobs added.","最多 50 个任务，未添加任何任务。");return false;}
+ const plan=CronLensBulk.groupPlan(list,mutexGroups,MAX_GROUPS);
+ if(plan.errors.length){const e=plan.errors[0];$("jobs-status").textContent=t(e.message,e.zh);return false;}
+ const nextJobs=jobs.slice(),nextGroups=mutexGroups.map(g=>({...g,members:g.members.slice()})),byName=new Map(plan.existing.map(g=>[g.name,nextGroups.find(x=>x.id===g.id)]));
+ for(const name of plan.newNames){const g={id:groupId(),name,members:[],collapsed:true};nextGroups.push(g);byName.set(name,g);}
+ for(const j of list){
+  const item=newJob(j.expr.slice(0,512),j.mode,nextJobs.length);Object.assign(item,{name:j.name||"",duration:j.duration??0,unit:j.unit||"m",reentrant:j.reentrant!==false});item.color=autoColor(nextJobs);nextJobs.push(item);
+  for(const name of j.groups||[]){const g=byName.get(name);if(!g.members.includes(item.id))g.members.push(item.id);}
+ }
+ jobs=nextJobs;mutexGroups=nextGroups;save();renderJobs();refreshTracks();fit();return true;
+}
 $("add-one").onclick=()=>{
  if(!addJobs([{expr:"",mode:"auto"}]))return;
  const id=jobs[jobs.length-1].id;
@@ -164,7 +175,7 @@ $("reset-confirm").onclick=()=>{
  data={events:[],truncated:[],overlap:{regions:[],points:[],max:0},mutexConflicts:[],from:0,to:0};
  $("overview-status").textContent="";save();renderJobs();refreshTracks();updateSummary();fit();$("reset-jobs").focus();
 };
-CronLensBulkUI.bind({capacity:()=>MAX_JOBS-jobs.length,add:addJobs,exportJobs:()=>jobs.map(j=>({...j,name:j.name.trim()?j.name:label(j)}))});
+CronLensBulkUI.bind({capacity:()=>MAX_JOBS-jobs.length,groups:()=>mutexGroups,maxGroups:MAX_GROUPS,add:addJobs,exportJobs:()=>CronLensBulk.exportDefinitions(jobs.map(j=>({...j,name:j.name.trim()?j.name:label(j)})),mutexGroups)});
 const zoneCities=[["Honolulu","檀香山","Pacific/Honolulu"],["Anchorage","安克雷奇","America/Anchorage"],["Vancouver","温哥华","America/Vancouver"],["Los Angeles","洛杉矶","America/Los_Angeles"],["San Francisco","旧金山","America/Los_Angeles"],["Denver","丹佛","America/Denver"],["Mexico City","墨西哥城","America/Mexico_City"],["Chicago","芝加哥","America/Chicago"],["Toronto","多伦多","America/Toronto"],["New York","纽约","America/New_York"],["Miami","迈阿密","America/New_York"],["Bogotá","波哥大","America/Bogota"],["Lima","利马","America/Lima"],["Santiago","圣地亚哥","America/Santiago"],["Buenos Aires","布宜诺斯艾利斯","America/Argentina/Buenos_Aires"],["São Paulo","圣保罗","America/Sao_Paulo"],["Reykjavík","雷克雅未克","Atlantic/Reykjavik"],["London","伦敦","Europe/London"],["Dublin","都柏林","Europe/Dublin"],["Lisbon","里斯本","Europe/Lisbon"],["Madrid","马德里","Europe/Madrid"],["Paris","巴黎","Europe/Paris"],["Brussels","布鲁塞尔","Europe/Brussels"],["Amsterdam","阿姆斯特丹","Europe/Amsterdam"],["Berlin","柏林","Europe/Berlin"],["Zurich","苏黎世","Europe/Zurich"],["Rome","罗马","Europe/Rome"],["Warsaw","华沙","Europe/Warsaw"],["Stockholm","斯德哥尔摩","Europe/Stockholm"],["Athens","雅典","Europe/Athens"],["Istanbul","伊斯坦布尔","Europe/Istanbul"],["Moscow","莫斯科","Europe/Moscow"],["Cairo","开罗","Africa/Cairo"],["Johannesburg","约翰内斯堡","Africa/Johannesburg"],["Nairobi","内罗毕","Africa/Nairobi"],["Dubai","迪拜","Asia/Dubai"],["Karachi","卡拉奇","Asia/Karachi"],["New Delhi","新德里","Asia/Kolkata"],["Kathmandu","加德满都","Asia/Kathmandu"],["Dhaka","达卡","Asia/Dhaka"],["Bangkok","曼谷","Asia/Bangkok"],["Ho Chi Minh City","胡志明市","Asia/Ho_Chi_Minh"],["Jakarta","雅加达","Asia/Jakarta"],["Singapore","新加坡","Asia/Singapore"],["Kuala Lumpur","吉隆坡","Asia/Kuala_Lumpur"],["Beijing","北京","Asia/Shanghai"],["Shanghai","上海","Asia/Shanghai"],["Guangzhou","广州","Asia/Shanghai"],["Hong Kong","香港","Asia/Hong_Kong"],["Taipei","台北","Asia/Taipei"],["Seoul","首尔","Asia/Seoul"],["Tokyo","东京","Asia/Tokyo"],["Sydney","悉尼","Australia/Sydney"],["Auckland","奥克兰","Pacific/Auckland"]];
 function utcLabel(ms){const n=Math.round(ms/60000),a=Math.abs(n);return "UTC"+(n<0?"-":"+")+String(Math.floor(a/60)).padStart(2,"0")+":"+String(a%60).padStart(2,"0");}
 function zoneOptions(now=Date.now()){
@@ -189,7 +200,7 @@ function renderZones(){
 }
 $("zone").onchange=()=>{const o=$("zone").selectedOptions[0];if(!o)return;zone=o.dataset.zone;cityChoice=o.value.startsWith("city:")||o.value.startsWith("saved:")?o.value:"";save();fit()};
 let worker,req=0;const pending=new Map();
-try{worker=new Worker("./worker.js?v=20261229-16");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
+try{worker=new Worker("./worker.js?v=20261229-17");worker.onmessage=({data:m})=>{const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Object.assign(Error(m.error),{zh:m.zh})):p.resolve(m)};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||"Worker failed"));pending.clear();worker=null};}catch{}
 function work(type,payload){return new Promise((resolve,reject)=>{if(!worker){reject(Object.assign(Error("Background worker unavailable. Reload the page."),{zh:"后台计算线程不可用，请刷新页面。"}));return;}const id=++req;pending.set(id,{resolve,reject});worker.postMessage({id,type,...payload});});}
 const canvas=$("chart"),wrap=$("chart-wrap"),ctx=canvas.getContext("2d");
 const hatch=document.createElement("canvas");hatch.width=hatch.height=10;const hatchCtx=hatch.getContext("2d");hatchCtx.strokeStyle="#c18b3155";hatchCtx.lineWidth=1;hatchCtx.beginPath();hatchCtx.moveTo(-1,10);hatchCtx.lineTo(10,-1);hatchCtx.stroke();
