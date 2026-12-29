@@ -644,9 +644,9 @@ html[lang=zh-CN] :is(.atlas-city h2,.atlas-home,.atlas-landmark,.atlas-meeting-q
 .atlas-ruler-date{font-weight:600}
 
 /* Bundled, unmodified SIL OFL 1.1 variable fonts. No CDN requests. */
-@font-face{font-family:"Atlas Inter";src:url("./fonts/inter.woff2?v=20261229-74") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Atlas Manrope";src:url("./fonts/manrope.woff2?v=20261229-74") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
-@font-face{font-family:"Atlas Geist";src:url("./fonts/geist.woff2?v=20261229-74") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Inter";src:url("./fonts/inter.woff2?v=20261229-75") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Manrope";src:url("./fonts/manrope.woff2?v=20261229-75") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas Geist";src:url("./fonts/geist.woff2?v=20261229-75") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root[data-atlas-typography=classic]{--atlas-ui:"Atlas Inter",var(--atlas-system);--atlas-font-cn:"Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:var(--atlas-font-cn)}
 :root[data-atlas-typography=modern]{--atlas-ui:"Atlas Inter",var(--atlas-system);--atlas-display:"Atlas Manrope",var(--atlas-ui);--atlas-font-cn:"Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:"Atlas Manrope","Atlas Inter",var(--atlas-cjk),var(--atlas-system),sans-serif}
 :root[data-atlas-typography=minimal]{--atlas-ui:"Atlas Geist",var(--atlas-system);--atlas-font-cn:"Atlas Geist",var(--atlas-cjk),var(--atlas-system),sans-serif;--atlas-display-cn:var(--atlas-font-cn)}
@@ -786,3 +786,5 @@ dialog::backdrop{touch-action:none}
 #location-review-dialog .atlas-dialog-body{padding-top:12px}
 
 #sky-solar-option{margin:4px 0 12px}.atlas-version-link{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.atlas-version-link:disabled{cursor:default;opacity:.65}#atlas-footer-update-status:not(:empty){margin-inline-start:6px}
+
+.atlas-city-details-trigger{display:inline;appearance:none;background:transparent;border:0;padding:0;margin:0;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;overflow-wrap:anywhere;cursor:pointer}.atlas-city-details-trigger:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
