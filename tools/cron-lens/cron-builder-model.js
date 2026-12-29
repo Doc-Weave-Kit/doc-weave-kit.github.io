@@ -1,6 +1,6 @@
 (function(root){"use strict";
 const E=root.CronLensEngine;
-const modes=["linux","spring","quartz"],days=["SUN","MON","TUE","WED","THU","FRI","SAT"],months=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+const modes=["spring","quartz","linux"],days=["SUN","MON","TUE","WED","THU","FRI","SAT"],months=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 const valuePattern="(?:\\d+|[A-Z]{3})";
 function keys(mode,year=false){return [...(mode==="linux"?[]:["second"]),"minute","hour","dom","month","dow",...(mode==="quartz"&&year?["year"]:[])];}
 function bounds(key,mode){return {second:[0,59],minute:[0,59],hour:[0,23],dom:[1,31],month:[1,12],dow:[mode==="quartz"?1:0,7],year:[1970,2099]}[key];}

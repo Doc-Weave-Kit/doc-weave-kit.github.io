@@ -267,3 +267,12 @@
 .cl-dialog-header .cl-dialog-close:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media(max-width:480px){.cl-dialog{--cl-dialog-pad:14px}.cl-dialog-header,.cl-dialog>.cl-dialog-footer{padding-block:10px}.cl-dialog-header h2{font-size:20px}}
 @media(max-height:420px){.cl-dialog{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}.cl-dialog-header,.cl-dialog>.cl-dialog-footer{padding-block:7px}}
+
+/* Prevent document scroll chaining while a modal is open (including iOS Safari). */
+html.cl-dialog-scroll-lock{overflow:hidden;overscroll-behavior:none;scroll-behavior:auto!important}
+html.cl-dialog-scroll-lock body{position:fixed;top:var(--cl-lock-top,0px);left:var(--cl-lock-left,0px);width:calc(100% - var(--cl-lock-gutter,0px));overflow:hidden;overscroll-behavior:none}
+html.cl-dialog-scroll-restoring{scroll-behavior:auto!important}
+html.cl-dialog-scroll-lock .cl-timeline-panel.cl-fullscreen{overflow:hidden}
+.cl-dialog[open]{overscroll-behavior:contain}
+.cl-dialog::backdrop{touch-action:none;overscroll-behavior:none}
+.cl-dialog-body .cl-bulk-preview{overscroll-behavior:contain}

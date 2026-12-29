@@ -26,4 +26,4 @@ Use Bulk Add for one job per line, with required name, cron expression and expli
 
 ## Dialog layout
 
-All eight dialogs share a non-scrolling title bar with a Close icon, an independently scrollable body and a non-scrolling footer. Opening a dialog focuses its non-editable heading, never the first input, so mobile keyboards do not open automatically. Closing without Apply preserves draft cancellation behavior.
+All eight dialogs share a non-scrolling title bar with a Close icon, an independently scrollable body and a non-scrolling footer. Opening a dialog focuses its non-editable heading, never the first input, so mobile keyboards do not open automatically. Closing without Apply preserves draft cancellation behavior. The shared modal controller locks the document at its current scroll position and restores it when the last dialog closes. Scroll gestures inside the body and nested overflow regions remain available; boundary gestures cannot scroll the parent page. Cron Builder dialect tabs are ordered Spring, Quartz, Linux.
