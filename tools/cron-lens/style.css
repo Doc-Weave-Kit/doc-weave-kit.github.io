@@ -182,3 +182,24 @@
 .cl-reentrant-switch[aria-checked=true] .cl-job-toggle-track::after{transform:translateX(14px)}
 @media(max-width:720px){.cl-zone{width:100%}.cl-zone select{max-width:none}.cl-job-settings-row{gap:6px}}
 @media(max-width:380px){.cl-job-settings-row{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.78fr);gap:4px}.cl-job-settings-row input,.cl-job-settings-row select{font-size:14px}.cl-reentrant-field .cl-label{font-size:11px}}
+
+/* Bulk exchange dialog */
+.cl-bulk-dialog{width:min(780px,calc(100% - 24px))}
+.cl-bulk-dialog h3{font-size:15px;margin:12px 0 6px}
+.cl-bulk-help{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}
+.cl-bulk-help summary{cursor:pointer;color:var(--brand);font-weight:600}
+.cl-bulk-help code{display:block;overflow-wrap:anywhere;margin-top:7px;font-size:12px}
+.cl-bulk-dialog textarea{width:100%;box-sizing:border-box;min-height:150px}
+.cl-bulk-tools{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:4px 0}
+.cl-bulk-tools .cl-actions{gap:5px;margin:0}
+.cl-bulk-tools .cl-btn{height:30px;min-height:30px;font-size:12px;padding:0 7px}
+.cl-bulk-preview{max-height:300px;overflow:auto;min-width:0}
+.cl-bulk-preview table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+.cl-bulk-preview th,.cl-bulk-preview td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.cl-bulk-preview th{position:sticky;top:0;background:var(--paper);font-weight:600}
+.cl-bulk-preview td{overflow-wrap:anywhere}
+.cl-bulk-preview td strong{font-size:13px}
+.cl-bulk-cron{display:block;font-size:11px;color:var(--muted);white-space:normal;overflow-wrap:anywhere}
+.cl-bulk-warning{display:block;color:var(--muted);font-size:11px}
+.cl-bulk-footer{position:sticky;bottom:0;background:var(--paper);padding-top:8px;border-top:1px solid var(--line)}
+@media(max-width:480px){.cl-bulk-dialog{padding:14px}.cl-bulk-preview table{min-width:400px}}
