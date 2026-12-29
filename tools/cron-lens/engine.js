@@ -29,7 +29,7 @@ function parseField(raw,key,mode){
   let m;
   if(advanced&&key==="dom"){
    if((m=/^L(?:-(\d+))?(W)?$/.exec(token))){
-    const n=m[1]?Number(m[1]):0;if(n>30||m[2]&&quartz&&n)fail("Unsupported last-day offset: "+token,"不支持的月末偏移："+token,key);
+    const n=m[1]?Number(m[1]):0;if(n>30)fail("Unsupported last-day offset: "+token,"不支持的月末偏移："+token,key);
     result.special.push({type:m[2]?"lastWeekday":"lastDay",n});continue;
    }
    if((m=/^(\d+)W$/.exec(token))){result.special.push({type:"weekday",n:number(m[1])});continue;}
@@ -44,18 +44,24 @@ function parseField(raw,key,mode){
   if(chunks.length>2||chunks.length===2&&(!/^\d+$/.test(chunks[1])||+chunks[1]<1||+chunks[1]>max-min+1))fail(names[key][0]+": invalid step '"+token+"'.",names[key][1]+"：无效步长“"+token+"”。",key);
   const step=chunks.length===2?+chunks[1]:1, base=chunks[0];
   let start,end;
-  if(base==="*"){start=min;end=max;}
-  else if(base.includes("-")){const a=base.split("-");if(a.length!==2)fail("Invalid range: "+base,"无效范围："+base,key);start=number(a[0]);end=number(a[1]);}
+  if(base==="*"){start=mode==="spring"&&key==="dow"?1:min;end=max;}
+  else if(base.includes("-")){const a=base.split("-");if(a.length!==2)fail("Invalid range: "+base,"无效范围："+base,key);start=number(a[0]);end=number(a[1]);
+   if(mode==="spring"&&key==="dow"){
+    if(a[1]==="SUN")end=7;
+    if(a[0]==="SUN"&&end===7&&a[1]==="SUN")start=7;
+    if(start===7&&end!==7)start=0;
+   }}
   else{start=number(base);end=chunks.length===2?max:start;}
-  if(end<start&&!quartz)fail(names[key][0]+": descending ranges are not supported in this dialect.",names[key][1]+"：该方言不支持逆序范围。",key);
+  if(end<start&&(!quartz||key==="year"))fail(names[key][0]+": descending ranges are not supported in this dialect.",names[key][1]+"：该方言不支持逆序范围。",key);
   const width=max-min+1, count=end>=start?end-start:end+width-start;
   for(let i=0;i<=count;i+=step)set.add(normal(min+(start-min+i)%width));
  }
- if(quartz&&key==="dow"&&result.special.length&&(raw.includes(",")||result.special.length!==1))fail("Quartz does not support lists with L or # in day-of-week.","Quartz 星期字段的 L 或 # 不支持列表。",key);
+ if(quartz&&key==="dow"&&raw.includes(",")&&(result.special.length||raw.split(",").includes("L")))fail("Quartz does not support lists with L or # in day-of-week.","Quartz 星期字段的 L 或 # 不支持列表。",key);
  if(quartz&&key==="dom"&&result.special.some(x=>x.type==="weekday"||x.type==="lastWeekday")&&raw.includes(","))fail("Quartz W/LW must be a single day expression.","Quartz 的 W/LW 必须是单一日期表达式。",key);
  result.values=[...set].sort((a,b)=>a-b);result.set=set;
  return result;
 }
+const clocks=new Map();
 function parse(input,choice){
  const original=String(input).trim(),mode=dialect(original,choice);
  if(!["linux","spring","quartz"].includes(mode))fail("Unknown dialect.","未知方言。");
@@ -71,15 +77,26 @@ function parse(input,choice){
  if(tokens.length!==keys.length)fail((mode==="linux"?"Linux needs 5":mode==="spring"?"Spring needs 6":"Quartz needs 6 or 7")+" fields; got "+tokens.length+".","字段数量错误："+(mode==="linux"?"Linux 需要 5 个":mode==="spring"?"Spring 需要 6 个":"Quartz 需要 6 或 7 个")+"字段，实际 "+tokens.length+" 个。");
  const fields=keys.map((key,i)=>parseField(tokens[i],key,mode)), f=Object.fromEntries(fields.map(x=>[x.key,x]));
  if(mode==="quartz"&&f.dom.question===f.dow.question)fail("Quartz requires exactly one '?' in day-of-month or day-of-week.","Quartz 要求月内日期和星期字段恰好有一个使用 ?。","dom");
- const times=[];for(const h of f.hour.values)for(const m of f.minute.values)for(const s of f.second?.values||[0])times.push(h*3600+m*60+s);
- return {original,expression,mode,macro,fields,f,times};
+ const seconds=f.second?.values||[0],key=[f.hour.values,f.minute.values,seconds].join("|");
+ let times=clocks.get(key);
+ if(!times){
+  times=new Uint32Array(f.hour.values.length*f.minute.values.length*seconds.length);
+  let i=0;
+  for(const h of f.hour.values)for(const m of f.minute.values)for(const s of seconds)times[i++]=h*3600+m*60+s;
+  if(clocks.size>=16)clocks.clear();
+  clocks.set(key,times);
+ }
+ const step=times.length>1?times[1]-times[0]:86400;
+ const period=times.every((v,i)=>v===times[0]+step*i)?step*SEC:0;
+ return {original,expression,mode,macro,fields,f,times,period};
 }
 const date=(y,m,d)=>Date.UTC(y,m-1,d);
 const lastDay=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
 const weekday=(y,m,d)=>new Date(date(y,m,d)).getUTCDay();
 function nearest(y,m,n){const last=lastDay(y,m);if(n<1||n>last)return -1;const w=weekday(y,m,n);return w===6?(n===1?3:n-1):w===0?(n===last?n-2:n+1):n;}
 function dayMatches(cron,y,m,d){
- const f=cron.f;if(f.year&&!f.year.set.has(y)||!f.month.set.has(m))return false;
+ const f=cron.f;if(cron.mode==="quartz"&&(y<1970||y>2099))return false;
+ if(f.year&&!f.year.set.has(y)||!f.month.set.has(m))return false;
  const w=weekday(y,m,d),last=lastDay(y,m);
  const dom=f.dom.any||f.dom.set?.has(d)||f.dom.special.some(s=>s.type==="lastDay"?d===last-s.n:s.type==="lastWeekday"?d===nearest(y,m,last-s.n):d===nearest(y,m,s.n));
  const dow=f.dow.any||f.dow.set?.has(w)||f.dow.special.some(s=>s.n===w&&(s.type==="lastDow"?d+7>last:Math.ceil(d/7)===s.nth));
@@ -95,59 +112,90 @@ function fixedOffset(zone){
 function parts(ms,zone){
  const fixed=fixedOffset(zone);if(fixed!==null){const d=new Date(ms+fixed);return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate(),hour:d.getUTCHours(),minute:d.getUTCMinutes(),second:d.getUTCSeconds()};}
  let f=formatters.get(zone);
- if(!f){f=new Intl.DateTimeFormat("en-GB",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});formatters.set(zone,f);}
+ if(!f){f=new Intl.DateTimeFormat("en-GB",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});if(formatters.size>=32)formatters.clear();formatters.set(zone,f);}
  const p={};for(const v of f.formatToParts(ms))if(v.type!=="literal")p[v.type]=+v.value;return p;
 }
 function offset(ms,zone){const fixed=fixedOffset(zone);if(fixed!==null)return fixed;const p=parts(ms,zone);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/SEC)*SEC;}
-function dayOffsets(day,zone){
- const fixed=fixedOffset(zone);if(fixed!==null)return [fixed];
- const key=zone+"|"+day;let a=offsetCache.get(key);if(a)return a;
- // Probe across the full UTC range of a local day including large offsets.
- const set=new Set();for(let h=-36;h<=48;h+=6)set.add(offset(day+h*3600000,zone));a=[...set];
- if(offsetCache.size>4096)offsetCache.clear();offsetCache.set(key,a);return a;
-}
-function lower(a,v){let l=0,r=a.length;while(l<r){const m=(l+r)>>>1;if(a[m]<v)l=m+1;else r=m;}return l;}
-function getOccurrences(cron,from,to,zone,limit=1000){
- if(!(Number.isFinite(from)&&Number.isFinite(to)&&to>from&&limit>0))return {times:[],truncated:false};
- const start=parts(from,zone),end=parts(to-1,zone);let day=date(start.year,start.month,start.day),last=date(end.year,end.month,end.day),result=[];
- // Iterate local calendar dates, not individual seconds/minutes. The matching
- // seconds-of-day array is searched by binary search and merged across offsets.
- for(;day<=last;day+=DAY){
-  const d=new Date(day),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,n=d.getUTCDate();
-  if(cron.mode==="quartz"&&y>2099)break;
-  if(!dayMatches(cron,y,m,n))continue;
-  const offsets=dayOffsets(day,zone),streams=[];
-  for(const o of offsets){const low=lower(cron.times,Math.ceil((from-day+o)/SEC));const high=lower(cron.times,Math.ceil((to-day+o)/SEC));if(low<high)streams.push({o,i:low,high});}
-  while(streams.length){
-   let idx=0,ms=Infinity;
-   for(let j=0;j<streams.length;j++){const s=streams[j],v=day+cron.times[s.i]*SEC-s.o;if(v<ms){ms=v;idx=j;}}
-   const stream=streams[idx];stream.i++;if(stream.i>=stream.high)streams.splice(idx,1);
-   if(offsets.length>1&&offset(ms,zone)!==stream.o)continue; // skip nonexistent local times; repeat valid ambiguous instants
-   if(result[result.length-1]!==ms)result.push(ms);
-   if(result.length>limit)return {times:result.slice(0,limit),truncated:true};
+// Traverse UTC in order. Intersect each constant-offset interval with its
+// local dates, so a repeated hour yields two disjoint UTC slices.
+function utcDaySlices(day,zone){
+ const fixed=zone==="UTC"?0:fixedOffset(zone);
+ if(fixed!==null)return [[day,day+DAY,fixed]];
+ const key=zone+"|"+day;
+ if(offsetCache.has(key))return offsetCache.get(key);
+ const result=[];
+ let a=day,o=offset(a,zone);
+ for(let b=day+3600000;b<=day+DAY;b+=3600000){
+  const next=offset(b,zone);
+  if(o===next)continue;
+  let lo=b-3600000,hi=b;
+  while(hi-lo>SEC){
+   const mid=lo+Math.floor((hi-lo)/(2*SEC))*SEC;
+   if(offset(mid,zone)===o)lo=mid;else hi=mid;
   }
+  result.push([a,hi,o]);a=hi;o=next;
  }
- return {times:result,truncated:false};
-}
-function next(cron,after,zone,count=10){
- const from=Math.floor(after/SEC)*SEC+SEC;
- // Exponential search avoids looking centuries ahead for ordinary schedules.
- const p=parts(from,zone), cap=cron.mode==="quartz"?Date.UTC(2100,0,2):Date.UTC(p.year+400,p.month-1,p.day)+2*DAY;
- let span=DAY,result=[];
- while(from<cap){const end=Math.min(cap,from+span),r=getOccurrences(cron,from,end,zone,count);result=r.times;if(result.length>=count||end===cap)break;span*=4;}
+ if(a<day+DAY)result.push([a,day+DAY,o]);
+ if(offsetCache.size>=4096)offsetCache.clear();
+ offsetCache.set(key,result);
  return result;
 }
-function overlap(events){
- // Half-open intervals [start,end), instantaneous triggers are zero duration.
- // Count simultaneous triggers and active executions, including self-overlap.
- const map=new Map(),at=t=>{let x=map.get(t);if(!x){x={start:0,end:0,point:0};map.set(t,x);}return x;};
- for(const e of events){if(e.end>e.start){at(e.start).start++;at(e.end).end++;}else at(e.start).point++;}
- const times=[...map.keys()].sort((a,b)=>a-b),regions=[],points=[];let active=0,max=0;
- for(let i=0;i<times.length;i++){const t=times[i],x=map.get(t);active-=x.end;active+=x.start;const count=active+x.point;max=Math.max(max,count);
-  if(x.point&&count>=2)points.push({time:t,count});
-  if(active>=2&&i+1<times.length){const end=times[i+1],last=regions[regions.length-1];if(last&&last.end===t&&last.count===active)last.end=end;else regions.push({start:t,end,count:active});}
+function lower(a,v){let l=0,r=a.length;while(l<r){const m=(l+r)>>>1;if(a[m]<v)l=m+1;else r=m;}return l;}
+function wallInstants(wall,zone){
+ const local=Math.floor(wall/DAY)*DAY,choices=[];
+ for(let day=local-DAY;day<=local+DAY;day+=DAY){
+  for(const [a,b,o] of utcDaySlices(day,zone)){
+   const ms=wall-o;
+   if(a<=ms&&ms<b)choices.push(ms);
+  }
  }
- return {regions,points,max};
+ return choices;
 }
-root.CronLensEngine={parse,dialect,dayMatches,parts,offset,fixedOffset,getOccurrences,next,overlap,names,DAY,SEC};
+function* blocks(cron,from,to,zone){
+ const values=cron.times;
+ for(let day=Math.floor(from/DAY)*DAY;day<to;day+=DAY){
+  for(const [a,b,o] of utcDaySlices(day,zone)){
+   const start=Math.max(a,from),end=Math.min(b,to);
+   for(let local=Math.floor((start+o)/DAY)*DAY;local<end+o;local+=DAY){
+    const d=new Date(local),y=d.getUTCFullYear();
+    if(!dayMatches(cron,y,d.getUTCMonth()+1,d.getUTCDate()))continue;
+    const base=local-o,lo=lower(values,(start-base)/SEC),hi=lower(values,(end-base)/SEC);
+    if(lo<hi)yield {base,lo,hi,values};
+   }
+  }
+ }
+}
+function getOccurrences(cron,from,to,zone,limit=1000){
+ const times=[];
+ if(!Number.isFinite(from)||!Number.isFinite(to)||to<=from||limit<=0)return {times,truncated:false};
+ for(const {base,lo,hi,values} of blocks(cron,from,to,zone)){
+  for(let i=lo;i<hi;i++){
+   if(times.length>=limit)return {times,truncated:true};
+   times.push(base+values[i]*SEC);
+  }
+ }
+ return {times,truncated:false};
+}
+function next(cron,after,zone,count=10){
+ if(!Number.isSafeInteger(after)||!Number.isSafeInteger(count)||count<1||count>1000)return [];
+ const from=Math.floor(after/SEC)*SEC+SEC,p=parts(from,zone),result=[];
+ const cap=cron.mode==="quartz"?Date.UTC(2100,0,2):Date.UTC(p.year+400,p.month-1,p.day)+2*DAY;
+ // Prefilter local dates before consulting Intl. Each matching local date
+ // can only touch the preceding, same or following UTC day. Union in order.
+ let cursor=from;
+ for(let local=Math.floor(from/DAY)*DAY-DAY;local<cap+DAY;local+=DAY){
+  const d=new Date(local),y=d.getUTCFullYear(),m=d.getUTCMonth()+1;
+  if(!cron.f.month.set.has(m)||cron.f.year&&!cron.f.year.set.has(y)){
+   local=Date.UTC(y,m,1)-DAY;continue;
+  }
+  if(!dayMatches(cron,y,m,d.getUTCDate()))continue;
+  const end=Math.min(cap,local+2*DAY),start=Math.max(cursor,local-DAY);
+  if(end<=start)continue;
+  result.push(...getOccurrences(cron,start,end,zone,count-result.length).times);
+  if(result.length===count)break;
+  cursor=end;
+ }
+ return result;
+}
+root.CronLensEngine={parse,dialect,dayMatches,parts,offset,fixedOffset,wallInstants,blocks,getOccurrences,next,names,DAY,SEC};
 })(globalThis);

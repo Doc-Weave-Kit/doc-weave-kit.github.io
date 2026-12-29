@@ -1,0 +1,7 @@
+# INTEL(R) XEON(R) PLATINUM 8573C v24.24.0 linux 5 runs, ms, MiB
+case,jobs,seconds,cold,warmP95,rssHigh,payloadKiB,status,triggers,peak
+dense,1,1,66.34,6.21,57,133,legacy,,2500
+dense,1,86400,22.33,48.88,75,678,legacy,,2500
+dense,1,2592000,38.23,51.48,95,678,legacy,,2500
+dense,1,31536000,11.26,16.01,99,678,legacy,,2500
+mixed,50,2592000,202.86,266.85,173,3391,legacy,,4442
