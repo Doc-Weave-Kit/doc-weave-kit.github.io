@@ -546,17 +546,20 @@ function drawObjects(ref,pos,phase){
   moon.setAttribute("x",-9);moon.setAttribute("y",-9);
   moon.setAttribute("width",18);moon.setAttribute("height",18);
   moon.setAttribute("class","atlas-sky-moon");
-  layer.append(moon);
+  // A complete lunar phase is a readability cue: don't let the decorative
+  // building silhouette cut the disk in half. The sun remains masked.
+  const lunarLayer=svg("g",{class:"atlas-lunar-layer"});
+  lunarLayer.append(moon);layer.parentNode.append(lunarLayer);
   ref.objects={sun,moon,stars};
  }
  const {sun,moon,stars}=ref.objects;
- function place(node,body,weight){
-  const v=AtlasSky.project(body);
+ function place(node,body,weight,kind="sun"){
+  const v=AtlasSky.project(body,kind);
   node.setAttribute("transform","translate("+v.x+" "+v.y+")");
   node.style.opacity=String(weight*v.opacity);
  }
  place(sun,pos.sun,.96);
- place(moon,pos.moon,(.55+.45*AtlasSky.smooth(-pos.sun.alt/8))*AtlasSky.smooth(phase.light/.035));
+ place(moon,pos.moon,(.55+.45*AtlasSky.smooth(-pos.sun.alt/8))*AtlasSky.smooth(phase.light/.035),"moon");
  drawDisk(moon,phase,pos.limb);
  stars.style.opacity=String(.92*AtlasSky.smooth((-pos.sun.alt-3)/9));
 }

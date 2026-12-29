@@ -71,11 +71,14 @@ function disk(light){
  return outer+(Math.abs(width)<1e-6?"L0 -10":"A"+Math.abs(width)+" 10 0 0 "+(width<0?1:0)+" 0 -10")+"Z";
 }
 // Decorative projection, independent of the physical rise/set thresholds.
-function project(body){
+function project(body,kind="sun"){
  const angle=Math.PI/180,alt=body.apparent;
+ // Keep a shared elevated sky band, with a narrower horizontal span
+ // for the lunar disk. These are visual coordinates, not physical angles.
+ const span=kind==="moon"?100:142;
  return {
-  x:180-142*Math.sin(body.az*angle)*Math.cos(alt*angle),
-  y:55-40*Math.sin(Math.max(0,alt)*angle),
+  x:180-span*Math.sin(body.az*angle)*Math.cos(alt*angle),
+  y:43-27*Math.sin(Math.max(0,alt)*angle),
   opacity:smooth((alt+.3)/1.2)
  };
 }
